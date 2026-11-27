@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<title>Your estimate</title>
+<link rel="icon" href="/icon-192.png" type="image/png">
+<style>
+  :root { --bg:#0a0a0b; --card:#141417; --line:#2a2a30; --ink:#f4f4f5; --mute:#a1a1aa; --gold:#ebc23f; --pink:#e8336d; --ok:#22c55e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  header { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+  header img { height:56px; width:auto; }
+  header b { font-size:20px; display:block; } header small { color:var(--mute); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:14px; }
+  h1 { font-size:24px; margin:0 0 4px; } .mute { color:var(--mute); font-size:14px; }
+  .status { display:inline-block; padding:4px 10px; border-radius:999px; font-size:13px; font-weight:700; background:#27272a; }
+  .status.ok { background:rgba(34,197,94,.15); color:var(--ok); } .status.due { background:rgba(235,194,63,.15); color:var(--gold); } .status.no { background:rgba(232,51,109,.15); color:var(--pink); }
+  table { width:100%; border-collapse:collapse; margin-top:8px; }
+  th, td { text-align:left; padding:10px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:600; font-size:13px; } td.n, th.n { text-align:right; white-space:nowrap; }
+  tfoot td { border:0; padding:4px 6px; } tfoot tr.big td { font-size:20px; font-weight:800; padding-top:10px; }
+  .btn { display:inline-block; border:0; border-radius:10px; padding:14px 20px; font-weight:800; font-size:16px; cursor:pointer; text-decoration:none; text-align:center; }
+  .btn.gold { background:var(--gold); color:#111; } .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  input[type=text], textarea { width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:#0f0f12; color:var(--ink); font:inherit; }
+  label { display:block; margin:12px 0 6px; font-weight:600; }
+  .check { display:flex; gap:10px; align-items:flex-start; font-weight:400; }
+  .err { color:var(--pink); margin-top:10px; min-height:1em; }
+  .receipt { background:#fff; color:#111; } .receipt .mute { color:#555; } .receipt th, .receipt td { border-color:#ddd; }
+  @media print { body { background:#fff; color:#111; } .card { border-color:#ccc; background:#fff; } .noprint { display:none !important; } .mute, th { color:#555; } }
+</style>
+</head>
+<body>
+<main id="app"><p class="mute">Loading…</p></main>
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (c) => `$${(Number(c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const day = (d) => (d ? new Date(d).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const TOKEN = location.pathname.split('/d/')[1]?.split(/[/?#]/)[0] || new URLSearchParams(location.search).get('t') || '';
+const RECEIPT = new URLSearchParams(location.search).get('receipt');
+const app = document.getElementById('app');
+let D;
+
+async function api(payload) {
+  const r = await fetch('/api/doc', { method: payload ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'x-doc-token': TOKEN }, body: payload ? JSON.stringify(payload) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+  return j;
+}
+
+function head() {
+  const vp = /v\s*performance/i.test(D.shop.name);
+  return `<header>${vp ? '<img src="/img/official-logo.png" alt="">' : ''}<div><b>${esc(D.shop.name)}</b><small>${D.shop.phone ? `<a href="tel:${esc(D.shop.phone.replace(/[^\d+]/g, ''))}" style="color:inherit">${esc(D.shop.phone)}</a>` : ''}${D.shop.email ? ` · ${esc(D.shop.email)}` : ''}</small></div></header>`;
+}
+function itemsTable(showTotals = true) {
+  const d = D.doc, t = D.totals;
+  return `<table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Amount</th></tr></thead><tbody>
+    ${(d.items || []).map((it) => `<tr><td>${esc(it.description)}</td><td class="n">${esc(it.qty)}</td><td class="n">${money(it.unit_cents)}</td><td class="n">${money(Math.round(it.qty * it.unit_cents))}</td></tr>`).join('')}</tbody>
+    ${showTotals ? `<tfoot><tr><td colspan="3" class="n">Subtotal</td><td class="n">${money(t.subtotal)}</td></tr>
+    ${d.tax_bp ? `<tr><td colspan="3" class="n">Sales tax (${(d.tax_bp / 100).toString()}%)</td><td class="n">${money(t.tax)}</td></tr>` : ''}
+    <tr class="big"><td colspan="3" class="n">Total</td><td class="n">${money(t.total)}</td></tr>
+    ${t.paid ? `<tr><td colspan="3" class="n">Paid</td><td class="n">−${money(t.paid)}</td></tr><tr class="big"><td colspan="3" class="n">Balance due</td><td class="n">${money(t.balance)}</td></tr>` : ''}</tfoot>` : ''}</table>`;
+}
+function statusLine() {
+  const d = D.doc, t = D.totals;
+  const map = {
+    sent: ['due', 'Waiting for your approval'], approved: ['ok', 'Approved'], scheduled: ['ok', 'Scheduled'], in_progress: ['ok', 'In the shop'],
+    completed: ['due', 'Work complete'], invoiced: ['due', 'Invoice: balance due'], paid: ['ok', 'Paid in full'], declined: ['no', 'Declined'], canceled: ['no', 'Canceled'],
+  };
+  const [cls, label] = map[d.status] || ['', d.status];
+  return `<span class="status ${cls}">${esc(label)}</span>${d.status === 'approved' || d.approved_at ? `<p class="mute">Approved by ${esc(d.approved_name)} on ${day(d.approved_at)}</p>` : ''}
+    ${d.scheduled_at && !['paid', 'canceled'].includes(d.status) ? `<p><b>Drop-off:</b> ${day(d.scheduled_at)}${d.scheduled_end ? ` · <b>Ready by:</b> ${day(d.scheduled_end)}` : ''}</p>` : ''}
+    ${t.deposit_due > 0 && ['approved', 'scheduled'].includes(d.status) ? `<p><b>Deposit to hold your spot: ${money(t.deposit_due)}</b></p>` : ''}`;
+}
+
+function render() {
+  const d = D.doc;
+  if (RECEIPT) return renderReceipt();
+  const kind = ['invoiced', 'paid', 'completed'].includes(d.status) ? 'Invoice' : 'Estimate';
+  document.title = `${kind} #${d.number} · ${D.shop.name}`;
+  app.innerHTML = `${head()}
+    <div class="card"><h1>${kind} #${d.number}</h1><p class="mute">For ${esc(d.customer_name)}${d.vehicle ? ` · ${esc(d.vehicle)}` : ''}${d.title ? ` · ${esc(d.title)}` : ''}</p>${statusLine()}</div>
+    <div class="card">${itemsTable()}${d.customer_notes ? `<p class="mute" style="white-space:pre-line">${esc(d.customer_notes)}</p>` : ''}</div>
+    ${d.status === 'sent' ? `<div class="card noprint"><h2 style="margin:0">Approve this estimate</h2>
+      <form id="approve"><label for="nm">Your full name</label><input type="text" id="nm" maxlength="120" autocomplete="name" required>
+      <label class="check"><input type="checkbox" id="agree"> <span>I approve the work and price above${D.totals.deposit ? `, and understand a ${money(D.totals.deposit)} deposit holds my appointment` : ''}.</span></label>
+      <div class="actions"><button class="btn gold" type="submit">Approve estimate</button><button class="btn ghost" type="button" id="decline">Decline</button></div><div class="err" id="err" role="alert"></div></form></div>` : ''}
+    ${D.pay_url ? `<div class="card noprint"><h2 style="margin:0">${D.totals.deposit_due > 0 && !['completed', 'invoiced'].includes(d.status) ? `Pay deposit: ${money(D.totals.deposit_due)}` : `Pay balance: ${money(D.totals.balance)}`}</h2>
+      <p class="mute">You'll pay on ${esc(D.shop.name)}'s secure checkout. Enter the amount shown above. Your receipt appears on this page once the shop confirms it.</p>
+      <div class="actions"><a class="btn gold" href="${esc(D.pay_url)}" target="_blank" rel="noopener noreferrer">Pay now ↗</a></div></div>` : ''}
+    ${D.payments.length ? `<div class="card"><h2 style="margin:0">Payments &amp; receipts</h2><table><tbody>${D.payments.map((p) => `<tr><td>${day(p.received_at)}<br><span class="mute">${esc(p.kind)} · ${esc(p.method)}</span></td><td class="n">${p.kind === 'refund' ? '−' : ''}${money(p.amount_cents)}<br><a href="?receipt=${encodeURIComponent(p.receipt_number)}" style="color:var(--gold)">Receipt ${esc(p.receipt_number)}</a></td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="actions noprint"><button class="btn ghost" type="button" onclick="print()">Print / save PDF</button></div>`;
+  const f = document.getElementById('approve');
+  if (f) {
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+      try { D = await api({ action: 'approve', name: document.getElementById('nm').value, agree: document.getElementById('agree').checked }); render(); scrollTo(0, 0); }
+      catch (err) { document.getElementById('err').textContent = err.message; btn.disabled = false; }
+    });
+    document.getElementById('decline').addEventListener('click', async (e) => {
+      const reason = prompt('Optional: tell the shop why (or leave blank).');
+      if (reason === null) return;
+      e.target.disabled = true;
+      try { D = await api({ action: 'decline', reason }); render(); }
+      catch (err) { document.getElementById('err').textContent = err.message; e.target.disabled = false; }
+    });
+  }
+}
+
+function renderReceipt() {
+  const p = D.payments.find((x) => x.receipt_number === RECEIPT);
+  if (!p) { app.innerHTML = `${head()}<div class="card"><p>Receipt not found.</p><a class="btn ghost" href="${location.pathname}">Back to your invoice</a></div>`; return; }
+  const d = D.doc;
+  document.title = `Receipt ${p.receipt_number} · ${D.shop.name}`;
+  app.innerHTML = `${head()}<div class="card receipt"><h1>${p.kind === 'refund' ? 'Refund receipt' : 'Payment receipt'}</h1>
+    <p class="mute">Receipt ${esc(p.receipt_number)} · ${day(p.received_at)}</p>
+    <p><b>${esc(d.customer_name)}</b>${d.vehicle ? `<br>${esc(d.vehicle)}` : ''}<br>Job #${d.number}${d.title ? ` · ${esc(d.title)}` : ''}</p>
+    <table><tbody><tr><td>${p.kind === 'deposit' ? 'Deposit received' : p.kind === 'refund' ? 'Refund issued' : 'Payment received'} (${esc(p.method)})</td><td class="n"><b>${p.kind === 'refund' ? '−' : ''}${money(p.amount_cents)}</b></td></tr>
+    <tr><td>Job total</td><td class="n">${money(D.totals.total)}</td></tr><tr><td>Total paid to date</td><td class="n">${money(D.totals.paid)}</td></tr>
+    <tr><td><b>Balance remaining</b></td><td class="n"><b>${money(D.totals.balance)}</b></td></tr></tbody></table>
+    <p class="mute">Thank you for choosing ${esc(D.shop.name)}.</p></div>
+    <div class="actions noprint"><button class="btn gold" type="button" onclick="print()">Print / save PDF</button><a class="btn ghost" href="${location.pathname}">Back to your ${['invoiced', 'paid', 'completed'].includes(d.status) ? 'invoice' : 'estimate'}</a></div>`;
+}
+
+(async () => {
+  try { D = await api(); render(); }
+  catch (e) { app.innerHTML = `<div class="card"><h1>Not available</h1><p class="mute">${esc(e.message)}</p></div>`; }
+})();
+</script>
+</body>
+</html>
