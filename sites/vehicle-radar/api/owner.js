@@ -1,16 +1,27 @@
 import crypto from 'node:crypto';
-import { db, body, clean, OWNER_LEAD_STATUSES, noStore, rateLimit, clientIp } from './_util.js';
+import { db, body, clean, OWNER_LEAD_STATUSES, noStore, rateLimit, clientIp, configuredVPerformanceBuyerId, VPERFORMANCE_BUYER_NAMES } from './_util.js';
 
 const CARD_STATUSES = ['new', 'working', 'sent', 'won', 'dead'];
+
+const positiveId = (value) => /^\d+$/.test(String(value)) && Number(value) > 0 && Number(value) <= 2147483647;
 
 const lines = (v) => clean(v, 4000).split('\n').map((s) => s.trim()).filter(Boolean);
 
 export default async function handler(req, res) {
   noStore(res);
-  if (!rateLimit(`owner:${clientIp(req)}`, 10, 10 * 60 * 1000)) return res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
-  if (!process.env.ADMIN_PIN || req.headers['x-admin-pin'] !== process.env.ADMIN_PIN) return res.status(401).json({ error: 'Wrong PIN' });
-  const sql = db();
+  const expected = process.env.ADMIN_PIN;
+  if (!expected) return res.status(503).json({ error: 'Administrator access is unavailable.' });
+  const supplied = req.headers['x-admin-pin'];
+  const correct = typeof supplied === 'string' && crypto.timingSafeEqual(
+    crypto.createHash('sha256').update(supplied).digest(),
+    crypto.createHash('sha256').update(expected).digest(),
+  );
+  if (!correct) {
+    if (!rateLimit(`owner:${clientIp(req)}`, 10, 10 * 60 * 1000)) return res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
+    return res.status(401).json({ error: 'Wrong PIN' });
+  }
   try {
+    const sql = db();
     if (req.method === 'GET') {
       const [leads, prospects, buyers, assignments] = await Promise.all([
         sql`SELECT * FROM leads ORDER BY created_at DESC LIMIT 1000`,
@@ -18,55 +29,119 @@ export default async function handler(req, res) {
         sql`SELECT * FROM buyers ORDER BY created_at DESC LIMIT 500`,
         sql`SELECT * FROM assignments ORDER BY assigned_at DESC LIMIT 2000`,
       ]);
-      return res.status(200).json({ leads, prospects, buyers, assignments });
+      const websiteBuyerId = configuredVPerformanceBuyerId();
+      const websiteBuyer = buyers.find((buyer) => buyer.active
+        && Number(buyer.id) === websiteBuyerId
+        && VPERFORMANCE_BUYER_NAMES.includes(buyer.business_name.toLowerCase().replace(/[^a-z0-9]/g, '')));
+      return res.status(200).json({ leads, prospects, buyers, assignments, websiteRoutingReady: Boolean(websiteBuyer) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-    const b = body(req);
+    let b;
+    try { b = body(req); } catch { return res.status(400).json({ error: 'Invalid JSON request.' }); }
+    if (!b || typeof b !== 'object') return res.status(400).json({ error: 'Invalid request.' });
+    const idFields = {
+      set_buyer_active: ['id'], new_buyer_link: ['id'], assign_lead: ['id'],
+      lead_status: ['id'], lead_note: ['id'], assign_card: ['prospect_id', 'buyer_id'],
+      card_status: ['id'], card_note: ['id'], unassign_card: ['prospect_id', 'buyer_id'],
+    };
+    if (Object.hasOwn(idFields, b.action) && idFields[b.action].some((field) => !positiveId(b[field]))) {
+      return res.status(400).json({ error: 'Choose a valid record and receiving business.' });
+    }
+    const updated = (row) => row
+      ? res.status(200).json({ ok: true })
+      : res.status(404).json({ error: 'Record not found or the receiving business is inactive.' });
     switch (b.action) {
       case 'create_buyer': {
         const name = clean(b.business_name, 160);
         if (!name) return res.status(400).json({ error: 'Business name is required.' });
         const token = crypto.randomBytes(18).toString('base64url');
-        const services = Array.isArray(b.services) && b.services.length ? b.services.map((s) => clean(s, 40)).filter(Boolean) : ['PPF', 'Vinyl'];
-        const [row] = await sql`INSERT INTO buyers (business_name, contact_name, phone, email, services, token, notes)
-          VALUES (${name}, ${clean(b.contact_name, 120)}, ${clean(b.phone, 40)}, ${clean(b.email, 160)}, ${services}, ${token}, ${clean(b.notes, 1000)}) RETURNING *`;
+        const services = Array.isArray(b.services)
+          ? [...new Set(b.services.map((s) => clean(s, 40)).filter(Boolean))].slice(0, 20)
+          : ['PPF', 'Vinyl'];
+        if (!services.length) return res.status(400).json({ error: 'Select at least one service.' });
+        const email = clean(b.email, 160);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid business email.' });
+        const [, [row]] = await sql.transaction([
+          sql`SELECT pg_advisory_xact_lock(hashtextextended('vehicle-radar:business:' || lower(${name}::text), 0))`,
+          sql`INSERT INTO buyers (business_name, contact_name, phone, email, services, token, notes)
+            SELECT ${name}, ${clean(b.contact_name, 120)}, ${clean(b.phone, 40)}, ${email},
+                   ${services}, ${token}, ${clean(b.notes, 1000)}
+            WHERE NOT EXISTS (SELECT 1 FROM buyers WHERE lower(trim(business_name)) = lower(${name}))
+            RETURNING *`,
+        ], { isolationLevel: 'ReadCommitted' });
+        if (!row) return res.status(409).json({ error: 'This business already has a portal. Open its existing account below.' });
         return res.status(200).json({ ok: true, buyer: row });
       }
-      case 'set_buyer_active':
-        await sql`UPDATE buyers SET active = ${b.active === true} WHERE id = ${Number(b.id)}`;
-        return res.status(200).json({ ok: true });
+      case 'set_buyer_active': {
+        if (typeof b.active !== 'boolean') return res.status(400).json({ error: 'Choose an access status.' });
+        const [row] = await sql`UPDATE buyers SET active = ${b.active} WHERE id = ${Number(b.id)} RETURNING id`;
+        return updated(row);
+      }
       case 'new_buyer_link': {
         const token = crypto.randomBytes(18).toString('base64url');
-        await sql`UPDATE buyers SET token = ${token} WHERE id = ${Number(b.id)}`;
+        const [row] = await sql`UPDATE buyers SET token = ${token} WHERE id = ${Number(b.id)} RETURNING id`;
+        if (!row) return updated(row);
         return res.status(200).json({ ok: true, token });
       }
       case 'assign_lead': {
-        const buyer = b.buyer_id ? Number(b.buyer_id) : null;
-        await sql`UPDATE leads SET buyer_id = ${buyer}, assigned_at = ${buyer ? new Date().toISOString() : null},
-          buyer_status = 'new', status = ${buyer ? 'assigned' : 'new'} WHERE id = ${Number(b.id)}`;
-        return res.status(200).json({ ok: true });
+        if (b.buyer_id === null) {
+          const [row] = await sql`UPDATE leads
+            SET buyer_id = NULL, assigned_at = NULL, buyer_status = 'new', buyer_notes = NULL, status = 'new'
+            WHERE id = ${Number(b.id)} AND buyer_id IS NOT NULL
+            RETURNING id`;
+          return updated(row);
+        }
+        if (!positiveId(b.buyer_id)) return res.status(400).json({ error: 'Choose a valid receiving business.' });
+        const [row] = await sql`WITH recipient AS (
+          SELECT id FROM buyers WHERE id = ${Number(b.buyer_id)} AND active FOR SHARE
+        )
+        UPDATE leads AS lead
+          SET buyer_id = buyer.id,
+              assigned_at = CASE WHEN lead.buyer_id = buyer.id THEN lead.assigned_at ELSE now() END,
+              buyer_status = CASE WHEN lead.buyer_id = buyer.id THEN lead.buyer_status ELSE 'new' END,
+              buyer_notes = CASE WHEN lead.buyer_id = buyer.id THEN lead.buyer_notes ELSE NULL END,
+              status = CASE WHEN lead.buyer_id = buyer.id THEN lead.status ELSE 'assigned' END
+          FROM recipient AS buyer WHERE lead.id = ${Number(b.id)}
+          RETURNING lead.id`;
+        return updated(row);
       }
-      case 'lead_status':
+      case 'lead_status': {
         if (!OWNER_LEAD_STATUSES.includes(b.status)) return res.status(400).json({ error: 'Bad status' });
-        await sql`UPDATE leads SET status = ${b.status} WHERE id = ${Number(b.id)}`;
-        return res.status(200).json({ ok: true });
-      case 'lead_note':
-        await sql`UPDATE leads SET owner_notes = ${clean(b.note, 2000)} WHERE id = ${Number(b.id)}`;
-        return res.status(200).json({ ok: true });
-      case 'assign_card':
-        await sql`INSERT INTO assignments (prospect_id, buyer_id) VALUES (${Number(b.prospect_id)}, ${Number(b.buyer_id)}) ON CONFLICT DO NOTHING`;
-        await sql`UPDATE prospects SET owner_status = 'sent', updated_at = now() WHERE id = ${Number(b.prospect_id)} AND owner_status IN ('new', 'working')`;
-        return res.status(200).json({ ok: true });
-      case 'card_status':
+        const [row] = await sql`UPDATE leads SET status = ${b.status} WHERE id = ${Number(b.id)} RETURNING id`;
+        return updated(row);
+      }
+      case 'lead_note': {
+        const [row] = await sql`UPDATE leads SET owner_notes = ${clean(b.note, 2000)} WHERE id = ${Number(b.id)} RETURNING id`;
+        return updated(row);
+      }
+      case 'assign_card': {
+        const [row] = await sql`WITH eligible AS (
+          SELECT prospect.id AS prospect_id, buyer.id AS buyer_id
+          FROM prospects AS prospect CROSS JOIN buyers AS buyer
+          WHERE prospect.id = ${Number(b.prospect_id)} AND buyer.id = ${Number(b.buyer_id)} AND buyer.active
+          FOR SHARE OF buyer
+        ), delivery AS (
+          INSERT INTO assignments (prospect_id, buyer_id) SELECT prospect_id, buyer_id FROM eligible
+          ON CONFLICT DO NOTHING
+        ), progress AS (
+          UPDATE prospects SET owner_status = 'sent', updated_at = now()
+          WHERE id IN (SELECT prospect_id FROM eligible) AND owner_status IN ('new', 'working')
+        ) SELECT prospect_id FROM eligible`;
+        return updated(row);
+      }
+      case 'card_status': {
         if (!CARD_STATUSES.includes(b.status)) return res.status(400).json({ error: 'Bad status' });
-        await sql`UPDATE prospects SET owner_status = ${b.status}, updated_at = now() WHERE id = ${Number(b.id)}`;
-        return res.status(200).json({ ok: true });
-      case 'card_note':
-        await sql`UPDATE prospects SET owner_notes = ${clean(b.note, 2000)}, updated_at = now() WHERE id = ${Number(b.id)}`;
-        return res.status(200).json({ ok: true });
-      case 'unassign_card':
-        await sql`DELETE FROM assignments WHERE prospect_id = ${Number(b.prospect_id)} AND buyer_id = ${Number(b.buyer_id)}`;
-        return res.status(200).json({ ok: true });
+        const [row] = await sql`UPDATE prospects SET owner_status = ${b.status}, updated_at = now() WHERE id = ${Number(b.id)} RETURNING id`;
+        return updated(row);
+      }
+      case 'card_note': {
+        const [row] = await sql`UPDATE prospects SET owner_notes = ${clean(b.note, 2000)}, updated_at = now() WHERE id = ${Number(b.id)} RETURNING id`;
+        return updated(row);
+      }
+      case 'unassign_card': {
+        const [row] = await sql`DELETE FROM assignments WHERE prospect_id = ${Number(b.prospect_id)} AND buyer_id = ${Number(b.buyer_id)} RETURNING id`;
+        return updated(row);
+      }
       case 'create_card': {
         const name = clean(b.name, 160);
         if (!name) return res.status(400).json({ error: 'Business name is required.' });
@@ -82,7 +157,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Unknown action' });
     }
   } catch (e) {
-    console.error('[owner]', e);
+    console.error('[owner] request failed', { code: e.code || 'unknown' });
     return res.status(500).json({ error: 'Server error' });
   }
 }

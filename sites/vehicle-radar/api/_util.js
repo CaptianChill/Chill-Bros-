@@ -5,6 +5,15 @@ export const body = (req) => (typeof req.body === 'string' ? JSON.parse(req.body
 export const clean = (v, max = 300) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 export const BUYER_STATUSES = ['new', 'contacted', 'quoted', 'booked', 'lost'];
 export const OWNER_LEAD_STATUSES = ['new', 'assigned', 'sold', 'junk'];
+export const VPERFORMANCE_BUYER_NAMES = ['vperformance', 'vperformanceautomotive'];
+
+export function configuredVPerformanceBuyerId() {
+  const value = process.env.VPERFORMANCE_BUYER_ID?.trim() || '';
+  if (!/^\d{1,10}$/.test(value)) return null;
+  const id = Number(value);
+  return id > 0 && id <= 2147483647 ? id : null;
+}
+
 export function noStore(res) { res.setHeader('Cache-Control', 'no-store'); }
 export const clientIp = (req) => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
 const hits = new Map();

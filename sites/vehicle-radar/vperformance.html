@@ -30,6 +30,7 @@
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--bd);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
 .wrap{max-width:var(--w);margin:0 auto;padding:0 22px}
 .skip{position:absolute;left:-999px;top:8px;background:var(--gold);color:#000;padding:8px 12px;z-index:99}.skip:focus{left:8px}
 .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -146,6 +147,11 @@ section.s{padding:92px 0}
 .gal img{width:100%;height:auto;display:block;transition:transform .5s}
 .gal figure:hover img{transform:scale(1.03)}
 .gal figcaption{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.75);border-left:3px solid var(--gold);padding:5px 10px;font-family:var(--hd);font-style:italic;font-weight:800;text-transform:uppercase;font-size:15px}
+.wrap-project{margin:0 0 20px}
+.wrap-project h3{font-size:24px;margin:0 0 12px}
+.wrap-project .gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wrap-project .gal::after{display:none}
+.wrap-project img{height:auto;aspect-ratio:4/3;object-fit:cover}
 .ig-cta{display:flex;justify-content:center;margin-top:28px}
 
 
@@ -173,6 +179,7 @@ section.s{padding:92px 0}
 .reel .snd .ic,.reel .pp .ic{width:18px;height:18px}
 /* quote + contact */
 .quote{background:radial-gradient(ellipse at 80% 0%,rgba(242,194,48,.10),transparent 55%),#000;border-top:1px solid #1a1a1d}
+.quote h2{font-size:clamp(40px,5vw,62px);margin:0}
 .quote .grid{display:grid;grid-template-columns:1fr 1.15fr;gap:48px;align-items:start}
 .contact-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;margin-top:26px}
 .contact-card .row{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid #222}
@@ -187,6 +194,9 @@ section.s{padding:92px 0}
 form.q{background:linear-gradient(180deg,#17171a,#0e0e10);border:1px solid #2a2a30;border-top:4px solid var(--gold);border-radius:16px;padding:28px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
 form.q h3{font-family:var(--hd);font-style:italic;font-weight:900;text-transform:uppercase;font-size:34px;line-height:1;margin:0 0 4px}
 form.q .sub{color:var(--mut);margin:0 0 16px;font-size:14px}
+form.q .hint{color:var(--mut);margin:6px 0 0;font-size:13px}
+form.q input[type=date]{color-scheme:dark}
+.submit:disabled{cursor:wait;opacity:.65}
 .doors{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
 .door{background:#0b0b0d;border:1.5px solid #33333a;border-radius:10px;padding:12px;color:#fff;text-align:left;cursor:pointer;font:inherit}
 .door b{display:block;font-family:var(--hd);font-weight:800;text-transform:uppercase;font-size:18px;letter-spacing:.03em}
@@ -220,16 +230,22 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
 
 /* mobile bar */
 .mbar{display:none}
+@media (min-width:941px) and (max-width:1240px){
+  .nav .brand img{height:42px}
+  .nav .brand .wm b{font-size:23px}
+  .nav .brand .wm span{font-size:12px}
+}
 
 @media (max-width:1320px){.menu{gap:18px;font-size:16px}.cta .btn{padding:11px 13px;font-size:16px}.brand .wm b{font-size:26px}}
-@media (max-width:1200px){.cta .btn.o{display:none}}
+@media (max-width:1240px){.cta .btn.o{display:none}}
 @media (max-width:1100px){
-  .menu{gap:20px;font-size:15px}.cta .btn.o{display:none}
+  header.nav .wrap{gap:16px}
+  .menu{gap:14px;font-size:15px}.cta .btn.o{display:none}
   .strip .wrap{grid-template-columns:repeat(3,1fr)}.strip a:nth-child(4)::before{display:none}
   .cards{grid-template-columns:repeat(2,1fr)}
   footer .grid{grid-template-columns:1fr 1fr}
 }
-@media (max-width:860px){
+@media (max-width:940px){
   html{scroll-padding-top:70px}
   .topbar .info .addr,.topbar .info .perks{display:none}
   header.nav .wrap{min-height:66px;gap:12px}
@@ -270,6 +286,24 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
   footer{padding-bottom:96px}
   .mbar{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:60;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(0,0,0,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid #222}
   .mbar .btn{padding:13px 8px;font-size:16px}
+}
+@media (max-width:380px){
+  .wrap{padding-inline:16px}
+  .brand{gap:8px}
+  .brand img{height:34px}
+  .brand .wm b{font-size:18px}
+  .brand .wm span{font-size:10px;padding-left:10px}
+  .burger{flex:none}
+  .strip .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .strip a{padding-inline:8px;gap:8px}
+  .strip .ic{width:24px;height:24px}
+  .strip b{font-size:12px}
+  .reels{margin-inline:-16px;padding-inline:16px}
+  .about .grid,.quote .grid,.vids .grid,.g2{grid-template-columns:minmax(0,1fr)}
+  .wrap-project .gal figcaption{white-space:normal}
+  .quote h2,.about h2{font-size:34px}
+  .ig-cta .btn{font-size:13px}
+  .mbar .btn{padding-inline:4px;gap:5px;font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -320,16 +354,16 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
 <header class="nav" id="nav"><div class="wrap">
   <a class="brand" href="#top" aria-label="V Performance Auto Body home"><img src="/img/vp-emblem.webp" alt="" width="254" height="164"><div class="wm"><b>V Performance</b><span>Auto Body</span></div></a>
   <nav class="menu" id="menu" aria-label="Main">
-    <a href="#top" class="on">Home</a><a href="#services">Services</a><a href="#gallery">Gallery</a><a href="#about">About</a><a href="#contact">Contact</a>
+    <a href="#top" class="on" aria-current="location">Home</a><a href="#services">Services</a><a href="#about">About</a><a href="#gallery">Gallery</a><a href="#contact">Contact</a>
   </nav>
   <div class="cta">
-    <a class="btn o" href="#quote"><svg class="ic"><use href="#i-cal"/></svg>Book Service</a>
+    <a class="btn o" href="#appointment"><svg class="ic"><use href="#i-cal"/></svg>Appointments</a>
     <a class="btn y" href="tel:+12108573456"><svg class="ic"><use href="#i-phone"/></svg>(210) 857-3456</a>
   </div>
-  <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+  <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg class="ic"><use href="#i-menu"/></svg></button>
 </div></header>
 
-<main id="top">
+<main id="top" tabindex="-1">
 <section class="hero">
   <div class="photo"><img src="/img/vp-hero.webp" alt="Green and yellow BMWs outside the V Performance shop at sunset" width="1448" height="1086" fetchpriority="high"></div>
   <div class="wrap"><div class="copy">
@@ -345,12 +379,12 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
 
 
 <nav class="strip" aria-label="Services"><div class="wrap">
-  <a href="#services"><svg class="ic"><use href="#i-body"/></svg><b>Auto Body<br>&amp; Collision</b></a>
-  <a href="#services"><svg class="ic"><use href="#i-engine"/></svg><b>Performance<br>Upgrades</b></a>
-  <a href="#services"><svg class="ic"><use href="#i-turbo"/></svg><b>Engine<br>Tuning</b></a>
-  <a href="#services"><svg class="ic"><use href="#i-wrap"/></svg><b>Wraps, PPF<br>&amp; Tint</b></a>
-  <a href="#services"><svg class="ic"><use href="#i-susp"/></svg><b>Suspension<br>&amp; Handling</b></a>
-  <a href="#services"><svg class="ic"><use href="#i-wheel"/></svg><b>Wheels<br>&amp; Accessories</b></a>
+  <a href="#collision"><svg class="ic"><use href="#i-body"/></svg><b>Auto Body<br>&amp; Collision</b></a>
+  <a href="#performance"><svg class="ic"><use href="#i-engine"/></svg><b>Performance<br>Upgrades</b></a>
+  <a href="#tuning"><svg class="ic"><use href="#i-turbo"/></svg><b>Engine<br>Tuning</b></a>
+  <a href="#custom"><svg class="ic"><use href="#i-wrap"/></svg><b>Wraps, PPF<br>&amp; Tint</b></a>
+  <a href="#repair"><svg class="ic"><use href="#i-susp"/></svg><b>Suspension<br>&amp; Handling</b></a>
+  <a href="#wheels"><svg class="ic"><use href="#i-wheel"/></svg><b>Wheels<br>&amp; Accessories</b></a>
 </div></nav>
 
 <div class="builds" aria-label="Featured builds">
@@ -394,13 +428,13 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
   <div class="sh"><div><p class="eyebrow">What we do</p><h2 class="h-it">Full service.<br><span class="gold">One shop.</span></h2></div>
     <p>From a quick diagnostic to a full custom build, V Performance handles the mechanical, the performance and the look, all under one roof on O'Connor Road.</p></div>
   <div class="cards">
-    <article class="card"><svg class="ic"><use href="#i-turbo"/></svg><h3>Performance &amp; Speed</h3><ul>
-      <li>Aftermarket parts &amp; custom builds</li><li>Engine tuning &amp; stages</li><li>Exhausts &amp; downpipes</li><li>Turbos &amp; superchargers</li><li>Bolt-on setups</li></ul></article>
-    <article class="card"><svg class="ic"><use href="#i-susp"/></svg><h3>Suspension &amp; Repair</h3><ul>
+    <article class="card" id="performance"><svg class="ic"><use href="#i-turbo"/></svg><h3>Performance &amp; Speed</h3><ul>
+      <li>Aftermarket parts &amp; custom builds</li><li id="tuning">Engine tuning &amp; stages</li><li>Exhausts &amp; downpipes</li><li>Turbos &amp; superchargers</li><li>Bolt-on setups</li></ul></article>
+    <article class="card" id="repair"><svg class="ic"><use href="#i-susp"/></svg><h3>Suspension &amp; Repair</h3><ul>
       <li>Coilovers &amp; lowering</li><li>General maintenance</li><li>Oil changes</li><li>Diesel service</li><li>Quick diagnostics</li></ul></article>
-    <article class="card"><svg class="ic"><use href="#i-wrap"/></svg><h3>Aesthetics &amp; Custom</h3><ul>
-      <li>Custom vinyl wraps</li><li>Paint protection film (PPF)</li><li>Window tint</li><li>Ceramic coatings</li><li>Custom rims</li></ul></article>
-    <article class="card"><svg class="ic"><use href="#i-body"/></svg><h3>Body &amp; Collision</h3><ul>
+    <article class="card" id="custom"><svg class="ic"><use href="#i-wrap"/></svg><h3>Aesthetics &amp; Custom</h3><ul>
+      <li>Custom vinyl wraps</li><li>Paint protection film (PPF)</li><li>Window tint</li><li>Ceramic coatings</li><li id="wheels">Custom rims</li></ul></article>
+    <article class="card" id="collision"><svg class="ic"><use href="#i-body"/></svg><h3>Body &amp; Collision</h3><ul>
       <li>Auto body repair</li><li>Collision repair</li><li>Insurance claim handling</li><li>Fleet &amp; business vehicles</li><li>Trucks &amp; motorcycles</li></ul></article>
   </div>
   <div class="makes"><b>We work on</b><span>BMW</span><span>Audi</span><span>Porsche</span><span>Corvette</span><span>Mustang</span><span>Supra</span><span>Imports</span><span>Domestics</span><span>Trucks</span><span>Motorcycles</span></div>
@@ -428,12 +462,18 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
 <section class="s" id="gallery"><div class="wrap">
   <div class="sh"><div><p class="eyebrow">Gallery</p><h2 class="h-it">Straight from<br><span class="gold">the garage.</span></h2></div>
     <p>Real cars, real builds, real bays. Follow <a class="gold" href="https://www.instagram.com/vperformanceusa/" target="_blank" rel="noopener">@vperformanceusa</a> for the latest.</p></div>
+  <section class="wrap-project" aria-labelledby="wrap-project-title">
+    <h3 class="h-it" id="wrap-project-title">BMW color-change wrap</h3>
+    <div class="gal">
+      <figure><img src="/img/wrap-installation.webp" alt="Installer applying green vinyl to the front fender of the BMW" width="1320" height="1718" loading="lazy"><figcaption>During installation</figcaption></figure>
+      <figure><img src="/img/vp-green-bmw.webp" alt="Finished green BMW with a matte black hood" width="1200" height="1077" loading="lazy"><figcaption>Finished build</figcaption></figure>
+    </div>
+  </section>
   <div class="gal">
     <figure style="--r:1.207"><img src="/img/vp-purple-supra.webp" alt="Purple widebody Supra" width="1200" height="994" loading="lazy"><figcaption>Widebody Supra</figcaption></figure>
     <figure style="--r:0.946"><img src="/img/vp-praise-lettering.webp" alt="Close-up of Praise Detailing van lettering" width="1200" height="1269" loading="lazy"><figcaption>Business graphics</figcaption></figure>
     <figure style="--r:1.230"><img src="/img/vp-m3-angel.webp" alt="Grey BMW M3 with yellow angel-eye headlights" width="1200" height="976" loading="lazy"><figcaption>BMW M3</figcaption></figure>
     <figure style="--r:0.685"><img src="/img/vp-green-rear.webp" alt="Rear of the green BMW with a matte black spoiler" width="1200" height="1752" loading="lazy"><figcaption>Color change</figcaption></figure>
-    <figure style="--r:1.114"><img src="/img/vp-green-bmw.webp" alt="Finished green BMW with a matte black hood" width="1200" height="1077" loading="lazy"><figcaption>Green M Sport</figcaption></figure>
     <figure style="--r:0.949"><img src="/img/vp-praise-van.webp" alt="Praise Detailing van with full lettering" width="1200" height="1264" loading="lazy"><figcaption>Fleet lettering</figcaption></figure>
     <figure style="--r:1.552"><img src="/img/vp-hex-bay.webp" alt="Install bay with hexagon lights" width="1400" height="902" loading="lazy"><figcaption>The bay</figcaption></figure>
     <figure style="--r:0.791"><img src="/img/vp-charger.webp" alt="Dodge Charger SRT with the hood up" width="1000" height="1265" loading="lazy"><figcaption>Charger SRT</figcaption></figure>
@@ -444,7 +484,7 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
 <section class="s quote" id="contact"><div class="wrap grid">
   <div>
     <p class="eyebrow">Contact</p>
-    <h2 class="h-it" style="font-size:clamp(40px,5vw,62px);margin:0">Let's build<br><span class="gold">something.</span></h2>
+    <h2 class="h-it">Let's build<br><span class="gold">something.</span></h2>
     <p style="color:var(--mut);margin:16px 0 0">Tell us about your car and what you want done. We'll get back to you with pricing and timing. Want it faster? Call or text the shop.</p>
     <div class="contact-card">
       <div class="row"><svg class="ic"><use href="#i-phone"/></svg><div><small>Call or text</small><a class="big" href="tel:+12108573456">(210) 857-3456</a></div></div>
@@ -454,9 +494,9 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
     </div>
   </div>
 
-  <form class="q" id="quote" novalidate>
+  <form class="q" id="quote" aria-labelledby="quote-title" tabindex="-1" novalidate>
     <div id="formBody">
-      <h3>Get a <span class="gold">free quote</span></h3>
+      <h3 id="quote-title">Get a <span class="gold">free quote</span></h3>
       <p class="sub">Takes about 60 seconds. No obligation.</p>
       <div class="doors" role="group" aria-label="Quote type">
         <button type="button" class="door on" data-kind="local" aria-pressed="true"><b>My car</b><span>Personal vehicle</span></button>
@@ -481,6 +521,11 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
           <select id="timeline" name="timeline"><option>As soon as possible</option><option>This week</option><option>Within 2 weeks</option><option>This month</option><option>Just pricing for now</option></select></div>
         <div><label class="f" for="zip">ZIP code</label><input id="zip" name="zip" inputmode="numeric" maxlength="10" placeholder="78233"></div>
       </div>
+      <div id="appointment">
+        <label class="f" for="preferred-date">Preferred appointment date (optional)</label>
+        <input id="preferred-date" type="date" aria-describedby="appointment-hint">
+        <p class="hint" id="appointment-hint">The shop will contact you to confirm availability.</p>
+      </div>
       <label class="f" for="name">Your name</label>
       <input id="name" name="name" autocomplete="name" maxlength="120" required>
       <div class="g2">
@@ -488,11 +533,16 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
         <div><label class="f" for="email">Email (optional)</label><input id="email" name="email" type="email" autocomplete="email" maxlength="160"></div>
       </div>
       <label class="f" for="notes">Tell us more (optional)</label>
-      <textarea id="notes" name="notes" rows="2" maxlength="1000" placeholder="Symptoms, parts you want, color, budget..."></textarea>
+      <textarea id="notes" name="notes" rows="2" maxlength="940" placeholder="Symptoms, parts you want, color, budget..."></textarea>
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <label class="consent"><input type="checkbox" id="consent" required> <span>I agree to be contacted by phone, text or email about my quote by V Performance. Consent isn't a condition of purchase. Msg &amp; data rates may apply.</span></label>
-      <button type="submit" class="btn y submit" id="submit">Get my free quote</button>
+      <button type="submit" class="btn y submit" id="submit" disabled>Get my free quote</button>
+      <noscript><p>Please enable JavaScript, or call <a class="gold" href="tel:+12108573456">(210) 857-3456</a> to request a quote.</p></noscript>
       <p class="err" id="msg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="done" id="quote-confirmation" tabindex="-1" hidden>
+      <h3 id="quote-success-title">Request received</h3>
+      <p style="color:var(--mut)">V Performance will reach out about pricing and timing. Need it sooner? Call <a class="gold" href="tel:+12108573456">(210) 857-3456</a>.</p>
     </div>
   </form>
 </div></section>
@@ -511,7 +561,7 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
         <a href="https://www.yelp.com/search?find_desc=V+Performance&amp;find_loc=13850+O%27Connor+Rd%2C+San+Antonio%2C+TX+78233" target="_blank" rel="noopener" aria-label="V Performance on Yelp"><svg class="ic fill"><use href="#i-yelp"/></svg></a>
       </div>
     </div>
-    <div><h4>Services</h4><ul><li><a href="#services">Performance &amp; tuning</a></li><li><a href="#services">Suspension &amp; repair</a></li><li><a href="#services">Wraps, PPF &amp; tint</a></li><li><a href="#services">Body &amp; collision</a></li></ul></div>
+    <div><h4>Services</h4><ul><li><a href="#performance">Performance &amp; tuning</a></li><li><a href="#repair">Suspension &amp; repair</a></li><li><a href="#custom">Wraps, PPF &amp; tint</a></li><li><a href="#collision">Body &amp; collision</a></li></ul></div>
     <div><h4>Shop</h4><ul><li><a href="#gallery">Gallery</a></li><li><a href="#about">About</a></li><li><a href="#quote">Get a quote</a></li><li><a href="https://www.instagram.com/vperformanceusa/" target="_blank" rel="noopener">Instagram</a></li></ul></div>
     <div><h4>Contact</h4><ul>
       <li><a href="tel:+12108573456">(210) 857-3456</a></li>
@@ -530,15 +580,35 @@ footer .socials{margin-top:16px}footer .socials a{width:40px;height:40px}footer 
 <script>
 document.getElementById('yr').textContent = new Date().getFullYear();
 const nav = document.getElementById('nav'), burger = document.getElementById('burger');
-burger.addEventListener('click', () => { const o = nav.classList.toggle('open'); burger.setAttribute('aria-expanded', String(o)); });
-document.querySelectorAll('#menu a').forEach((a) => a.addEventListener('click', () => { nav.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); }));
+function setMenuOpen(open) {
+  nav.classList.toggle('open', open);
+  burger.setAttribute('aria-expanded', String(open));
+  burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+}
+burger.addEventListener('click', () => setMenuOpen(!nav.classList.contains('open')));
+nav.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && nav.classList.contains('open')) {
+    setMenuOpen(false);
+    burger.focus();
+  }
+});
 const links = [...document.querySelectorAll('#menu a')];
-const secs = links.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-addEventListener('scroll', () => {
-  let cur = secs[0];
-  for (const s of secs) if (s.getBoundingClientRect().top < 140) cur = s;
-  links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id));
-}, { passive: true });
+const sections = links.map((link) => document.querySelector(link.hash));
+links.forEach((link) => link.addEventListener('click', () => setMenuOpen(false)));
+function updateCurrentSection() {
+  let current = sections[0];
+  for (const section of sections) {
+    if (section.getBoundingClientRect().top < 140) current = section;
+  }
+  for (const link of links) {
+    const active = link.hash === '#' + current.id;
+    link.classList.toggle('on', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+addEventListener('scroll', updateCurrentSection, { passive: true });
+updateCurrentSection();
 
 // Videos: silent, play when on screen, pause when scrolled away.
 const reels = [...document.querySelectorAll('.reel')];
@@ -569,7 +639,9 @@ const $ = (id) => document.getElementById(id);
 function setKind(k) {
   KIND = k;
   document.querySelectorAll('.door').forEach((d) => { d.classList.toggle('on', d.dataset.kind === k); d.setAttribute('aria-pressed', String(d.dataset.kind === k)); });
-  $('biz').hidden = k !== 'commercial';
+  const business = k === 'commercial';
+  $('biz').hidden = !business;
+  $('biz').querySelectorAll('input, select').forEach((field) => { field.disabled = !business; });
   $('vehLabel').textContent = k === 'commercial' ? 'Example vehicle (optional)' : 'Vehicle (year, make, model)';
   $('vehicle').placeholder = k === 'commercial' ? 'e.g. 2024 Ford F-250' : 'e.g. 2021 BMW M4';
   $('service').innerHTML = SERVICES[k].map((s) => `<option>${s}</option>`).join('');
@@ -577,24 +649,86 @@ function setKind(k) {
 document.querySelectorAll('.door').forEach((d) => d.addEventListener('click', () => setKind(d.dataset.kind)));
 const params = new URLSearchParams(location.search);
 setKind(params.get('for') === 'business' ? 'commercial' : 'local');
-$('quote').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const msg = $('msg'), btn = $('submit'); msg.textContent = '';
-  const data = Object.fromEntries(new FormData(e.target).entries());
-  data.kind = KIND; data.consent = $('consent').checked;
+const quoteForm = $('quote');
+const submit = $('submit');
+const preferredDate = $('preferred-date');
+const today = new Date();
+today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+preferredDate.min = today.toISOString().slice(0, 10);
+submit.disabled = false;
+
+quoteForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (submit.disabled) return;
+  const message = $('msg');
+  message.textContent = '';
+  const data = Object.fromEntries(new FormData(quoteForm).entries());
+  data.kind = KIND;
+  data.site = 'vperformance';
+  data.consent = $('consent').checked;
   data.coverage = KIND === 'commercial' ? 'Fleet / business' : '';
-  data.source = 'V Performance page / ' + (params.get('src') || params.get('utm_source') || document.referrer || 'direct');
-  if (KIND === 'commercial' && !data.company.trim()) { msg.textContent = 'Please enter your business name.'; return; }
-  if (!data.name.trim() || data.phone.replace(/\D/g, '').length < 10) { msg.textContent = 'Please enter your name and a valid phone number.'; return; }
-  if (data.email && !$('email').validity.valid) { msg.textContent = 'Please enter a valid email address or leave it blank.'; $('email').focus(); return; }
-  if (!data.consent) { msg.textContent = 'Please check the box so the shop can contact you.'; return; }
-  btn.disabled = true; btn.textContent = 'Sending...';
+  data.source = params.get('src')?.trim() || params.get('utm_source')?.trim() ||
+    (document.referrer ? new URL(document.referrer).hostname : 'direct');
+  if (KIND === 'commercial' && !data.company.trim()) {
+    message.textContent = 'Please enter your business name.';
+    $('company').focus();
+    return;
+  }
+  if (!data.name.trim()) {
+    message.textContent = 'Please enter your name.';
+    $('name').focus();
+    return;
+  }
+  if (data.phone.replace(/\D/g, '').length < 10) {
+    message.textContent = 'Please enter a valid phone number.';
+    $('phone').focus();
+    return;
+  }
+  if (!$('email').validity.valid) {
+    message.textContent = 'Please enter a valid email address or leave it blank.';
+    $('email').focus();
+    return;
+  }
+  if (!preferredDate.validity.valid) {
+    message.textContent = 'Please select today or a future preferred appointment date.';
+    preferredDate.focus();
+    return;
+  }
+  if (!data.consent) {
+    message.textContent = 'Please check the box so the shop can contact you.';
+    $('consent').focus();
+    return;
+  }
+  if (preferredDate.value) {
+    data.notes = ['Preferred appointment date: ' + preferredDate.value, data.notes.trim()].filter(Boolean).join('\n');
+  }
+  submit.disabled = true;
+  submit.textContent = 'Sending…';
   try {
-    const r = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
-    $('formBody').innerHTML = '<div class="done"><h3 class="h-it" style="font-size:34px">Got it, thanks!</h3><p style="color:var(--mut)">Your request is in. V Performance will reach out about pricing and timing. Need it sooner? Call <a class="gold" href="tel:+12108573456">(210) 857-3456</a>.</p></div>';
-  } catch (err) { msg.textContent = err.message; btn.disabled = false; btn.textContent = 'Get my free quote'; }
+    const response = await fetch('/api/lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(15000),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result?.ok !== true) {
+      message.textContent = typeof result?.error === 'string'
+        ? result.error
+        : 'We could not confirm receipt. Please try again or call the shop.';
+      return;
+    }
+    $('formBody').hidden = true;
+    const confirmation = $('quote-confirmation');
+    confirmation.hidden = false;
+    quoteForm.setAttribute('aria-labelledby', 'quote-success-title');
+    confirmation.focus();
+  } catch {
+    message.textContent = 'We could not confirm receipt. Please try again or call the shop.';
+  } finally {
+    submit.disabled = false;
+    submit.textContent = 'Get my free quote';
+  }
 });
 </script>
 </body>
