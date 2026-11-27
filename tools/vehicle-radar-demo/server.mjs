@@ -1,0 +1,115 @@
+import { PGlite } from '@electric-sql/pglite';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { neonConfig } from '../../sites/vehicle-radar/node_modules/@neondatabase/serverless/index.mjs';
+import lead from '../../sites/vehicle-radar/api/lead.js';
+import owner from '../../sites/vehicle-radar/api/owner.js';
+import portal from '../../sites/vehicle-radar/api/portal.js';
+
+const root = fileURLToPath(new URL('../../sites/vehicle-radar', import.meta.url));
+const pg = new PGlite(process.env.VR_FIXTURE_DIR || 'memory://');
+await pg.exec(`
+  CREATE TABLE IF NOT EXISTS buyers (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, created_at timestamptz DEFAULT now(),
+    active boolean DEFAULT true, business_name text NOT NULL, contact_name text, phone text, email text,
+    services text[] DEFAULT ARRAY['PPF','Vinyl'], token text NOT NULL UNIQUE, notes text
+  );
+  CREATE TABLE IF NOT EXISTS leads (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now(),
+    kind text DEFAULT 'local', name text NOT NULL, phone text NOT NULL, email text, company text,
+    fleet_size text, vehicle_types text, vehicle text, service text, coverage text, timeline text,
+    zip text, notes text, source text, consent boolean NOT NULL, buyer_id integer REFERENCES buyers(id),
+    assigned_at timestamptz, status text DEFAULT 'new', buyer_status text DEFAULT 'new', buyer_notes text, owner_notes text
+  );
+  CREATE TABLE IF NOT EXISTS prospects (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now(), name text NOT NULL, score text DEFAULT 'B',
+    need text, type text, service text DEFAULT 'PPF + Vinyl', contact jsonb DEFAULT '[]'::jsonb,
+    why jsonb DEFAULT '[]'::jsonb, pitch jsonb DEFAULT '[]'::jsonb, script text, value text, source_note text,
+    owner_status text DEFAULT 'new', owner_notes text, found_by text DEFAULT 'AI research'
+  );
+  CREATE TABLE IF NOT EXISTS assignments (
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, assigned_at timestamptz DEFAULT now(),
+    prospect_id integer NOT NULL REFERENCES prospects(id) ON DELETE CASCADE,
+    buyer_id integer NOT NULL REFERENCES buyers(id) ON DELETE CASCADE,
+    buyer_status text DEFAULT 'new', buyer_notes text, UNIQUE(prospect_id, buyer_id)
+  );
+  INSERT INTO buyers (business_name, contact_name, token)
+    VALUES ('V Performance', 'Test V Owner', 'synthetic-vehicle-radar-vp-owner'), ('Sample Shop', 'Test Second Owner', 'synthetic-vehicle-radar-other-owner')
+    ON CONFLICT (token) DO NOTHING;
+`);
+const trusted = await pg.query("SELECT id FROM buyers WHERE business_name = 'V Performance'");
+process.env.DATABASE_URL = 'postgresql://test:test@test.test/test';
+process.env.VPERFORMANCE_BUYER_ID = String(trusted.rows[0].id);
+process.env.ADMIN_PIN = 'synthetic-admin-test-pin';
+const parsers = Object.fromEntries([16, 20, 21, 23, 25, 1009, 1114, 1184, 114, 3802].map(id => [id, x => x]));
+async function wire(client, statement) {
+  const r = await client.query(statement.query, statement.params, { rowMode: 'array', parsers });
+  return { ...r, rowCount: r.affectedRows ?? r.rows.length };
+}
+neonConfig.fetchFunction = async (_url, request) => {
+  const statement = JSON.parse(request.body);
+  try {
+    if (statement.queries) {
+      const results = await pg.transaction(async tx => {
+        const batch = [];
+        for (const pending of statement.queries) batch.push(await wire(tx, pending));
+        return batch;
+      });
+      return Response.json({ results });
+    }
+    return Response.json(await wire(pg, statement));
+  } catch (error) {
+    console.error(error.message);
+    return Response.json({ message: error.message, code: error.code }, { status: 400 });
+  }
+};
+
+const actions = { '/api/lead': lead, '/api/owner': owner, '/api/portal': portal };
+const staticTypes = {
+  '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json',
+};
+const server = createServer(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const { pathname } = new URL(req.url, 'http://localhost');
+    if (actions[pathname]) {
+      let data = '';
+      for await (const chunk of req) data += chunk;
+      req.body = data || undefined;
+      res.status = function (code) { this.statusCode = code; return this; };
+      res.json = function (value) {
+        this.setHeader('Content-Type', 'application/json');
+        this.end(JSON.stringify(value));
+      };
+      await actions[pathname](req, res);
+      return;
+    }
+    if (pathname === '/' || pathname === '/admin') {
+      res.writeHead(307, { Location: pathname === '/' ? '/vperformance' : '/owner' }).end();
+      return;
+    }
+    const file = /^\/p\/[^/]+$/.test(pathname) ? '/portal.html'
+      : extname(pathname) ? pathname : `${pathname}.html`;
+    if (!/^(?:\/(?:vperformance|owner|portal)\.html|\/img\/[\w.-]+|\/[\w-]+\.(?:css|js|webmanifest|png|webp))$/.test(file)) {
+      res.writeHead(404).end();
+      return;
+    }
+    const path = resolve(root, `.${file}`);
+    if (!path.startsWith(`${root}/`)) throw new Error('outside root');
+    const payload = await readFile(path);
+    res.writeHead(200, { 'Content-Type': staticTypes[extname(path)] || 'application/octet-stream' }).end(payload);
+  } catch (error) {
+    res.writeHead(error.code === 'ENOENT' ? 404 : 500).end();
+  }
+});
+const port = Number(process.env.VR_FIXTURE_PORT || 8764);
+server.listen(port, '127.0.0.1', () => {
+  const origin = `http://127.0.0.1:${port}`;
+  console.log(`V Performance demo ${origin}/vperformance`);
+  console.log(`Demo owner portal ${origin}/p/synthetic-vehicle-radar-vp-owner`);
+  console.log(`Demo admin ${origin}/owner (PIN: ${process.env.ADMIN_PIN})`);
+});
