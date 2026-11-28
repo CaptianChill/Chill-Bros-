@@ -2,6 +2,6 @@
   "name": "sa-ppf-wrap-quotes",
   "private": true,
   "type": "module",
-  "scripts": {"build":"node tests/build.mjs", "test":"node tests/api-contracts.mjs"},
+  "scripts": {"check":"node tests/build.mjs", "test":"node tests/api-contracts.mjs"},
   "dependencies": { "@neondatabase/serverless": "^0.10.4" }
 }
