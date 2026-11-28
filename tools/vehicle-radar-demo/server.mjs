@@ -1,15 +1,19 @@
 import { PGlite } from '@electric-sql/pglite';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, resolve } from 'node:path';
+import { readFile, readdir } from 'node:fs/promises';
+import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { neonConfig } from '../../sites/vehicle-radar/node_modules/@neondatabase/serverless/index.mjs';
+import { neonConfig, neon } from '../../sites/vehicle-radar/node_modules/@neondatabase/serverless/index.mjs';
 import lead from '../../sites/vehicle-radar/api/lead.js';
 import owner from '../../sites/vehicle-radar/api/owner.js';
 import portal from '../../sites/vehicle-radar/api/portal.js';
 
 const root = fileURLToPath(new URL('../../sites/vehicle-radar', import.meta.url));
-const pg = new PGlite(process.env.VR_FIXTURE_DIR || 'memory://');
+const real = process.env.VR_USE_REAL_NEON === '1';
+if(real && !process.env.DATABASE_URL) throw new Error('QA DATABASE_URL is required');
+const actual = real ? neon(process.env.DATABASE_URL) : null;
+const pg = real ? { exec: q=>actual(q,[]), query:async(q,params=[])=>({rows:await actual(q,params)}) } : new PGlite(process.env.VR_FIXTURE_DIR || 'memory://');
+if(!real){
 await pg.exec(`
   CREATE TABLE IF NOT EXISTS buyers (
     id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, created_at timestamptz DEFAULT now(),
@@ -40,8 +44,13 @@ await pg.exec(`
     VALUES ('V Performance', 'Test V Owner', 'synthetic-vehicle-radar-vp-owner'), ('Sample Shop', 'Test Second Owner', 'synthetic-vehicle-radar-other-owner')
     ON CONFLICT (token) DO NOTHING;
 `);
+for (const file of (await readdir(resolve(root,'migrations'))).filter(f=>f.endsWith('.sql')).sort()) {
+  await pg.exec(await readFile(resolve(root,'migrations',file),'utf8'));
+}
+}
 const trusted = await pg.query("SELECT id FROM buyers WHERE business_name = 'V Performance'");
-process.env.DATABASE_URL = 'postgresql://test:test@test.test/test';
+if(!trusted.rows.length)throw new Error('Seed isolated QA business before starting real-Neon fixture');
+if(!real)process.env.DATABASE_URL = 'postgresql://test:test@test.test/test';
 process.env.VPERFORMANCE_BUYER_ID = String(trusted.rows[0].id);
 process.env.ADMIN_PIN = 'synthetic-admin-test-pin';
 const parsers = Object.fromEntries([16, 20, 21, 23, 25, 1009, 1114, 1184, 114, 3802].map(id => [id, x => x]));
@@ -49,7 +58,7 @@ async function wire(client, statement) {
   const r = await client.query(statement.query, statement.params, { rowMode: 'array', parsers });
   return { ...r, rowCount: r.affectedRows ?? r.rows.length };
 }
-neonConfig.fetchFunction = async (_url, request) => {
+if(!real)neonConfig.fetchFunction = async (_url, request) => {
   const statement = JSON.parse(request.body);
   try {
     if (statement.queries) {
@@ -68,6 +77,10 @@ neonConfig.fetchFunction = async (_url, request) => {
 };
 
 const actions = { '/api/lead': lead, '/api/owner': owner, '/api/portal': portal };
+for (const name of ['audit','onboarding','business','customer','payments']) {
+  try { actions[`/api/${name}`]=(await import(`../../sites/vehicle-radar/api/${name}.js`)).default; }
+  catch (error) { if(error.code!=='ERR_MODULE_NOT_FOUND')throw error; }
+}
 const staticTypes = {
   '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json',
@@ -75,7 +88,9 @@ const staticTypes = {
 const server = createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
-    const { pathname } = new URL(req.url, 'http://localhost');
+    const parsed = new URL(req.url, 'http://localhost');
+    const { pathname } = parsed;
+    req.query = Object.fromEntries(parsed.searchParams);
     if (actions[pathname]) {
       let data = '';
       for await (const chunk of req) data += chunk;
@@ -94,12 +109,12 @@ const server = createServer(async (req, res) => {
     }
     const file = /^\/p\/[^/]+$/.test(pathname) ? '/portal.html'
       : extname(pathname) ? pathname : `${pathname}.html`;
-    if (!/^(?:\/(?:vperformance|owner|portal)\.html|\/img\/[\w.-]+|\/[\w-]+\.(?:css|js|webmanifest|png|webp))$/.test(file)) {
+    if (!/^(?:\/(?:vperformance|index|owner|portal|business|customer|audit|onboarding)\.html|\/img\/[\w.-]+|\/[\w-]+\.(?:css|js|webmanifest|png|webp))$/.test(file)) {
       res.writeHead(404).end();
       return;
     }
     const path = resolve(root, `.${file}`);
-    if (!path.startsWith(`${root}/`)) throw new Error('outside root');
+    if (!path.startsWith(`${root}${sep}`)) throw new Error('outside root');
     const payload = await readFile(path);
     res.writeHead(200, { 'Content-Type': staticTypes[extname(path)] || 'application/octet-stream' }).end(payload);
   } catch (error) {

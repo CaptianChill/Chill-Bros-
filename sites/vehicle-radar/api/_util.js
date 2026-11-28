@@ -27,3 +27,7 @@ export function rateLimit(key, max, windowMs) {
   if (hits.size > 5000) { for (const [k, v] of hits) { if (now - v[v.length - 1] > windowMs) hits.delete(k); } }
   return arr.length <= max;
 }
+
+// Postgres 42P01 = table missing: the business migrations (migrations/*.sql) have not been applied yet.
+export const setupPending = (e) => e?.code === '42P01';
+export const SETUP_PENDING_MSG = 'The business workspace is still being set up. Your leads and portal are unaffected; please check back shortly.';

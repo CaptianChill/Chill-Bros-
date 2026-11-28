@@ -147,10 +147,15 @@ export default async function handler(req, res) {
         if (!name) return res.status(400).json({ error: 'Business name is required.' });
         const contact = lines(b.contact).map((l) => { const i = l.indexOf(':'); return i > 0 ? { label: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : { label: 'Info', value: l }; });
         const score = ['A', 'B', 'C'].includes(b.score) ? b.score : 'B';
-        const [row] = await sql`INSERT INTO prospects (name, score, need, type, contact, why, pitch, script, value, source_note, found_by)
-          VALUES (${name}, ${score}, ${clean(b.need, 80)}, ${clean(b.type, 80)}, ${JSON.stringify(contact)}::jsonb, ${JSON.stringify(lines(b.why))}::jsonb,
+        const [, [row]] = await sql.transaction([
+          sql`SELECT pg_advisory_xact_lock(hashtextextended('vehicle-radar:prospect:' || lower(${name}::text), 0))`,
+          sql`INSERT INTO prospects (name, score, need, type, contact, why, pitch, script, value, source_note, found_by)
+          SELECT ${name}, ${score}, ${clean(b.need, 80)}, ${clean(b.type, 80)}, ${JSON.stringify(contact)}::jsonb, ${JSON.stringify(lines(b.why))}::jsonb,
                   ${JSON.stringify(lines(b.pitch))}::jsonb, ${clean(b.script, 2000)}, ${clean(b.value, 1000)},
-                  ${clean(b.source_note, 300) || 'Lead pulled from public sources. Confirm the decision-maker before your visit.'}, 'Added by owner') RETURNING *`;
+                  ${clean(b.source_note, 300) || 'Manually added. Source and contact details have not been independently verified.'}, 'Added by owner'
+          WHERE NOT EXISTS (SELECT 1 FROM prospects WHERE lower(trim(name)) = lower(${name}) AND contact = ${JSON.stringify(contact)}::jsonb) RETURNING *`
+        ], { isolationLevel: 'ReadCommitted' });
+        if (!row) return res.status(409).json({ error: 'This prospect already exists. Use its existing record.' });
         return res.status(200).json({ ok: true, card: row });
       }
       default:

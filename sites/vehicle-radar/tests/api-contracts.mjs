@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+// Isolated HTTP-handler contracts. No network, database, customer writes or payment activity.
+const site = process.argv[2]?path.resolve(process.argv[2]):fileURLToPath(new URL('../',import.meta.url));
+const asModule = text => 'data:text/javascript;base64,' + Buffer.from(text).toString('base64');
+const util = (await fs.readFile(path.join(site, 'api/_util.js'), 'utf8'))
+  .replace(/import\s*\{\s*neon\s*\}\s*from\s*['"]@neondatabase\/serverless['"];?/, 'const neon = () => globalThis.__qaSql;');
+const utilUrl = asModule(util);
+async function handler(name) {
+  const source = (await fs.readFile(path.join(site, `api/${name}.js`), 'utf8')).replace("'./_util.js'", JSON.stringify(utilUrl));
+  return (await import(asModule(source))).default;
+}
+const handlers = Object.fromEntries(await Promise.all(['lead', 'owner', 'portal'].map(async name => [name, await handler(name)])));
+let seq = 0;
+async function invoke(name, options = {}) {
+  const calls = [];
+  globalThis.__qaSql = Object.assign(async (strings, ...values) => {
+    const query = strings.join('?'); calls.push({ query, values });
+    return options.sql ? options.sql(query, values, calls.length) : [];
+  }, { transaction: async queries => typeof queries === 'function' ? queries(globalThis.__qaSql) : Promise.all(queries) });
+  const req = { method: options.method || 'POST', body: options.body || {}, headers: { 'x-forwarded-for': `192.0.2.${++seq}`, ...options.headers } };
+  const res = { statusCode: 200, headers: {}, setHeader(k,v) { this.headers[k]=v; }, status(n) { this.statusCode=n; return this; }, json(value) { this.value=value; return this; } };
+  await handlers[name](req, res);
+  return { ...res, calls };
+}
+let failures = 0;
+async function test(name, fn) {
+  try { await fn(); console.log(`PASS ${name}`); } catch (e) { failures++; console.log(`FAIL ${name}: ${e.message}`); }
+}
+process.env.ADMIN_PIN = 'qa-only-pin';
+await test('admin missing PIN rejected before database', async () => { const r=await invoke('owner',{method:'GET'}); assert.equal(r.statusCode,401);assert.equal(r.calls.length,0); });
+await test('portal missing token rejected before database', async () => { const r=await invoke('portal',{method:'GET'});assert.equal(r.statusCode,401);assert.equal(r.calls.length,0); });
+await test('inactive tenant rejected', async () => { const r=await invoke('portal',{method:'GET',headers:{'x-portal-token':'qa-token-only-1234567890'},sql:()=>[{id:7,active:false}]});assert.equal(r.statusCode,401); });
+await test('portal GET queries scoped to authenticated buyer', async () => { const r=await invoke('portal',{method:'GET',headers:{'x-portal-token':'qa-token-only-1234567890'},sql:(q)=>q.includes('FROM buyers')?[{id:7,active:true,business_name:'QA'}]:[]});assert.equal(r.statusCode,200);const scoped=r.calls.filter(c=>/FROM leads|FROM assignments/.test(c.query));assert.equal(scoped.length,2);for(const c of scoped){assert.match(c.query,/buyer_id = \?/);assert.ok(c.values.includes(7));} });
+await test('cross-tenant or nonexistent portal update returns 404', async () => { const r=await invoke('portal',{headers:{'x-portal-token':'qa-token-only-1234567890'},body:{kind:'lead',id:55,status:'contacted'},sql:q=>q.includes('FROM buyers')?[{id:7,active:true}]:[]});assert.equal(r.statusCode,404);const update=r.calls.find(c=>/UPDATE leads/.test(c.query));assert.match(update.query,/buyer_id = \?/);assert.ok(update.values.includes(7)); });
+await test('public GET cannot create a lead', async () => { const r=await invoke('lead',{method:'GET'});assert.equal(r.statusCode,405);assert.equal(r.calls.length,0); });
+await test('public missing consent rejected before database', async () => { const r=await invoke('lead',{body:{name:'QA',phone:'2105550100'}});assert.equal(r.statusCode,400);assert.equal(r.calls.length,0); });
+await test('malformed public JSON returns controlled 400', async () => { const r=await invoke('lead',{body:'{invalid'});assert.equal(r.statusCode,400);assert.equal(r.calls.length,0); });
+await test('admin invalid IDs rejected without update', async () => { const r=await invoke('owner',{headers:{'x-admin-pin':'qa-only-pin'},body:{action:'lead_status',id:'not-a-number',status:'new'}});assert.equal(r.statusCode,400);assert.equal(r.calls.filter(c=>/UPDATE/.test(c.query)).length,0); });
+const validLead={name:'QA contract only',phone:'12105550100',consent:true,business:'vperformance',vehicle:'QA car',service:'PPF'};
+await test('branded request selects unique active shop and assigns tenant',async()=>{const r=await invoke('lead',{body:validLead,sql:q=>q.includes('FROM buyers')?[{id:7}]:[]});assert.equal(r.statusCode,200);const insert=r.calls.find(c=>/INSERT INTO leads/.test(c.query));assert.ok(insert);assert.match(insert.query,/buyer_id, assigned_at, status/);assert.ok(insert.values.includes(7));assert.ok(insert.values.includes('assigned'));});
+await test('ambiguous or missing branded shop saves inquiry unassigned',async()=>{for(const rows of [[],[{id:7},{id:8}]]){const r=await invoke('lead',{body:validLead,sql:q=>q.includes('FROM buyers')?rows:[]});assert.equal(r.statusCode,200);const ins=r.calls.filter(c=>/INSERT/.test(c.query));assert.equal(ins.length,1);assert.ok(!ins[0].values.includes(7)&&!ins[0].values.includes(8));}});
+await test('unknown public business slug rejected',async()=>{const r=await invoke('lead',{body:{...validLead,business:'other-tenant'}});assert.equal(r.statusCode,400);assert.equal(r.calls.length,0);});
+await test('duplicate guard uses transaction lock and tenant-scoped time window',async()=>{const r=await invoke('lead',{body:validLead,sql:q=>q.includes('FROM buyers')?[{id:7}]:[]});assert.equal(r.statusCode,200);assert.ok(r.calls.some(c=>/pg_advisory_xact_lock/.test(c.query)));const insert=r.calls.find(c=>/INSERT/.test(c.query));assert.match(insert.query,/WHERE NOT EXISTS/);assert.match(insert.query,/buyer_id IS NOT DISTINCT FROM/);assert.match(insert.query,/interval '10 minutes'/);});
+await test('20 authenticated admin reads avoid login-attempt limit',async()=>{for(let i=0;i<20;i++){const r=await invoke('owner',{method:'GET',headers:{'x-admin-pin':'qa-only-pin','x-forwarded-for':'192.0.2.200'}});assert.equal(r.statusCode,200);}});
+await test('malformed authenticated JSON is controlled 400',async()=>{for(const [name,headers] of [['owner',{'x-admin-pin':'qa-only-pin'}],['portal',{'x-portal-token':'qa-token-only-1234567890'}]]){const r=await invoke(name,{headers,body:'{invalid',sql:q=>q.includes('FROM buyers')?[{id:7,active:true}]:[]});assert.equal(r.statusCode,400);}});
+console.log(`RESULT ${15-failures}/15 contracts passed`);
+process.exitCode=failures?1:0;

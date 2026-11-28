@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0A0A0C">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Vehicle Radar">
-<title>Vehicle Radar · Administrator</title>
+<meta name="apple-mobile-web-app-title" content="V Performance">
+<title>V Performance · Owner Console</title>
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/race.css">
 <link rel="stylesheet" href="/interface.css?v=2">
@@ -15,20 +15,20 @@
 </head>
 <body class="race workspace owner-workspace">
 <header class="top"><div class="in">
-  <div class="brand"><small>Vehicle Radar</small><b>Administrator</b></div>
+  <div style="display:flex;align-items:center;gap:12px"><img src="/img/official-logo.png" alt="V Performance" style="height:56px;width:auto"><div class="brand"><small>Vehicle Radar</small><b>Administration</b></div></div>
   <div class="who" id="who"></div>
 </div></header>
 <nav class="tabs" id="tabs" hidden><div class="in">
   <button class="tab on" data-t="overview">Overview</button>
   <button class="tab" data-t="cards">Lead Cards <span class="n" id="n-cards">0</span></button>
   <button class="tab" data-t="quotes">Customer Requests <span class="n" id="n-quotes">0</span></button>
-  <button class="tab" data-t="buyers">Businesses <span class="n" id="n-buyers">0</span></button>
+  <button class="tab" data-t="buyers">Buyers <span class="n" id="n-buyers">0</span></button>
 </div></nav>
 <main id="app">
   <div class="login">
-    <h1 style="font-size:28px;margin:10px 0">Vehicle Radar administrator</h1>
+    <p class="eyebrow">VEHICLE RADAR / ADMINISTRATION</p><h1 style="font-size:28px;margin:10px 0">Welcome back.</h1>
     <p class="meta">Your leads, buyers and next opportunities in one place.</p><label class="f" for="pin">Administrator PIN</label>
-    <input id="pin" type="password" autocomplete="current-password">
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12">
     <button class="btn gold" id="go" style="width:100%">Open console</button>
     <p class="err" id="lerr" role="alert"></p>
   </div>
@@ -38,13 +38,9 @@
 const { esc, tel, when, pill, toast, card } = VR;
 let PIN = sessionStorage.getItem('vr_pin') || '';
 let D = { leads: [], prospects: [], buyers: [], assignments: [] };
-const tabKeys = ['overview', 'cards', 'quotes', 'buyers'];
-function selectedTab() {
-  const tab = location.hash.slice(1);
-  return tabKeys.includes(tab) ? tab : 'overview';
-}
-let inFlight = false;
-let TAB = selectedTab(), CF = 'new', QF = 'all', KF = 'all';
+const TABS = ['overview', 'cards', 'quotes', 'buyers'];
+const currentTab = () => TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+let TAB = currentTab(), CF = 'new', QF = 'all', KF = 'all';
 const PORTAL = (t) => `${location.origin}/p/${t}`;
 
 async function api(method, payload) {
@@ -54,23 +50,14 @@ async function api(method, payload) {
   if (!r.ok) throw new Error(j.error || 'Something went wrong');
   return j;
 }
+let mutationPending = false;
 async function act(payload, msg) {
-  if (inFlight) return;
-  inFlight = true;
-  let saved = false;
-  try {
-    await api('POST', payload);
-    saved = true;
-    await load();
-    if (msg) toast(msg);
-  } catch (e) {
-    const error = document.getElementById('business-error');
-    const message = saved ? 'Saved. Refresh the console to see the latest changes.' : e.message;
-    if (!saved && payload.action === 'create_buyer' && error) error.textContent = message;
-    else toast(message);
-  } finally {
-    inFlight = false;
-  }
+  if (mutationPending) return;
+  mutationPending = true;
+  document.querySelectorAll('#app button, #app select, #app textarea').forEach(el => el.disabled = true);
+  try { await api('POST', payload); if (msg) toast(msg); try { await load(); } catch { toast('Saved, but the view could not refresh. Reload to see the latest data.'); } }
+  catch (e) { toast(e.message); }
+  finally { mutationPending = false; document.querySelectorAll('#app button, #app select, #app textarea').forEach(el => el.disabled = false); }
 }
 async function load() {
   D = await api('GET');
@@ -82,8 +69,8 @@ async function load() {
   document.getElementById('n-buyers').textContent = D.buyers.filter((b) => b.active).length;
   render();
 }
-const buyerName = (id) => (D.buyers.find((b) => String(b.id) === String(id)) || {}).business_name || 'Unknown';
-const buyerOptions = (sel) => `<option value="">Choose buyer…</option>` + D.buyers.filter((b) => b.active).map((b) => `<option value="${b.id}" ${String(b.id) === String(sel) ? 'selected' : ''}>${esc(b.business_name)}</option>`).join('');
+const buyerName = (id) => (D.buyers.find((b) => b.id === id) || {}).business_name || 'Unknown';
+const buyerOptions = (sel) => `<option value="">Choose buyer…</option>` + D.buyers.filter((b) => b.active).map((b) => `<option value="${b.id}" ${b.id === sel ? 'selected' : ''}>${esc(b.business_name)}</option>`).join('');
 
 function overview() {
   const sentCards = D.assignments.length;
@@ -93,20 +80,22 @@ function overview() {
     .sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, 12);
   return `<h2 class="sec">Overview</h2><p class="sub">Find leads, review them, send them to your buyers, and track what they book.</p>
   <div class="stats">
-    <div class="stat"><div class="v">${D.prospects.filter((p) => p.owner_status === 'new').length}</div><div class="l">New prospect cards</div></div>
+    <div class="stat"><div class="v">${D.prospects.filter((p) => p.owner_status === 'new').length}</div><div class="l">New lead cards</div></div>
     <div class="stat"><div class="v">${D.leads.filter((l) => l.status === 'new').length}</div><div class="l">Quote requests to send</div></div>
     <div class="stat"><div class="v">${sentCards + D.leads.filter((l) => l.buyer_id).length}</div><div class="l">Sent to buyers</div></div>
     <div class="stat"><div class="v">${booked}</div><div class="l">Booked by buyers</div></div>
   </div>
-  <div class="panel"><b>V Performance website routing</b>
-    <p class="meta">${D.websiteRoutingReady ? 'New V Performance quote requests are routed to its active portal.' : 'Direct routing is pending. Review website inquiries in Customer Requests and assign them to the correct business.'}</p>
-    <button class="btn sm" data-t="quotes">Review customer requests</button></div>
+  <div class="panel"><b>How it works</b><ol class="meta" style="margin:8px 0 0;padding-left:18px">
+    <li><b>Review sourced leads</b>: researched dealers, fleets and builders land in Lead Cards as "new".</li>
+    <li><b>You review</b>: work a card yourself, or tap Send to give it to a buyer.</li>
+    <li><b>Local shoppers and businesses</b> who fill out your quote page land in Customer Requests. Send those to a buyer too.</li>
+    <li><b>Buyers</b> work everything in their portal and their results show up here.</li></ol></div>
   <div class="panel"><b>Latest buyer activity</b>${recent.length ? recent.map((r) => `<div class="row" style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><div><b>${esc(r.n)}</b><div class="meta">${r.k} · ${esc(r.b)} · sent ${when(r.t)}</div></div>${pill(r.s)}</div>`).join('') : '<p class="meta">Nothing sent yet. Create a buyer, then send them cards.</p>'}</div>`;
 }
 
 function cards() {
   const list = D.prospects.filter((p) => CF === 'all' || p.owner_status === CF);
-  const chips = ['new', 'working', 'sent', 'won', 'dead', 'all'].map((s) => `<button class="chip ${CF === s ? 'on' : ''}" data-cf="${s}">${s[0].toUpperCase() + s.slice(1)} (${s === 'all' ? D.prospects.length : D.prospects.filter((p) => p.owner_status === s).length})</button>`).join('');
+  const chips = ['new', 'working', 'sent', 'won', 'dead', 'all'].map((s) => `<button class="chip ${CF === s ? 'on' : ''}" data-cf="${s}">${s === 'new' ? 'New' : s[0].toUpperCase() + s.slice(1)} (${s === 'all' ? D.prospects.length : D.prospects.filter((p) => p.owner_status === s).length})</button>`).join('');
   const body = list.length ? list.map((p) => {
     const sentTo = D.assignments.filter((a) => a.prospect_id === p.id);
     const foot = `<div class="row"><div>${pill(p.owner_status)} <span class="meta">${esc(p.found_by || '')}</span></div></div>
@@ -114,9 +103,9 @@ function cards() {
       <div class="actions"><select id="sb-${p.id}">${buyerOptions()}</select><button class="btn pink" data-send="${p.id}">Send to buyer</button>
         <select data-cstatus="${p.id}">${['new', 'working', 'sent', 'won', 'dead'].map((s) => `<option ${s === p.owner_status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       <label class="f">Your notes (only you see these)</label><textarea data-cnote="${p.id}" placeholder="Called, left voicemail…">${esc(p.owner_notes || '')}</textarea>`;
-    return card(p, { kicker: 'Vehicle Radar prospect', footer: foot });
+    return card(p, { kicker: 'Vehicle Radar · Researched lead', footer: foot });
   }).join('') : '<div class="empty">No cards here.</div>';
-  return `<div class="row"><div><h2 class="sec">Lead Cards</h2><p class="sub">Review source information and contact details before assigning a prospect to a business.</p></div><button class="btn navy" id="add-card">+ Add a card</button></div>
+  return `<div class="row"><div><h2 class="sec">Lead Cards</h2><p class="sub">Businesses that need PPF or vinyl work, added from research. Work them yourself or send them to a buyer.</p></div><button class="btn navy" id="add-card">+ Add a card</button></div>
   <div id="card-form"></div><div class="filters">${chips}</div>${body}`;
 }
 
@@ -129,7 +118,7 @@ function cardForm() {
   <label class="f">Contact (one per line, "Label: value")</label><textarea id="c-contact" placeholder="Address: 123 Main St&#10;Phone: (210) 555-0100&#10;Ask for: Owner"></textarea>
   <label class="f">Why they're a lead (one per line)</label><textarea id="c-why"></textarea>
   <label class="f">What to pitch (one per line)</label><textarea id="c-pitch"></textarea>
-  <label class="f">Call script</label><textarea id="c-script"></textarea>
+  <label class="f" for="c-source">Source URL / verification notes</label><textarea id="c-source" maxlength="300" placeholder="Where you found this prospect and when you verified the contact"></textarea><label class="f">Call script</label><textarea id="c-script"></textarea>
   <label class="f">Deal value estimate</label><textarea id="c-value"></textarea>
   <div class="actions"><button class="btn gold" id="save-card">Save card</button><button class="btn" id="cancel-card">Cancel</button></div></div>`;
 }
@@ -148,10 +137,9 @@ function quotes() {
       ${l.buyer_id ? `<div class="meta">Sent to <b>${esc(buyerName(l.buyer_id))}</b> ${pill(l.buyer_status)}${l.buyer_notes ? ` <i>"${esc(l.buyer_notes)}"</i>` : ''}</div>` : ''}
     </div>${pill(l.status)}</div>
     <div class="actions"><select id="qb-${l.id}">${buyerOptions(l.buyer_id)}</select><button class="btn pink" data-qsend="${l.id}">${l.buyer_id ? 'Change buyer' : 'Send to buyer'}</button>
-      ${l.buyer_id ? `<button class="btn sm" data-qremove="${l.id}">Remove assignment</button>` : ''}
       <select data-qstatus="${l.id}">${['new', 'assigned', 'sold', 'junk'].map((s) => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
   </div>`).join('') : '<div class="empty">No quote requests here yet. Share your quote page to start collecting them.</div>';
-  return `<h2 class="sec">Quote Requests</h2><p class="sub">Local shoppers and businesses who asked for a quote on <a href="/" target="_blank" rel="noopener noreferrer">your quote page</a>. Send each one to a buyer.</p><div class="filters">${kchips}</div><div class="filters">${chips}</div>${body}`;
+  return `<h2 class="sec">Quote Requests</h2><p class="sub">Local shoppers and businesses who asked for a quote on <a href="/" target="_blank">your quote page</a>. Send each one to a buyer.</p><div class="filters">${kchips}</div><div class="filters">${chips}</div>${body}`;
 }
 
 function buyers() {
@@ -163,42 +151,26 @@ function buyers() {
       <div class="meta">${(b.services || []).map(esc).join(', ')} · ${nCards} cards · ${nQ} quote requests · ${booked} booked</div></div>
       ${pill(b.active ? 'active' : 'paused')}</div>
       <label class="f">Their private portal link</label>
-      <div class="actions" style="margin-top:0"><input readonly value="${esc(PORTAL(b.token))}" style="flex:1;min-width:220px">
-        <button class="btn gold" data-copy="${esc(PORTAL(b.token))}">Copy link</button>
-        <a class="btn" href="/p/${encodeURIComponent(b.token)}" target="_blank" rel="noopener noreferrer">Preview</a></div>
+      <div class="actions" style="margin-top:0"><input readonly value="${PORTAL(b.token)}" style="flex:1;min-width:220px">
+        <button class="btn gold" data-copy="${PORTAL(b.token)}">Copy link</button>
+        <a class="btn" href="sms:${tel(b.phone)}?&body=${encodeURIComponent('Your Vehicle Radar leads portal: ' + PORTAL(b.token))}">Text it</a>
+        <a class="btn" href="/p/${b.token}" target="_blank">Preview</a></div>
       <div class="actions"><button class="btn sm" data-active="${b.id}:${b.active ? 0 : 1}">${b.active ? 'Pause access' : 'Turn access back on'}</button>
         <button class="btn sm" data-relink="${b.id}">Make a new link (old one stops working)</button></div></div>`;
   }).join('');
-  const services = ['PPF', 'Vinyl', 'Ceramic Coating', 'Window Tint', 'Performance', 'Diagnostics', 'Fleet Branding', 'Detailing'];
-  return `<h2 class="sec">Businesses</h2><p class="sub">Add a business and provision its private lead portal. Copy its access link when it is ready to share.</p>
-  <form class="panel" id="business-form">
-    <b>New business onboarding</b>
-    <div class="grid2">
-      <div><label class="f" for="b-name">Business name</label><input id="b-name" name="business_name" required maxlength="160" autocomplete="organization" style="width:100%"></div>
-      <div><label class="f" for="b-contact">Contact name</label><input id="b-contact" name="contact_name" maxlength="120" autocomplete="name" style="width:100%"></div>
-      <div><label class="f" for="b-phone">Phone</label><input id="b-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" style="width:100%"></div>
-      <div><label class="f" for="b-email">Email</label><input id="b-email" name="email" type="email" maxlength="160" autocomplete="email" style="width:100%"></div>
-    </div>
-    <fieldset style="margin:14px 0;padding:10px;border:1px solid var(--line)">
-      <legend>Lead specialties</legend>
-      <div class="actions">${services.map((service) => `<label><input type="checkbox" name="services" value="${service}"> ${service}</label>`).join('')}</div>
-    </fieldset>
-    <label class="f" for="b-notes">Private business notes</label>
-    <textarea id="b-notes" name="notes" maxlength="1000" placeholder="Service areas, business hours or onboarding details"></textarea>
-    <div class="actions"><button class="btn gold" type="submit">Create business portal</button></div>
-    <p class="err" role="alert" id="business-error"></p>
-  </form>
-  ${list || '<div class="empty">No businesses yet.</div>'}`;
-
+  return `<h2 class="sec">Businesses</h2><p><a class="btn" href="/onboarding">Configure VIP onboarding and modules</a> <a class="btn" href="/audit">Change history</a></p><p class="sub">The shops you sell leads to. Each one gets a private portal link. Pause it any time, for example if they stop paying.</p>
+  <div class="panel"><b>Add a buyer</b><div class="grid2">
+    <div><label class="f">Business name</label><input id="b-name" style="width:100%" placeholder="e.g. Elite Detailing SA"></div>
+    <div><label class="f">Contact name</label><input id="b-contact" style="width:100%"></div>
+    <div><label class="f">Phone</label><input id="b-phone" type="tel" style="width:100%"></div>
+    <div><label class="f">Email</label><input id="b-email" type="email" style="width:100%"></div></div>
+    <label class="f">Services they buy (comma separated)</label><input id="b-services" value="PPF, Vinyl" style="width:100%">
+    <div class="actions"><button class="btn gold" id="add-buyer">Create buyer &amp; portal link</button></div></div>
+  ${list || '<div class="empty">No buyers yet.</div>'}`;
 }
 
 function render() {
-  document.querySelectorAll('#tabs .tab').forEach((t) => {
-    const selected = t.dataset.t === TAB;
-    t.classList.toggle('on', selected);
-    if (selected) t.setAttribute('aria-current', 'page');
-    else t.removeAttribute('aria-current');
-  });
+  document.querySelectorAll('.tab').forEach((t) => { const active = t.dataset.t === TAB; t.classList.toggle('on', active); t.setAttribute('aria-current', active ? 'page' : 'false'); });
   document.getElementById('app').innerHTML = { overview, cards, quotes, buyers }[TAB]();
   window.scrollTo(0, 0);
 }
@@ -213,45 +185,20 @@ document.addEventListener('click', async (e) => {
   else if (d.kf) { KF = d.kf; render(); }
   else if (d.send) { const b = document.getElementById('sb-' + d.send).value; if (!b) return toast('Choose a buyer first'); act({ action: 'assign_card', prospect_id: d.send, buyer_id: b }, 'Sent to buyer'); }
   else if (d.unassign) { const [p, b] = d.unassign.split(':'); act({ action: 'unassign_card', prospect_id: p, buyer_id: b }, 'Taken back'); }
-  else if (d.qsend) {
-    const buyer = document.getElementById('qb-' + d.qsend).value;
-    if (!buyer) return toast('Choose a business first');
-    const lead = D.leads.find((item) => String(item.id) === d.qsend);
-    if (String(lead?.buyer_id) === buyer) return toast('This request is already assigned to that business');
-    if (lead?.buyer_id && !confirm('Move this request to the selected business? The current business will lose access.')) return;
-    act({ action: 'assign_lead', id: d.qsend, buyer_id: buyer }, 'Request assigned');
-  }
-  else if (d.qremove) {
-    if (confirm('Remove this assignment? The current business will lose access.')) {
-      act({ action: 'assign_lead', id: d.qremove, buyer_id: null }, 'Request returned to the unassigned queue');
-    }
-  }
+  else if (d.qsend) { const b = document.getElementById('qb-' + d.qsend).value; if (!b) return toast('Choose a buyer first'); act({ action: 'assign_lead', id: d.qsend, buyer_id: b }, 'Sent to buyer'); }
   else if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast('Link copied'); } catch { toast('Press and hold the link to copy'); } }
   else if (d.active) { const [id, on] = d.active.split(':'); act({ action: 'set_buyer_active', id, active: on === '1' }, on === '1' ? 'Access on' : 'Access paused'); }
   else if (d.relink) { if (confirm('Make a new link? The old link will stop working.')) act({ action: 'new_buyer_link', id: d.relink }, 'New link made'); }
+  else if (t.id === 'add-buyer') {
+    const v = (id) => document.getElementById(id).value;
+    act({ action: 'create_buyer', business_name: v('b-name'), contact_name: v('b-contact'), phone: v('b-phone'), email: v('b-email'), services: v('b-services').split(',').map((s) => s.trim()).filter(Boolean) }, 'Buyer created');
+  }
   else if (t.id === 'add-card') { document.getElementById('card-form').innerHTML = cardForm(); }
   else if (t.id === 'cancel-card') { document.getElementById('card-form').innerHTML = ''; }
   else if (t.id === 'save-card') {
     const v = (id) => document.getElementById(id).value;
-    act({ action: 'create_card', name: v('c-name'), score: v('c-score'), need: v('c-need'), type: v('c-type'), contact: v('c-contact'), why: v('c-why'), pitch: v('c-pitch'), script: v('c-script'), value: v('c-value') }, 'Card saved');
+    act({ action: 'create_card', name: v('c-name'), score: v('c-score'), need: v('c-need'), type: v('c-type'), contact: v('c-contact'), why: v('c-why'), pitch: v('c-pitch'), script: v('c-script'), value: v('c-value'), source_note: v('c-source') }, 'Card saved');
   }
-});
-window.addEventListener('hashchange', () => {
-  TAB = selectedTab();
-  if (!document.getElementById('tabs').hidden) render();
-});
-document.addEventListener('submit', (e) => {
-  if (e.target.id !== 'business-form') return;
-  e.preventDefault();
-  const fields = new FormData(e.target);
-  const services = fields.getAll('services');
-  const error = document.getElementById('business-error');
-  error.textContent = '';
-  if (!services.length) {
-    error.textContent = 'Choose at least one lead specialty.';
-    return;
-  }
-  act({ ...Object.fromEntries(fields), action: 'create_buyer', services }, 'Business portal created');
 });
 document.addEventListener('change', (e) => {
   const d = e.target.dataset;
@@ -259,9 +206,18 @@ document.addEventListener('change', (e) => {
   else if (d.qstatus) act({ action: 'lead_status', id: d.qstatus, status: e.target.value }, 'Status saved');
   else if (d.cnote) act({ action: 'card_note', id: d.cnote, note: e.target.value }, 'Note saved');
 });
-document.getElementById('go').onclick = () => { PIN = document.getElementById('pin').value.trim(); load().catch((error) => { document.getElementById('lerr').textContent = error.message; }); };
+window.addEventListener('hashchange', () => { TAB = currentTab(); if (!document.getElementById('tabs').hidden) render(); });
+document.getElementById('go').onclick = async () => {
+  const button = document.getElementById('go');
+  if (button.disabled) return;
+  PIN = document.getElementById('pin').value.trim();
+  if (!PIN) { document.getElementById('lerr').textContent = 'Enter your administrator PIN.'; return; }
+  button.disabled = true; button.textContent = 'Opening�';
+  try { await load(); } catch (e) { document.getElementById('lerr').textContent = e.message || 'Unable to connect. Please try again.'; }
+  finally { if (button.isConnected) { button.disabled = false; button.textContent = 'Open console'; } }
+};
 document.getElementById('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('go').click(); });
-if (PIN) load().catch(() => {});
+if (PIN) load().catch((e) => { document.getElementById('lerr').textContent = e.message || 'Unable to connect. Please try again.'; });
 </script>
 </body>
 </html>

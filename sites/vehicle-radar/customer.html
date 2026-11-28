@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Customer document · Vehicle Radar</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#101114;color:#f3f4f6}*{box-sizing:border-box}body{margin:0}main{max-width:860px;margin:auto;padding:28px 20px 60px}header{border-bottom:1px solid #34363b;padding-bottom:20px;margin-bottom:24px}h1{font-size:28px;margin:8px 0}h2{font-size:21px}p{color:#b9bdc6}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px 6px;border-bottom:1px solid #34363b;overflow-wrap:anywhere}td:last-child,th:last-child{text-align:right;white-space:nowrap}button,input{font:inherit;padding:12px;border-radius:6px}input{display:block;width:100%;background:#1b1d22;color:#fff;border:1px solid #555963}label{display:block;margin:18px 0 6px}label.consent{display:flex;gap:10px;align-items:start}input[type=checkbox]{width:22px;margin:4px 0;flex:none}button{border:0;background:#ebc443;color:#111;font-weight:700;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.summary{padding:18px 0;text-align:right}.summary p{margin:5px 0}.summary strong{color:#fff;font-size:22px}.status{border:1px solid #52565e;border-radius:6px;padding:14px}.error{color:#ffb4b4}form{max-width:600px}a{color:#ebc443}:focus-visible{outline:3px solid #ebc443;outline-offset:3px}.items{overflow-x:auto}small{color:#b9bdc6}noscript{display:block;padding:24px}@media(max-width:480px){main{padding:20px 14px}th,td{padding:10px 4px;font-size:14px}h1{font-size:24px}}
+</style></head><body><main><header><small>Private customer document</small><h1 id="business">Vehicle Radar</h1><p id="intro">Loading your document…</p></header><div id="content"></div><p id="message" role="status" aria-live="polite"></p><noscript>This private document requires JavaScript. Contact the business for a copy of your estimate or invoice.</noscript></main>
+<script>
+const params=new URLSearchParams(location.search), invoice=Boolean(params.get('invoice')), access=params.get(invoice?'invoice':'token')||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(c||0)/100);
+const content=document.getElementById('content'),message=document.getElementById('message');
+let record;
+async function load(){
+  try {
+    if(!/^[A-Za-z0-9_-]{32,100}$/.test(access))throw new Error('This customer link is incomplete. Ask the business for your private document link.');
+    const response=await fetch('/api/customer?kind='+(invoice?'invoice':'estimate'),{headers:{'x-customer-token':access}});
+    const data=await response.json();if(!response.ok||!data.record)throw new Error(data.error||'Unable to load your document.');record=data.record;
+    document.getElementById('business').textContent=record.business_name;
+    document.getElementById('intro').textContent=(invoice?'Invoice #':'Estimate #')+record.id+' · '+record.status;
+    const rows=(Array.isArray(record.items)?record.items:[]).map(i=>'<tr><td>'+esc(i.description)+'</td><td>'+esc(i.quantity)+'</td><td>'+money(i.unit_price_cents)+'</td><td>'+money(i.quantity*i.unit_price_cents)+'</td></tr>').join('');
+    content.innerHTML='<h2>'+esc(record.title)+'</h2><p>'+esc(record.customer_name)+(record.vehicle?' · '+esc(record.vehicle):'')+'</p><div class="items"><table><thead><tr><th scope="col">Service</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Amount</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="summary"><p>Total <strong>'+money(record.total_cents)+'</strong></p>'+(invoice?'<p>Paid '+money(record.paid_cents)+'</p><p>Balance '+money(record.total_cents-record.paid_cents)+'</p>':'<p>Requested deposit '+money(record.deposit_cents)+'</p><p>Deposit paid '+money(record.deposit_paid_cents)+'</p>')+'</div>';
+    if(invoice){content.innerHTML+='<p class="status">'+(record.status==='paid'?'This invoice is paid.':'Contact the business to arrange payment. This page cannot mark an invoice paid.')+'</p>';return;}
+    if(record.status==='approved'){content.innerHTML+='<p class="status">Approved by '+esc(record.approved_name)+' on '+esc(new Date(record.approved_at).toLocaleString())+'. Contact the business to confirm scheduling.</p>';return;}
+    content.innerHTML+='<form id="approval"><h2>Approve this estimate</h2><p>Review all services and the total above. Approval authorizes the listed work; it does not charge your card or confirm an appointment.</p><label for="approvalName">Your full name</label><input id="approvalName" autocomplete="name" maxlength="160" required><label class="consent"><input type="checkbox" id="approvalConsent" required><span>I am authorized to approve these services and agree to the estimate total of '+money(record.total_cents)+'.</span></label><button id="approve" type="submit">Approve estimate</button></form>';
+    document.getElementById('approval').addEventListener('submit',approve);
+  }catch(error){document.getElementById('intro').textContent='Document unavailable';content.textContent='';message.textContent=error.message;message.className='error';}
+}
+async function approve(event){
+ event.preventDefault();const button=document.getElementById('approve');if(button.disabled)return;
+ const name=document.getElementById('approvalName').value.trim(),consent=document.getElementById('approvalConsent').checked;
+ if(!name||!consent){message.textContent='Enter your name and confirm your authorization.';return;}
+ button.disabled=true;button.textContent='Saving approval…';message.textContent='';
+ try{const response=await fetch('/api/customer',{method:'POST',headers:{'Content-Type':'application/json','x-customer-token':access},body:JSON.stringify({action:'approve',name,consent})});const data=await response.json();if(!response.ok||data.ok!==true)throw new Error(data.error||'We could not confirm approval. Reload before trying again.');await load();message.textContent='Your approval has been saved.';}catch(error){message.textContent=error.message;message.className='error';button.disabled=false;button.textContent='Approve estimate';}
+}
+load();
+</script></body></html>
