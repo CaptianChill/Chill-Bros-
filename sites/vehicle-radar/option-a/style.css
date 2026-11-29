@@ -340,3 +340,9 @@ html { overflow-x: clip; }
 .dock .dock-q { box-shadow: 0 0 0 2px rgba(157,92,255,.5); }
 .strip img { transition: transform .4s, box-shadow .4s; }
 .strip img:hover { transform: translateY(-6px); box-shadow: 0 16px 40px -16px var(--volt-glow); }
+
+/* v4 logo: chrome + gold wide header lockup, stacked footer */
+.brand img { width: auto; height: 42px; max-width: none; filter: drop-shadow(0 2px 8px rgba(0,0,0,.6)); }
+.ftr-brand img { width: 260px; max-width: 100%; height: auto; }
+@media (max-width: 900px) { .brand img { height: 34px; } }
+@media (max-width: 560px) { .brand img { height: auto; width: min(56vw, 250px); } }
