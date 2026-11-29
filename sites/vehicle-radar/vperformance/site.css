@@ -392,3 +392,9 @@ h1, h2, h3 { font-weight: 900; letter-spacing: -.01em; line-height: .95; }
   .q h2 { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+.nav-q { display: none; }
+@media (max-width: 860px) {
+  .nav-q { display: block; margin-top: 22px; }
+  .nav .nav-q a { font-size: 22px; border: 0; padding: 18px 20px; border-radius: var(--vp-radius); background: var(--vp-gold-grad); color: #0a0a0a; text-align: center; }
+  .menu-open .nav li:nth-child(6) a { transition-delay: .25s; }
+}
