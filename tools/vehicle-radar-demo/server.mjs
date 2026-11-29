@@ -77,7 +77,27 @@ if(!real)neonConfig.fetchFunction = async (_url, request) => {
 };
 
 const actions = { '/api/lead': lead, '/api/owner': owner, '/api/portal': portal };
-for (const name of ['audit','onboarding','business','customer','payments']) {
+// Opt-in fake Square sandbox for payment-ledger tests (VR_FAKE_SQUARE=1). Never reaches Square.
+if (process.env.VR_FAKE_SQUARE === '1') {
+  const buyerId = String(trusted.rows[0].id);
+  process.env.SQUARE_SANDBOX_MERCHANTS_JSON = JSON.stringify({ [buyerId]: { access_token: 'fake', location_id: 'LOC1', merchant_id: 'MER1' } });
+  process.env.SQUARE_SANDBOX_WEBHOOK_SIGNATURE_KEY = 'fake-signature-key';
+  process.env.SQUARE_SANDBOX_WEBHOOK_URL = 'https://fixture.test/api/square-webhook';
+  const orders = new Map(); let n = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fakeSquarePayments = new Map();
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    if (!u.startsWith('https://connect.squareupsandbox.com')) return realFetch(url, init);
+    const path = u.slice('https://connect.squareupsandbox.com'.length);
+    if (path === '/v2/merchants/me') return Response.json({ merchant: { id: 'MER1' } });
+    if (path.startsWith('/v2/locations/')) return Response.json({ location: { merchant_id: 'MER1', status: 'ACTIVE', currency: 'USD' } });
+    if (path === '/v2/online-checkout/payment-links') { const b = JSON.parse(init.body); const order_id = 'ORD' + (++n); orders.set(order_id, b.quick_pay.price_money.amount); return Response.json({ payment_link: { url: 'https://sandbox.square.link/u/' + order_id, order_id } }); }
+    if (path.startsWith('/v2/payments/')) { const id = decodeURIComponent(path.slice(13)); const order_id = id.replace(/^PAY/, 'ORD'); return Response.json({ payment: { id, order_id, location_id: 'LOC1', status: 'COMPLETED', amount_money: { amount: orders.get(order_id), currency: 'USD' } } }); }
+    return Response.json({ errors: [{ code: 'NOT_FOUND' }] }, { status: 404 });
+  };
+}
+for (const name of ['audit','onboarding','business','customer','payments','square-checkout','square-webhook']) {
   try { actions[`/api/${name}`]=(await import(`../../sites/vehicle-radar/api/${name}.js`)).default; }
   catch (error) { if(error.code!=='ERR_MODULE_NOT_FOUND')throw error; }
 }

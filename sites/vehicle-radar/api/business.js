@@ -4,6 +4,7 @@ import { db, body, clean, noStore, rateLimit, clientIp, setupPending, SETUP_PEND
 const ID = value => { if (typeof value!=='number' && !(typeof value==='string' && /^\d+$/.test(value))) return null; const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : null; };
 const defaults = ['customers','estimates','jobs','invoices','reports'];
 const token = () => randomBytes(32).toString('base64url');
+const METHODS = ['cash','card','check','zelle','other'];
 export function validateEstimate(b) {
   if (!ID(b.customer_id) || !clean(b.title, 160) || !Array.isArray(b.items) || !b.items.length || b.items.length > 50) return null;
   const items = b.items.map(item => ({description: clean(item?.description, 240), quantity: item?.quantity, unit_price_cents: item?.unit_price_cents}));
@@ -114,12 +115,17 @@ export default async function handler(req,res) {
       return res.status(200).json({ok:true,estimate});
     }
     if (b.action==='record_deposit') {
-      const id=ID(b.id), amount=b.amount_cents;
+      const id=ID(b.id), amount=b.amount_cents, method=METHODS.includes(b.method)?b.method:'other', note=clean(b.note,200);
       if (!id || !Number.isSafeInteger(amount) || amount<1) return res.status(400).json({error:'Enter the deposit amount received.'});
-      const [estimate]=await sql`UPDATE vr_estimates SET deposit_paid_cents=deposit_paid_cents+${amount}
-        WHERE id=${id} AND buyer_id=${buyer.id} AND status='approved' AND deposit_paid_cents+${amount}<=deposit_cents
-          AND NOT EXISTS(SELECT 1 FROM vr_jobs j JOIN vr_invoices i ON i.job_id=j.id AND i.buyer_id=j.buyer_id WHERE j.estimate_id=vr_estimates.id AND j.buyer_id=vr_estimates.buyer_id)
-        RETURNING *`;
+      // Same lock as online checkout/webhook for this estimate chain; the ledger row and the total move together.
+      const [, [estimate]]=await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`vr-payment:${buyer.id}:${id}`},0))`,
+        sql`WITH upd AS (UPDATE vr_estimates SET deposit_paid_cents=deposit_paid_cents+${amount}
+          WHERE id=${id} AND buyer_id=${buyer.id} AND status='approved' AND deposit_paid_cents+${amount}<=deposit_cents
+            AND NOT EXISTS(SELECT 1 FROM vr_jobs j JOIN vr_invoices i ON i.job_id=j.id AND i.buyer_id=j.buyer_id WHERE j.estimate_id=vr_estimates.id AND j.buyer_id=vr_estimates.buyer_id)
+          RETURNING *), ledger AS (INSERT INTO vr_manual_payments(buyer_id,estimate_id,amount_cents,method,note) SELECT buyer_id,id,${amount},${method},${note} FROM upd)
+          SELECT * FROM upd`,
+      ]);
       if (!estimate) return res.status(409).json({error:'Deposit not recorded. The estimate must be approved, have no invoice yet, and the amount cannot exceed the deposit still owed.'});
       return res.status(200).json({ok:true,estimate});
     }
@@ -150,11 +156,18 @@ export default async function handler(req,res) {
     }
     if (b.action==='record_payment') {
       // Payment taken at the counter (cash, card terminal, check, Zelle). Online Square payments still arrive through the webhook.
-      const id=ID(b.id), amount=b.amount_cents;
+      const id=ID(b.id), amount=b.amount_cents, method=METHODS.includes(b.method)?b.method:'other', note=clean(b.note,200);
       if (!id || !Number.isSafeInteger(amount) || amount<1) return res.status(400).json({error:'Enter the amount received.'});
-      const [invoice]=await sql`UPDATE vr_invoices SET paid_cents=paid_cents+${amount},
-          status=CASE WHEN paid_cents+${amount}>=total_cents THEN 'paid' ELSE 'partial' END
-        WHERE id=${id} AND buyer_id=${buyer.id} AND paid_cents+${amount}<=total_cents RETURNING *`;
+      const [root]=await sql`SELECT j.estimate_id FROM vr_invoices i JOIN vr_jobs j ON j.id=i.job_id AND j.buyer_id=i.buyer_id WHERE i.id=${id} AND i.buyer_id=${buyer.id}`;
+      if (!root) return res.status(404).json({error:'Invoice not found.'});
+      const [, [invoice]]=await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`vr-payment:${buyer.id}:${root.estimate_id}`},0))`,
+        sql`WITH upd AS (UPDATE vr_invoices SET paid_cents=paid_cents+${amount},
+            status=CASE WHEN paid_cents+${amount}>=total_cents THEN 'paid' ELSE 'partial' END
+          WHERE id=${id} AND buyer_id=${buyer.id} AND paid_cents+${amount}<=total_cents RETURNING *),
+          ledger AS (INSERT INTO vr_manual_payments(buyer_id,invoice_id,amount_cents,method,note) SELECT buyer_id,id,${amount},${method},${note} FROM upd)
+          SELECT * FROM upd`,
+      ]);
       if (!invoice) return res.status(409).json({error:'Payment not recorded. The amount is more than the balance due, or the invoice was not found.'});
       return res.status(200).json({ok:true,invoice});
     }
