@@ -150,6 +150,7 @@
     if (!pd.validity.valid) return fail('Please pick today or a future date.', 'preferred-date');
     if (!data.consent) return fail('Please check the box so the shop can contact you.', 'consent');
     if (pd.value) data.notes = ['Preferred appointment date: ' + pd.value, data.notes.trim()].filter(Boolean).join('\n');
+    if (window.VP_PREVIEW) { g('formBody').hidden = true; const d = g('quote-confirmation'); d.hidden = false; d.querySelector('p').textContent = 'Preview only: on the live site this sends the request to the shop.'; d.focus(); return; }
     submit.disabled = true; const label = submit.textContent; submit.textContent = 'Sending…';
     try {
       const r = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: AbortSignal.timeout(15000) });
