@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/scan",
+      "schedule": "17 12 * * *"
+    }
+  ],
   "cleanUrls": true,
   "rewrites": [
     {
