@@ -40,8 +40,8 @@ await pg.exec(`
     buyer_id integer NOT NULL REFERENCES buyers(id) ON DELETE CASCADE,
     buyer_status text DEFAULT 'new', buyer_notes text, UNIQUE(prospect_id, buyer_id)
   );
-  INSERT INTO buyers (business_name, contact_name, token)
-    VALUES ('V Performance', 'Test V Owner', 'synthetic-vehicle-radar-vp-owner'), ('Sample Shop', 'Test Second Owner', 'synthetic-vehicle-radar-other-owner')
+  INSERT INTO buyers (business_name, contact_name, token, phone, email)
+    VALUES ('V Performance', 'Test V Owner', 'synthetic-vehicle-radar-vp-owner', '(210) 555-0199', 'shop@example.test'), ('Sample Shop', 'Test Second Owner', 'synthetic-vehicle-radar-other-owner', NULL, NULL)
     ON CONFLICT (token) DO NOTHING;
 `);
 for (const file of (await readdir(resolve(root,'migrations'))).filter(f=>f.endsWith('.sql')).sort()) {
@@ -129,7 +129,7 @@ const server = createServer(async (req, res) => {
     }
     const file = /^\/p\/[^/]+$/.test(pathname) ? '/portal.html'
       : extname(pathname) ? pathname : `${pathname}.html`;
-    if (!/^(?:\/(?:vperformance|index|owner|portal|business|customer|audit|onboarding)\.html|\/img\/[\w.-]+|\/[\w-]+\.(?:css|js|webmanifest|png|webp))$/.test(file)) {
+    if (!/^(?:\/(?:vperformance|index|owner|portal|business|customer|audit|onboarding)\.html|\/img\/[\w.-]+|\/brand\/[\w./-]+|\/[\w-]+\.(?:css|js|webmanifest|png|webp))$/.test(file)) {
       res.writeHead(404).end();
       return;
     }
