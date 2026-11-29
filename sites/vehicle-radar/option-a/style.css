@@ -346,3 +346,7 @@ html { overflow-x: clip; }
 .ftr-brand img { width: 260px; max-width: 100%; height: auto; }
 @media (max-width: 900px) { .brand img { height: 34px; } }
 @media (max-width: 560px) { .brand img { height: auto; width: min(56vw, 250px); } }
+
+/* V10 Sport: restrained electric violet and reflective gold */
+:root{--violet:#a83dff;--gold:#f4c326;--bg:#08080b;--card:#17171c;--line:#303039}
+.btn-q{background:linear-gradient(115deg,#bd8509,#ffe477 42%,#f4c326 58%,#d69b0b);color:#111;box-shadow:none}.nav a::after{background:var(--violet)}.nav a[aria-current]{color:#d8aaff}.hdr.scrolled{border-bottom-color:#7733ad}.eyebrow{color:#d0a0ff;letter-spacing:.16em}.hero-hex{opacity:.04}.hero h1{font-size:clamp(64px,11vw,156px)}.hero h1 .gold{color:#f4c326}.brand img{width:clamp(120px,17vw,220px)}.btn{border-radius:8px}.btn-ghost:hover{border-color:var(--violet);color:#e2c7ff}:focus-visible{outline-color:#c78aff}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
