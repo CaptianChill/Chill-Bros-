@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 const site=process.argv[2]?path.resolve(process.argv[2]):fileURLToPath(new URL('../',import.meta.url));
 let failures=0, checked=0;
-const files=(await fs.readdir(site)).filter(f=>f.endsWith('.html'));
+const files=[...(await fs.readdir(site)).filter(f=>f.endsWith('.html')),...(await fs.readdir(path.join(site,'vperformance'))).filter(f=>f.endsWith('.html')).map(f=>'vperformance/'+f)];
 const inventory=[];
 for(const file of files){
  const source=await fs.readFile(path.join(site,file),'utf8');
@@ -18,7 +18,7 @@ for(const file of files){
   if(!link.startsWith('/')||link.includes('${'))continue;
   const local=link.split(/[?#]/)[0];
   if(local==='/'||local.startsWith('/p/'))continue;
-  try{await fs.access(path.join(site,path.extname(local)?local:local+'.html'));checked++;}catch{broken.push(link);}
+  const candidates=path.extname(local)?[local]:[local+'.html',local.replace(/\/$/,'')+'/index.html'];let ok=false;for(const c of candidates){try{await fs.access(path.join(site,c));ok=true;break;}catch{}}if(ok)checked++;else broken.push(link);
  }
  const scripts=[...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.trim());
  for(const [i,script] of scripts.entries()){

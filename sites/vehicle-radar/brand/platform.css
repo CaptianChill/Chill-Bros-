@@ -1,0 +1,15 @@
+/* V Performance brand layer for the dashboards and portals (owner console, lead portal,
+   business workspace, customer documents, onboarding, audit). Loaded after each page's own CSS.
+   Only type, color and logo treatment: no layout changes, so existing workflows stay intact. */
+body{font-family:var(--vp-font-body)}
+h1,h2,h3,.brand b,.vp-title{font-family:var(--vp-font-display);font-style:italic;font-weight:900;letter-spacing:-.005em}
+.eyebrow,.meta.kicker,.brand small,.tab,.btn,button.btn{font-family:var(--vp-font-display);font-style:italic}
+.btn.gold,.btn-gold,button.gold{background:var(--vp-gold-grad)!important;color:#0A0A0A!important;border-color:var(--vp-gold)!important}
+.tab.on,.tabs a.on,.tab[aria-current]{color:var(--vp-gold)!important;box-shadow:inset 0 -2px 0 var(--vp-violet)}
+:focus-visible{outline-color:var(--vp-violet-soft)!important}
+::selection{background:var(--vp-violet);color:#fff}
+.vp-mark{height:44px;width:auto;display:block}
+.vp-brandbar{display:flex;align-items:center;gap:12px;margin:0 0 18px}
+.vp-brandbar img{height:40px;width:auto}
+a{accent-color:var(--vp-gold)}
+input[type=checkbox],input[type=radio]{accent-color:var(--vp-gold)}

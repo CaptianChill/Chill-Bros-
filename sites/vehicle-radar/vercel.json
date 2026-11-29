@@ -16,6 +16,41 @@
       "source": "/",
       "destination": "/vperformance",
       "permanent": false
+    },
+    {
+      "source": "/option-a",
+      "destination": "/vperformance",
+      "permanent": true
+    },
+    {
+      "source": "/option-a/:path*",
+      "destination": "/vperformance/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/vperformance/index",
+      "destination": "/vperformance",
+      "permanent": true
+    },
+    {
+      "source": "/vperformance/home",
+      "destination": "/vperformance",
+      "permanent": true
+    },
+    {
+      "source": "/vperformance/portfolio",
+      "destination": "/vperformance/work",
+      "permanent": true
+    },
+    {
+      "source": "/quote",
+      "destination": "/vperformance/quote",
+      "permanent": false
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/brand/favicon.ico",
+      "permanent": true
     }
   ],
   "headers": [
@@ -50,6 +85,15 @@
         {
           "key": "Referrer-Policy",
           "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/brand/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
         }
       ]
     }

@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="stylesheet" href="/brand/brand.css"><link rel="icon" href="/brand/favicon.ico" sizes="any"><link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0A0A0C">
+<meta name="theme-color" content="#08080B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="V Performance">
 <title>V Performance · Owner Console</title>
@@ -12,10 +12,10 @@
 <link rel="stylesheet" href="/race.css">
 <link rel="stylesheet" href="/interface.css?v=2">
 <link rel="stylesheet" href="/premium.css?v=1">
-</head>
+<link rel="stylesheet" href="/brand/platform.css"></head>
 <body class="race workspace owner-workspace">
 <header class="top"><div class="in">
-  <div style="display:flex;align-items:center;gap:12px"><img src="/img/official-logo.png" alt="V Performance" style="height:56px;width:auto"><div class="brand"><small>Vehicle Radar</small><b>Administration</b></div></div>
+  <div style="display:flex;align-items:center;gap:12px"><img src="/brand/vp-logo-full-480.webp" alt="V Performance" style="height:48px;width:auto"><div class="brand"><small>V Performance</small><b>Administration</b></div></div>
   <div class="who" id="who"></div>
 </div></header>
 <nav class="tabs" id="tabs" hidden><div class="in">
@@ -26,7 +26,7 @@
 </div></nav>
 <main id="app">
   <div class="login">
-    <p class="eyebrow">VEHICLE RADAR / ADMINISTRATION</p><h1 style="font-size:28px;margin:10px 0">Welcome back.</h1>
+    <img src="/brand/vp-logo-v-256.webp" alt="" width="96" height="57" style="width:96px;height:auto;margin:0 0 14px"><p class="eyebrow">V PERFORMANCE / ADMINISTRATION</p><h1 style="font-size:28px;margin:10px 0">Welcome back.</h1>
     <p class="meta">Your leads, buyers and next opportunities in one place.</p><label class="f" for="pin">Administrator PIN</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12">
     <button class="btn gold" id="go" style="width:100%">Open console</button>
@@ -212,7 +212,7 @@ document.getElementById('go').onclick = async () => {
   if (button.disabled) return;
   PIN = document.getElementById('pin').value.trim();
   if (!PIN) { document.getElementById('lerr').textContent = 'Enter your administrator PIN.'; return; }
-  button.disabled = true; button.textContent = 'Opening�';
+  button.disabled = true; button.textContent = 'Opening…';
   try { await load(); } catch (e) { document.getElementById('lerr').textContent = e.message || 'Unable to connect. Please try again.'; }
   finally { if (button.isConnected) { button.disabled = false; button.textContent = 'Open console'; } }
 };
