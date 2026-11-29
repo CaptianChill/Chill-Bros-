@@ -1,32 +1,266 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/brand/brand.css"><link rel="icon" href="/brand/favicon.ico" sizes="any"><link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Business management · Vehicle Radar</title><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/premium.css"><style>main{max-width:1100px;margin:auto;padding:24px 18px}header{padding:20px 18px;border-bottom:1px solid #303036}header>div{max-width:1100px;margin:auto}.tabs .in{flex-wrap:wrap}.line-item{display:grid;grid-template-columns:minmax(140px,1fr) 85px 130px auto;gap:10px;margin:10px 0}input,select,textarea{max-width:100%;box-sizing:border-box}.grid2 input,.grid2 select{width:100%}.record{padding:18px 0;border-bottom:1px solid var(--line,#333)}.notice{padding:14px;border-left:3px solid #bd9d47;background:#171719;margin:16px 0}.amount{font-variant-numeric:tabular-nums}button:disabled{opacity:.6}#message{min-height:24px}a{overflow-wrap:anywhere}@media(max-width:620px){.line-item{grid-template-columns:1fr 80px}.line-item>label:first-child{grid-column:1/-1}.line-item>button{align-self:end}.grid2{grid-template-columns:1fr}}</style><link rel="stylesheet" href="/brand/platform.css"><meta name="theme-color" content="#08080B"></head>
-<body class="workspace"><header><div><p class="meta">VEHICLE RADAR / BUSINESS WORKSPACE</p><h1 id="business-name" style="font-size:26px">Business management</h1><a id="back" href="/portal">Back to lead portal</a></div></header><nav class="tabs" aria-label="Business sections"><div class="in"><a class="tab" href="#customers">Customers</a><a class="tab" href="#estimates">Estimates</a><a class="tab" href="#jobs">Jobs</a><a class="tab" href="#invoices">Invoices</a><a class="tab" href="#reports">Reports</a></div></nav><main><p id="message" role="status" aria-live="polite"></p><div id="app">Loading business records…</div></main><script src="/app.js"></script><script>
-const {esc}=VR;
-const TOKEN=sessionStorage.getItem('vr_business_token')||'';
-const SECTIONS=['customers','estimates','jobs','invoices','reports'];
-let D={buyer:{},customers:[],estimates:[],jobs:[],invoices:[]},busy=false;
-const section=()=>SECTIONS.includes(location.hash.slice(1))?location.hash.slice(1):'customers';
-const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(c||0)/100);
-function cents(value){if(!/^\d+(\.\d{1,2})?$/.test(String(value)))throw Error('Use a positive dollar amount with no more than two decimal places.');const [whole,part='']=String(value).split('.');const amount=Number(whole)*100+Number(part.padEnd(2,'0'));if(!Number.isSafeInteger(amount))throw Error('Amount is too large.');return amount;}
-const customer=id=>D.customers.find(c=>String(c.id)===String(id));
-const customerName=id=>esc(customer(id)?.name||'Customer');
-const estimate=id=>D.estimates.find(e=>String(e.id)===String(id));
-const date=value=>value?esc(new Date(value).toLocaleString()):'Not scheduled';
-const status=value=>`<span class="pill">${esc(value||'draft')}</span>`;
-function notice(text){document.getElementById('message').textContent=text;}
-async function api(method='GET',payload){const r=await fetch('/api/business',{method,headers:{'Content-Type':'application/json','x-portal-token':TOKEN},body:payload?JSON.stringify(payload):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Unable to load business records. Please try again.');return j;}
-async function load(){D=await api();document.getElementById('business-name').textContent=D.buyer.business_name||'Business management';render();}
-async function mutate(payload,message){if(busy)return;busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{await api('POST',payload);if(['convert_lead','convert_card'].includes(payload.action)){sessionStorage.removeItem('vr_convert_lead');sessionStorage.removeItem('vr_convert_card');}notice(message);try{await load();}catch{notice(message+' Refresh failed; reload to see the latest records.');}}catch(e){notice(e.message);}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);}}
-function customers(){return `<h2>Customers</h2><p class="sub">Convert an assigned website inquiry or researched business lead into a customer. Contact and vehicle details stay attached to the customer record.</p><form id="convert" class="panel"><label class="f" for="source-kind">Assigned record type<select id="source-kind" name="source_kind"><option value="lead">Website inquiry</option><option value="card" ${sessionStorage.getItem('vr_convert_card')?'selected':''}>Business lead</option></select></label><label class="f" for="lead-id">Assigned record ID</label><input id="lead-id" name="lead_id" inputmode="numeric" pattern="[0-9]+" value="${esc(sessionStorage.getItem('vr_convert_card')||sessionStorage.getItem('vr_convert_lead')||'')}" required><p class="meta">Use Convert to customer in your lead portal to select the assigned record.</p><button class="btn gold">Convert inquiry</button></form>${D.customers.length?D.customers.map(c=>`<article class="record"><h3>${esc(c.name)}</h3><p class="meta">Customer #${esc(c.id)} · ${esc(c.vehicle||'Vehicle not supplied')}</p><p>${c.phone?`<a href="tel:${esc(String(c.phone).replace(/[^\d+]/g,''))}">${esc(c.phone)}</a>`:''} ${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</p><a href="#estimates" class="btn" data-customer="${esc(c.id)}">Create estimate</a></article>`).join(''):'<p class="empty">No customers yet. Convert an assigned inquiry to begin.</p>'}`;}
-function line(){return `<div class="line-item"><label class="f">Description<input name="description" required maxlength="240"></label><label class="f">Quantity<input name="quantity" type="number" min="1" max="1000" step="1" value="1" required></label><label class="f">Unit price ($)<input name="price" inputmode="decimal" pattern="[0-9]+(\\.[0-9]{1,2})?" required value="0.00"></label><button type="button" class="btn" data-remove>Remove</button></div>`;}
-let preferredCustomer='';
-function estimates(){return `<h2>Estimates</h2><p class="sub">Create an itemized estimate, share its private approval link, then schedule the approved work.</p>${D.customers.length?`<form id="estimate-form" class="panel"><div class="grid2"><label class="f" for="estimate-customer">Customer<select id="estimate-customer" name="customer_id" required>${D.customers.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===preferredCustomer?'selected':''}>${esc(c.name)} · #${esc(c.id)}</option>`).join('')}</select></label><label class="f" for="estimate-title">Estimate title<input id="estimate-title" name="title" required maxlength="160" placeholder="Paint protection installation"></label></div><div id="line-items">${line()}</div><button type="button" class="btn" id="add-line">Add item</button><label class="f" for="deposit">Requested deposit ($)<input id="deposit" name="deposit" value="0.00" inputmode="decimal" pattern="[0-9]+(\\.[0-9]{1,2})?" required></label><p class="meta">A deposit request records the amount only. Online payment collection is unavailable until the business connects its authorized Square account.</p><button class="btn gold">Create estimate</button></form>`:'<p class="empty">Create a customer before creating an estimate.</p>'}${D.estimates.map(e=>`<article class="record"><div class="row"><h3>#${esc(e.id)} ${esc(e.title)}</h3>${status(e.status)}</div><p>${customerName(e.customer_id)} · <b class="amount">${money(e.total_cents)}</b> · Deposit requested ${money(e.deposit_cents)}</p>${e.approval_token?`<div class="actions"><a class="btn" href="/customer?token=${encodeURIComponent(e.approval_token)}" target="_blank" rel="noreferrer">Open customer approval</a><button class="btn" type="button" data-copy="${esc(e.approval_token)}">Copy approval link</button></div>`:''}${e.status==='approved'&&!D.jobs.some(j=>String(j.estimate_id)===String(e.id))?`<form data-schedule="${esc(e.id)}"><label class="f">Appointment date and time<input name="scheduled_at" type="datetime-local" required></label><p class="meta">Times use this device's local timezone.</p><button class="btn gold">Schedule approved work</button></form>`:''}</article>`).join('')}`;}
-function jobs(){return `<h2>Jobs</h2><p class="sub">Approved estimates become scheduled work. Complete a job before creating its invoice.</p>${D.jobs.length?D.jobs.map(j=>`<article class="record"><h3>Job #${esc(j.id)} · ${esc(estimate(j.estimate_id)?.title||'Approved work')}</h3><p>${customerName(estimate(j.estimate_id)?.customer_id)} · ${date(j.scheduled_at)}</p><form data-job="${esc(j.id)}"><label class="f">Job status<select name="status">${(j.status==='scheduled'?['scheduled','in_progress']:j.status==='in_progress'?['in_progress','completed']:['completed']).map(s=>`<option value="${s}" ${s===j.status?'selected':''}>${s.replaceAll('_',' ')}</option>`).join('')}</select></label><button class="btn">Save status</button></form>${j.status==='completed'&&!D.invoices.some(i=>String(i.job_id)===String(j.id))?`<button class="btn gold" data-invoice="${esc(j.id)}">Create invoice</button>`:''}</article>`).join(''):'<p class="empty">No jobs yet. Schedule an approved estimate to begin.</p>'}`;}
-function invoices(){return `<h2>Invoices</h2><div class="notice">Online payment collection is unavailable. Connect V Performance's authorized Square account before requesting payment. No invoice can be marked paid here.</div>${D.invoices.length?D.invoices.map(i=>`<article class="record"><div class="row"><h3>Invoice #${esc(i.id)}</h3>${status(i.status)}</div><p>Job #${esc(i.job_id)} · Total <b class="amount">${money(i.total_cents)}</b></p><p class="meta">Created ${date(i.created_at)}. Payment processing and receipts are not enabled.</p>${i.invoice_token?`<a class="btn" href="/customer?invoice=${encodeURIComponent(i.invoice_token)}" target="_blank" rel="noreferrer">Open customer invoice</a>`:''}</article>`).join(''):'<p class="empty">No invoices yet. Complete a job and create its invoice.</p>'}`;}
-function reports(){const total=D.invoices.reduce((n,i)=>n+Number(i.total_cents||0),0);return `<h2>Business activity</h2><p class="sub">Counts are calculated from saved business records. Invoiced value is not collected revenue.</p><div class="stats"><div class="stat"><div class="v">${D.customers.length}</div><div class="l">Customers</div></div><div class="stat"><div class="v">${D.estimates.filter(e=>e.status==='approved').length} / ${D.estimates.length}</div><div class="l">Approved estimates / total</div></div><div class="stat"><div class="v">${D.jobs.filter(j=>j.status==='completed').length}</div><div class="l">Completed jobs</div></div><div class="stat"><div class="v amount">${money(total)}</div><div class="l">Invoiced value</div></div></div><div class="notice">Collected revenue, deposits, balances and payment conversion reports are unavailable until the business's payment integration is connected and verified.</div>`;}
-function render(){const modules=Array.isArray(D.settings?.modules)?D.settings.modules:SECTIONS;document.querySelectorAll('nav a').forEach(a=>{a.hidden=!modules.includes(a.hash.slice(1));const active=a.hash==='#'+section();a.classList.toggle('on',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});document.getElementById('app').innerHTML=modules.includes(section())?{customers,estimates,jobs,invoices,reports}[section()]():'<div class="notice">This module is not enabled for your business. Contact your Vehicle Radar administrator to change access.</div>';}
-window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0);});
-document.addEventListener('click',async e=>{const t=e.target.closest('button,a');if(!t)return;if(t.dataset.customer){preferredCustomer=t.dataset.customer;if(section()==='estimates')render();}else if(t.id==='add-line'){document.getElementById('line-items').insertAdjacentHTML('beforeend',line());}else if(t.hasAttribute('data-remove')){const rows=document.querySelectorAll('.line-item');if(rows.length>1)t.closest('.line-item').remove();else notice('An estimate needs at least one item.');}else if(t.dataset.copy){try{await navigator.clipboard.writeText(location.origin+'/customer?token='+encodeURIComponent(t.dataset.copy));notice('Approval link copied. Share it only with this customer.');}catch{notice('Copy unavailable. Open the customer approval and copy its address.');}}else if(t.dataset.invoice){mutate({action:'create_invoice',job_id:t.dataset.invoice},'Invoice created.');}});
-document.addEventListener('submit',e=>{const f=e.target;if(!f.matches('form'))return;e.preventDefault();try{const values=new FormData(f);if(f.id==='convert'){const card=values.get('source_kind')==='card';mutate({action:card?'convert_card':'convert_lead',[card?'assignment_id':'lead_id']:values.get('lead_id')},'Assigned record converted to customer.');}else if(f.id==='estimate-form'){const items=[...f.querySelectorAll('.line-item')].map(row=>({description:row.querySelector('[name="description"]').value.trim(),quantity:Number(row.querySelector('[name="quantity"]').value),unit_price_cents:cents(row.querySelector('[name="price"]').value)}));mutate({action:'create_estimate',customer_id:values.get('customer_id'),title:values.get('title'),items,deposit_cents:cents(values.get('deposit'))},'Estimate created.');}else if(f.dataset.schedule){const d=new Date(values.get('scheduled_at'));if(!Number.isFinite(d.getTime()))throw Error('Choose a valid appointment date and time.');mutate({action:'schedule_job',estimate_id:f.dataset.schedule,scheduled_at:d.toISOString()},'Job scheduled.');}else if(f.dataset.job)mutate({action:'job_status',id:f.dataset.job,status:values.get('status')},'Job status saved.');}catch(err){notice(err.message);}});
-if(!TOKEN){document.getElementById('app').innerHTML='<div class="notice">Open your private lead portal link, then choose Business management. This page requires your business access session.</div>';document.getElementById('back').hidden=true;}else{document.getElementById('back').href='/p/'+encodeURIComponent(TOKEN);load().catch(e=>{notice(e.message);document.getElementById('app').innerHTML='<button class="btn" id="retry" type="button">Try again</button>';document.getElementById('retry').onclick=()=>location.reload();});}
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="stylesheet" href="/brand/brand.css"><link rel="icon" href="/brand/favicon.ico" sizes="any"><link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#08080B">
+<title>Shop workspace</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/race.css">
+<link rel="stylesheet" href="/interface.css?v=2">
+<link rel="stylesheet" href="/studio.css?v=3">
+<link rel="stylesheet" href="/premium.css?v=1">
+<link rel="stylesheet" href="/brand/platform.css">
+<style>
+.tabs .in{flex-wrap:wrap;row-gap:4px}.tabs a.tab{text-decoration:none}
+.line-item label,.inline label,.grid2 label,label.f.stack{display:flex;flex-direction:column;gap:6px}
+.who .btn{white-space:nowrap}
+details.panel>summary{cursor:pointer}
+@media(max-width:480px){.top .in{gap:8px}.top .in>div:first-child{min-width:0;gap:8px!important}.top .in img{height:34px!important}.top .brand b{font-size:16px;line-height:1.1}.top .who{flex-shrink:0;font-size:12px}}
+.flow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:0;list-style:none;font-size:12px;color:#A1A1AA}
+.flow li{padding:6px 10px;border:1px solid #ffffff1f;border-radius:999px}
+.flow li b{color:var(--vp-gold,#FDCA02);margin-right:4px}
+.notice{padding:12px 14px;border-left:3px solid var(--vp-gold,#FDCA02);background:#ffffff0a;margin:0 0 16px;border-radius:4px}
+.notice.ok{border-color:#22c55e}.notice.bad{border-color:#ef4444}
+#message:empty{display:none}
+.line-item{display:grid;grid-template-columns:minmax(140px,1fr) 80px 120px auto;gap:10px;margin:10px 0;align-items:end}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.total-line{font-size:18px;margin:10px 0}
+.amount{font-variant-numeric:tabular-nums}
+.rec .row{align-items:flex-start}
+.rec h3{margin:0 0 4px;font-size:18px}
+.inline{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
+.inline label{flex:1;min-width:150px}
+.inline input,.inline select{width:100%}
+.grid2 input,.grid2 select{width:100%}
+input,select,textarea{max-width:100%;box-sizing:border-box}
+.search{width:100%;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px}
+.todo{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid #ffffff14}
+.todo:first-of-type{border-top:0}
+@media(max-width:620px){.line-item{grid-template-columns:1fr 70px 100px}.line-item>label:first-child{grid-column:1/-1}.line-item>button{grid-column:1/-1}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="race workspace portal-workspace studio-portal">
+<header class="top"><div class="in">
+  <div style="display:flex;align-items:center;gap:12px"><img id="shopLogo" src="/brand/vp-logo-full-480.webp" alt="" hidden style="height:48px;width:auto"><div class="brand"><small>Shop workspace</small><b id="business-name">Business</b></div></div>
+  <div class="who"><a class="btn sm" id="back" href="/portal">← Leads</a></div>
+</div></header>
+<nav class="tabs" id="tabs" aria-label="Shop sections"><div class="in">
+  <a class="tab" href="#today">Today</a>
+  <a class="tab" href="#customers">Customers <span class="n" id="n-customers">0</span></a>
+  <a class="tab" href="#estimates">Estimates <span class="n" id="n-estimates">0</span></a>
+  <a class="tab" href="#jobs">Jobs <span class="n" id="n-jobs">0</span></a>
+  <a class="tab" href="#invoices">Invoices <span class="n" id="n-invoices">0</span></a>
+  <a class="tab" href="#reports">Money</a>
+</div></nav>
+<main id="main"><div id="message" class="notice" role="status" aria-live="polite"></div><div id="app"><div class="empty">Loading your shop…</div></div></main>
+<script src="/app.js"></script>
+<script>
+const { esc, tel, toast } = VR;
+// The private portal link is the key. Accept it from ?t=, this tab, or this device, then keep it out of the address bar.
+const urlToken = new URLSearchParams(location.search).get('t') || '';
+const store = { get(k){ try { return sessionStorage.getItem(k) || localStorage.getItem(k) || ''; } catch { return ''; } }, set(k,v){ try { sessionStorage.setItem(k,v); localStorage.setItem(k,v); } catch {} }, del(k){ try { sessionStorage.removeItem(k); localStorage.removeItem(k); } catch {} } };
+if (urlToken) { store.set('vr_business_token', urlToken); history.replaceState(null, '', location.pathname + location.hash); }
+const TOKEN = store.get('vr_business_token');
+const SECTIONS = ['today','customers','estimates','jobs','invoices','reports'];
+const MODULE_OF = { today:'customers', customers:'customers', estimates:'estimates', jobs:'jobs', invoices:'invoices', reports:'reports' };
+let D = { buyer:{}, customers:[], estimates:[], jobs:[], invoices:[] }, busy = false, preferredCustomer = '', SEARCH = '';
+const section = () => SECTIONS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+const money = c => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(c||0)/100);
+function cents(value){ const v=String(value??'').replace(/[$,\s]/g,''); if(!/^\d+(\.\d{1,2})?$/.test(v)) throw Error('Use a dollar amount like 1250 or 1250.00.'); const [w,p='']=v.split('.'); const n=Number(w)*100+Number(p.padEnd(2,'0')); if(!Number.isSafeInteger(n)) throw Error('Amount is too large.'); return n; }
+const dollars = c => (Number(c||0)/100).toFixed(2);
+const customer = id => D.customers.find(c => String(c.id) === String(id));
+const customerName = id => esc(customer(id)?.name || 'Customer');
+const estimate = id => D.estimates.find(e => String(e.id) === String(id));
+const jobFor = e => D.jobs.find(j => String(j.estimate_id) === String(e.id));
+const invoiceFor = j => D.invoices.find(i => String(i.job_id) === String(j.id));
+const jobCustomer = j => customer(estimate(j.estimate_id)?.customer_id);
+const date = v => v ? esc(new Date(v).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })) : 'Not scheduled';
+const pill = (s, cls) => `<span class="pill ${esc(cls||s)}">${esc(String(s||'').replaceAll('_',' '))}</span>`;
+const docLink = (kind, token) => `${location.origin}/customer?${kind}=${encodeURIComponent(token)}`;
+const contactBtns = c => c ? `${c.phone ? `<a class="btn sm pink" href="tel:${tel(c.phone)}">Call</a><a class="btn sm" href="sms:${tel(c.phone)}">Text</a>` : ''}${c.email ? `<a class="btn sm" href="mailto:${esc(c.email)}">Email</a>` : ''}` : '';
+const smsDoc = (c, body) => c?.phone ? `<a class="btn sm" href="sms:${tel(c.phone)}?&body=${encodeURIComponent(body)}">Text it to ${esc(c.name.split(/\s+/)[0])}</a>` : '';
+function notice(text, kind=''){ const m=document.getElementById('message'); m.className='notice '+kind; m.textContent=text||''; if(text) window.scrollTo({top:0,behavior:'smooth'}); }
+
+async function api(method='GET', payload){ const r=await fetch('/api/business',{method,headers:{'Content-Type':'application/json','x-portal-token':TOKEN},body:payload?JSON.stringify(payload):undefined}); const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(Error(j.error||'Unable to load your shop records. Please try again.'),{code:r.status}); return j; }
+async function load(){
+  D = await api();
+  const name = D.buyer.business_name || 'Business';
+  document.getElementById('business-name').textContent = name; document.title = `${name} · Shop workspace`;
+  if (/v\s*performance/i.test(name)) { const lg=document.getElementById('shopLogo'); lg.hidden=false; lg.alt=name; }
+  document.getElementById('n-customers').textContent = D.customers.length;
+  document.getElementById('n-estimates').textContent = D.estimates.filter(e=>e.status==='draft').length;
+  document.getElementById('n-jobs').textContent = D.jobs.filter(j=>j.status!=='completed').length;
+  document.getElementById('n-invoices').textContent = D.invoices.filter(i=>i.status!=='paid').length;
+  render();
+}
+async function mutate(payload, message, after){
+  if (busy) return null; busy = true;
+  document.querySelectorAll('#app button').forEach(b=>b.disabled=true);
+  try { const out = await api('POST', payload); notice(message, 'ok'); toast(message); try { if (after) { keepNotice = true; after(out); } await load(); } catch { notice(message+' Reload to see the latest records.'); } return out; }
+  catch (e) { notice(e.message, 'bad'); return null; }
+  finally { busy = false; document.querySelectorAll('#app button').forEach(b=>b.disabled=false); }
+}
+
+// ---- Today: everything that needs a next step, in order.
+function today(){
+  const drafts = D.estimates.filter(e=>e.status==='draft');
+  const toSchedule = D.estimates.filter(e=>e.status==='approved' && !jobFor(e));
+  const upcoming = D.jobs.filter(j=>j.status!=='completed').sort((a,b)=>new Date(a.scheduled_at)-new Date(b.scheduled_at));
+  const toInvoice = D.jobs.filter(j=>j.status==='completed' && !invoiceFor(j));
+  const unpaid = D.invoices.filter(i=>i.status!=='paid');
+  const owed = unpaid.reduce((n,i)=>n+Number(i.total_cents)-Number(i.paid_cents),0);
+  const row = (title, meta, href, label) => `<div class="todo"><div><b>${title}</b><div class="meta">${meta}</div></div><a class="btn sm gold" href="${href}">${label}</a></div>`;
+  const block = (h, items) => items.length ? `<div class="panel"><b>${h}</b>${items.join('')}</div>` : '';
+  const noEstimate = D.customers.filter(c=>!D.estimates.some(e=>String(e.customer_id)===String(c.id)));
+  const body = [
+    block(`New customers, no estimate yet (${noEstimate.length})`, noEstimate.map(c=>`<div class="todo"><div><b>${esc(c.name)}</b><div class="meta">${esc(c.vehicle||'Vehicle not given')}${c.phone?` · ${esc(c.phone)}`:''}</div></div><button class="btn sm gold" type="button" data-new-estimate="${esc(c.id)}">Price it</button></div>`)),
+    block(`Waiting on customer approval (${drafts.length})`, drafts.map(e=>row(`${customerName(e.customer_id)} · ${esc(e.title)}`, `${money(e.total_cents)} · sent ${date(e.created_at)}`, '#estimates', 'Follow up'))),
+    block(`Approved, needs a date (${toSchedule.length})`, toSchedule.map(e=>row(`${customerName(e.customer_id)} · ${esc(e.title)}`, money(e.total_cents), '#estimates', 'Schedule'))),
+    block(`On the board (${upcoming.length})`, upcoming.map(j=>row(`${esc(jobCustomer(j)?.name||'Customer')} · ${esc(estimate(j.estimate_id)?.title||'Job')}`, `${date(j.scheduled_at)} · ${esc(j.status.replace('_',' '))}`, '#jobs', 'Open'))),
+    block(`Done, needs an invoice (${toInvoice.length})`, toInvoice.map(j=>row(`${esc(jobCustomer(j)?.name||'Customer')} · ${esc(estimate(j.estimate_id)?.title||'Job')}`, 'Completed', '#jobs', 'Invoice'))),
+    block(`Money owed (${money(owed)})`, unpaid.map(i=>{const j=D.jobs.find(x=>String(x.id)===String(i.job_id)); return row(`Invoice #${esc(i.id)} · ${esc(j?jobCustomer(j)?.name||'Customer':'Customer')}`, `${money(Number(i.total_cents)-Number(i.paid_cents))} due of ${money(i.total_cents)}`, '#invoices', 'Collect');})),
+  ].join('');
+  return `<h2 class="sec">Today</h2><p class="sub">Every job in motion and the next step for each one.</p>
+  <ol class="flow"><li><b>1</b>Lead</li><li><b>2</b>Customer</li><li><b>3</b>Estimate</li><li><b>4</b>Approved</li><li><b>5</b>Scheduled</li><li><b>6</b>Done</li><li><b>7</b>Invoiced</li><li><b>8</b>Paid</li></ol>
+  ${body || `<div class="panel"><b>Nothing waiting.</b><p class="meta">Open your <a href="${esc(document.getElementById('back').href)}">leads</a> and tap <b>Start estimate</b> on one, or <a href="#customers">add a walk-in customer</a>.</p></div>`}`;
+}
+
+// ---- Customers
+function customers(){
+  const q = SEARCH.toLowerCase();
+  const list = D.customers.filter(c => [c.name,c.phone,c.email,c.vehicle].join(' ').toLowerCase().includes(q));
+  return `<div class="row"><div><h2 class="sec">Customers</h2><p class="sub">Everyone you've quoted or worked for. Leads become customers with one tap in your lead list.</p></div></div>
+  <details class="panel" id="add-wrap" ${D.customers.length?'':'open'}><summary><b>+ Add a walk-in or phone customer</b></summary>
+    <form id="add-customer"><div class="grid2">
+      <label class="f">Name<input name="name" required maxlength="160" autocomplete="off"></label>
+      <label class="f">Phone<input name="phone" type="tel" maxlength="40" placeholder="(210) 555-0100"></label>
+      <label class="f">Email<input name="email" type="email" maxlength="160"></label>
+      <label class="f">Vehicle<input name="vehicle" maxlength="160" placeholder="2025 Tesla Model Y"></label></div>
+      <div class="actions"><button class="btn gold">Save customer &amp; start estimate</button></div></form></details>
+  ${D.customers.length ? `<input class="search" id="cust-search" type="search" placeholder="Search name, phone or vehicle" value="${esc(SEARCH)}">` : ''}
+  ${list.length ? list.map(c => {
+    const ests = D.estimates.filter(e=>String(e.customer_id)===String(c.id));
+    return `<article class="panel rec"><div class="row"><div><h3>${esc(c.name)}</h3><div class="meta">${esc(c.vehicle||'Vehicle not given')}${c.phone?` · ${esc(c.phone)}`:''}${c.email?` · ${esc(c.email)}`:''}</div>
+      <div class="meta">${c.source_lead_id?'From website quote request':c.source_assignment_id?'From business lead':'Added by shop'} · ${ests.length} estimate${ests.length===1?'':'s'}${ests.length?` · ${ests.map(e=>pill(e.status)).join(' ')}`:''}</div></div></div>
+      <div class="actions">${contactBtns(c)}<button class="btn sm gold" type="button" data-new-estimate="${esc(c.id)}">New estimate</button></div></article>`;
+  }).join('') : D.customers.length ? '<div class="empty">No customers match that search.</div>' : '<div class="empty">No customers yet. Tap <b>Start estimate</b> on a lead, or add one above.</div>'}`;
+}
+
+// ---- Estimates
+const PRESETS = ['PPF · full front (bumper, hood, fenders, mirrors)','PPF · full vehicle','Color change wrap · full vehicle','Chrome delete','Window tint','Ceramic coating','Fleet graphics · per vehicle','Design proof','Body / paint repair'];
+function line(desc=''){ return `<div class="line-item"><label class="f">Service<input name="description" required maxlength="240" value="${esc(desc)}"></label><label class="f">Qty<input name="quantity" type="number" min="1" max="1000" step="1" value="1" required></label><label class="f">Price ($)<input name="price" inputmode="decimal" required placeholder="0.00"></label><button type="button" class="btn sm" data-remove>Remove</button></div>`; }
+function estimates(){
+  const openForm = !D.estimates.length || preferredCustomer;
+  const form = D.customers.length ? `<details class="panel" ${openForm?'open':''}><summary><b>+ New estimate</b></summary><form id="estimate-form"><div class="grid2">
+    <label class="f">Customer<select name="customer_id" required>${D.customers.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===String(preferredCustomer)?'selected':''}>${esc(c.name)}${c.vehicle?' · '+esc(c.vehicle):''}</option>`).join('')}</select></label>
+    <label class="f">Title<input name="title" required maxlength="160" placeholder="Paint protection film"></label></div>
+    <p class="meta" style="margin:12px 0 0">Quick add:</p><div class="presets">${PRESETS.map(p=>`<button type="button" class="chip" data-preset="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+    <div id="line-items">${line()}</div><button type="button" class="btn sm" id="add-line">+ Add line</button>
+    <div class="total-line">Total <b class="amount" id="est-total">$0.00</b></div>
+    <label class="f stack">Deposit to collect ($)<input name="deposit" inputmode="decimal" value="0" style="max-width:200px"></label>
+    <div class="actions"><button class="btn gold">Create estimate</button></div></form></details>` : '<div class="empty">Add a customer first. Tap <b>Start estimate</b> on a lead, or <a href="#customers">add a customer</a>.</div>';
+  const list = D.estimates.map(e => {
+    const c = customer(e.customer_id), job = jobFor(e);
+    const owed = Number(e.deposit_cents) - Number(e.deposit_paid_cents||0);
+    let next = '';
+    if (e.status === 'draft') next = `<p class="meta">Send the approval link, or record the yes if they agreed in person or by phone.</p>
+      <div class="actions"><button class="btn sm" type="button" data-copy="${esc(docLink('token', e.approval_token))}">Copy approval link</button>${smsDoc(c, `Hi ${c?.name?.split(/\s+/)[0]||''}, here is your estimate from ${D.buyer.business_name}: ${docLink('token', e.approval_token)}`)}<a class="btn sm" href="/customer?token=${encodeURIComponent(e.approval_token)}" target="_blank" rel="noreferrer">Preview</a></div>
+      <form class="inline" data-approve="${esc(e.id)}"><label class="f">Approved by (in person / phone)<input name="name" required maxlength="120" value="${esc(c?.name||'')}"></label><button class="btn sm gold">Mark approved</button></form>`;
+    else if (!job) next = `<p class="meta">Approved by ${esc(e.approved_name||'customer')}${e.approved_at?` · ${date(e.approved_at)}`:''}</p>
+      ${owed>0 ? `<form class="inline" data-deposit="${esc(e.id)}"><label class="f">Deposit received ($) · ${money(owed)} still owed<input name="amount" inputmode="decimal" value="${dollars(owed)}"></label><button class="btn sm">Record deposit</button></form>` : ''}
+      <form class="inline" data-schedule="${esc(e.id)}"><label class="f">Drop-off date &amp; time<input name="scheduled_at" type="datetime-local" required></label><button class="btn sm gold">Schedule job</button></form>`;
+    else next = `<p class="meta">Approved by ${esc(e.approved_name||'customer')} · Job #${esc(job.id)} ${pill(job.status)} · ${date(job.scheduled_at)}</p>`;
+    return `<article class="panel rec"><div class="row"><div><h3>#${esc(e.id)} · ${esc(e.title)}</h3><div class="meta">${customerName(e.customer_id)} · <b class="amount">${money(e.total_cents)}</b>${Number(e.deposit_cents)?` · deposit ${money(e.deposit_paid_cents||0)} of ${money(e.deposit_cents)} paid`:''}</div>
+      <div class="meta">${(Array.isArray(e.items)?e.items:[]).map(i=>`${esc(i.description)}${i.quantity>1?` ×${esc(i.quantity)}`:''} ${money(i.quantity*i.unit_price_cents)}`).join(' · ')}</div></div>${pill(e.status==='draft'?'awaiting approval':e.status, e.status==='draft'?'new':'booked')}</div>${next}</article>`;
+  }).join('');
+  return `<h2 class="sec">Estimates</h2><p class="sub">Price the job, get the yes, then put it on the calendar.</p>${form}${list}`;
+}
+
+// ---- Jobs
+function jobs(){
+  const sorted = [...D.jobs].sort((a,b)=>(a.status==='completed')-(b.status==='completed') || new Date(a.scheduled_at)-new Date(b.scheduled_at));
+  return `<h2 class="sec">Jobs</h2><p class="sub">Scheduled work. Start it when the car arrives, complete it when it leaves, then invoice.</p>
+  ${sorted.length ? sorted.map(j => { const e=estimate(j.estimate_id), c=jobCustomer(j), inv=invoiceFor(j);
+    const act = j.status==='scheduled' ? `<button class="btn sm gold" type="button" data-job="${esc(j.id)}:in_progress">Car is in · start job</button>`
+      : j.status==='in_progress' ? `<button class="btn sm gold" type="button" data-job="${esc(j.id)}:completed">Mark complete</button>`
+      : inv ? `<a class="btn sm" href="#invoices">Invoice #${esc(inv.id)} · ${esc(inv.status)}</a>` : `<button class="btn sm gold" type="button" data-invoice="${esc(j.id)}">Create invoice</button>`;
+    return `<article class="panel rec"><div class="row"><div><h3>${esc(c?.name||'Customer')} · ${esc(e?.title||'Approved work')}</h3><div class="meta">Job #${esc(j.id)} · ${date(j.scheduled_at)}${c?.vehicle?` · ${esc(c.vehicle)}`:''} · ${money(e?.total_cents)}</div></div>${pill(j.status, j.status==='completed'?'booked':j.status==='in_progress'?'quoted':'contacted')}</div>
+      <div class="actions">${act}${contactBtns(c)}</div></article>`; }).join('') : '<div class="empty">No jobs yet. Approve and schedule an estimate to put it on the board.</div>'}`;
+}
+
+// ---- Invoices
+function invoices(){
+  return `<h2 class="sec">Invoices</h2><p class="sub">Send the invoice link, then record payment when you're paid at the counter (cash, card, check, Zelle).</p>
+  ${D.invoices.length ? D.invoices.map(i => { const j=D.jobs.find(x=>String(x.id)===String(i.job_id)), c=j&&jobCustomer(j), e=j&&estimate(j.estimate_id); const due=Number(i.total_cents)-Number(i.paid_cents);
+    return `<article class="panel rec"><div class="row"><div><h3>Invoice #${esc(i.id)} · ${esc(c?.name||'Customer')}</h3><div class="meta">${esc(e?.title||'Job #'+i.job_id)} · total <b class="amount">${money(i.total_cents)}</b> · paid ${money(i.paid_cents)} · <b>${money(due)} due</b></div></div>${pill(i.status, i.status==='paid'?'booked':i.status==='partial'?'quoted':'new')}</div>
+      <div class="actions"><button class="btn sm" type="button" data-copy="${esc(docLink('invoice', i.invoice_token))}">Copy invoice link</button>${smsDoc(c, `Hi ${c?.name?.split(/\s+/)[0]||''}, here is your invoice from ${D.buyer.business_name}: ${docLink('invoice', i.invoice_token)}`)}<a class="btn sm" href="/customer?invoice=${encodeURIComponent(i.invoice_token)}" target="_blank" rel="noreferrer">Preview</a></div>
+      ${due>0 ? `<form class="inline" data-pay="${esc(i.id)}"><label class="f">Payment received ($)<input name="amount" inputmode="decimal" value="${dollars(due)}"></label><button class="btn sm gold">Record payment</button></form>` : '<p class="meta">Paid in full.</p>'}</article>`; }).join('') : '<div class="empty">No invoices yet. Complete a job, then tap <b>Create invoice</b>.</div>'}
+  <p class="meta">Online card payments through Square are not switched on yet. Payments you record here are marked as recorded by the shop.</p>`;
+}
+
+// ---- Money
+function reports(){
+  const quoted = D.estimates.reduce((n,e)=>n+Number(e.total_cents),0);
+  const approved = D.estimates.filter(e=>e.status==='approved');
+  const invoiced = D.invoices.reduce((n,i)=>n+Number(i.total_cents),0);
+  const collected = D.invoices.reduce((n,i)=>n+Number(i.paid_cents),0) + D.estimates.filter(e=>{const j=jobFor(e);return !(j&&invoiceFor(j));}).reduce((n,e)=>n+Number(e.deposit_paid_cents||0),0);
+  const owed = D.invoices.reduce((n,i)=>n+Number(i.total_cents)-Number(i.paid_cents),0);
+  const stat = (v,l) => `<div class="stat"><div class="v amount">${v}</div><div class="l">${l}</div></div>`;
+  return `<h2 class="sec">Money</h2><p class="sub">From your saved estimates, invoices and recorded payments.</p>
+  <div class="kpis">${stat(money(quoted),'Quoted')}${stat(`${approved.length} / ${D.estimates.length}`,'Estimates approved')}${stat(money(approved.reduce((n,e)=>n+Number(e.total_cents),0)),'Approved work')}${stat(money(invoiced),'Invoiced')}${stat(money(collected),'Collected')}${stat(money(owed),'Still owed')}</div>
+  <div class="kpis">${stat(D.customers.length,'Customers')}${stat(D.jobs.filter(j=>j.status!=='completed').length,'Open jobs')}${stat(D.jobs.filter(j=>j.status==='completed').length,'Completed jobs')}${stat(D.estimates.length?Math.round(approved.length/D.estimates.length*100)+'%':'–','Close rate')}</div>`;
+}
+
+function render(){
+  const modules = Array.isArray(D.settings?.modules) ? D.settings.modules : ['customers','estimates','jobs','invoices','reports'];
+  const s = section();
+  document.querySelectorAll('#tabs a').forEach(a => { const id=a.hash.slice(1); a.hidden=!modules.includes(MODULE_OF[id]); const on=id===s; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  document.getElementById('app').innerHTML = modules.includes(MODULE_OF[s]) ? { today, customers, estimates, jobs, invoices, reports }[s]() : '<div class="notice">This section is not switched on for your shop. Ask your account manager to turn it on.</div>';
+  updateTotal();
+}
+function updateTotal(){ const el=document.getElementById('est-total'); if(!el) return; let t=0; document.querySelectorAll('.line-item').forEach(r=>{ try { t += Number(r.querySelector('[name="quantity"]').value||0)*cents(r.querySelector('[name="price"]').value||'0'); } catch {} }); el.textContent=money(t); }
+
+let keepNotice = false;
+window.addEventListener('hashchange', () => { if (!keepNotice) notice(''); keepNotice = false; render(); window.scrollTo(0,0); });
+document.addEventListener('input', e => { if (e.target.closest('#estimate-form')) updateTotal(); if (e.target.id==='cust-search') { SEARCH=e.target.value; const pos=e.target.selectionStart; render(); const s=document.getElementById('cust-search'); s.focus(); s.setSelectionRange(pos,pos); } });
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
+  if (d.newEstimate) { preferredCustomer = d.newEstimate; location.hash = 'estimates'; if (section()==='estimates') render(); }
+  else if (d.preset) { const empty=[...document.querySelectorAll('.line-item [name="description"]')].find(i=>!i.value.trim()); if (empty) empty.value=d.preset; else document.getElementById('line-items').insertAdjacentHTML('beforeend', line(d.preset)); const title=document.querySelector('#estimate-form [name="title"]'); if (!title.value) title.value=d.preset.split(' · ')[0]; const rows=document.querySelectorAll('.line-item [name="price"]'); [...rows].find(i=>!i.value)?.focus(); }
+  else if (t.id==='add-line') document.getElementById('line-items').insertAdjacentHTML('beforeend', line());
+  else if (t.hasAttribute('data-remove')) { if (document.querySelectorAll('.line-item').length>1) { t.closest('.line-item').remove(); updateTotal(); } else notice('An estimate needs at least one line.', 'bad'); }
+  else if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast('Link copied. Send it only to this customer.'); } catch { prompt('Copy this link:', d.copy); } }
+  else if (d.invoice) mutate({ action:'create_invoice', job_id:d.invoice }, 'Invoice created. Send the link or record payment below.', () => { location.hash='invoices'; });
+  else if (d.job) { const [id,status]=d.job.split(':'); mutate({ action:'job_status', id, status }, status==='completed' ? 'Job complete. Create the invoice next.' : 'Job started.'); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target; if (!f.matches('form')) return; e.preventDefault();
+  try {
+    const v = new FormData(f);
+    if (f.id==='add-customer') mutate({ action:'add_customer', name:v.get('name'), phone:v.get('phone'), email:v.get('email'), vehicle:v.get('vehicle') }, 'Customer saved. Build their estimate below.', out => { preferredCustomer=String(out.customer.id); location.hash='estimates'; });
+    else if (f.id==='estimate-form') { const items=[...f.querySelectorAll('.line-item')].map(r=>({ description:r.querySelector('[name="description"]').value.trim(), quantity:Number(r.querySelector('[name="quantity"]').value), unit_price_cents:cents(r.querySelector('[name="price"]').value) })); if (items.some(i=>!i.description)) throw Error('Describe every line on the estimate.'); mutate({ action:'create_estimate', customer_id:v.get('customer_id'), title:v.get('title'), items, deposit_cents:cents(v.get('deposit')||'0'), request_key:crypto.randomUUID?.() }, 'Estimate created. Send the approval link or mark it approved.', () => { preferredCustomer=''; }); }
+    else if (f.dataset.approve) mutate({ action:'approve_estimate', id:f.dataset.approve, approved_name:v.get('name') }, 'Estimate approved. Pick a date to schedule it.');
+    else if (f.dataset.deposit) mutate({ action:'record_deposit', id:f.dataset.deposit, amount_cents:cents(v.get('amount')) }, 'Deposit recorded.');
+    else if (f.dataset.schedule) { const dt=new Date(v.get('scheduled_at')); if (!Number.isFinite(dt.getTime())) throw Error('Pick a date and time.'); mutate({ action:'schedule_job', estimate_id:f.dataset.schedule, scheduled_at:dt.toISOString() }, 'Job scheduled. It is on the board.', () => { location.hash='jobs'; }); }
+    else if (f.dataset.pay) mutate({ action:'record_payment', id:f.dataset.pay, amount_cents:cents(v.get('amount')) }, 'Payment recorded.');
+  } catch (err) { notice(err.message, 'bad'); }
+});
+
+// A lead handed over from the lead list becomes a customer automatically, then lands on its estimate.
+async function handoff(){
+  const lead = sessionStorage.getItem('vr_convert_lead'), card = sessionStorage.getItem('vr_convert_card');
+  if (!lead && !card) return false;
+  sessionStorage.removeItem('vr_convert_lead'); sessionStorage.removeItem('vr_convert_card');
+  try { const out = await api('POST', card ? { action:'convert_card', assignment_id:card } : { action:'convert_lead', lead_id:lead }); preferredCustomer=String(out.customer.id); history.replaceState(null,'','#estimates'); notice(`${out.customer.name} is a customer now. Build the estimate below.`, 'ok'); }
+  catch (e) { notice(e.message, 'bad'); }
+  return true;
+}
+if (!TOKEN) { document.getElementById('tabs').hidden=true; document.getElementById('back').hidden=true; document.getElementById('app').innerHTML='<div class="login" style="text-align:center"><b style="font-size:18px">Open your private portal link</b><p class="meta">This page opens from your lead portal link. Open it once on this device, then tap <b>Shop workspace</b>.</p></div>'; }
+else { document.getElementById('back').href='/p/'+encodeURIComponent(TOKEN); handoff().then(load).catch(e => { if (e.code===401) { store.del('vr_business_token'); } document.getElementById('app').innerHTML=`<div class="login" style="text-align:center" role="alert"><b style="font-size:18px">${e.code===401?'Link not active':'Could not load your shop'}</b><p class="meta">${esc(e.message)}</p><button class="btn" id="retry" type="button">Try again</button></div>`; document.getElementById('retry').onclick=()=>location.reload(); }); }
+</script>
+</body>
+</html>

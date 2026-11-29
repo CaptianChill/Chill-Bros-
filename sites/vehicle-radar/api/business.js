@@ -14,6 +14,19 @@ export function validateEstimate(b) {
   return {customer_id: ID(b.customer_id), title: clean(b.title,160), items, total, deposit};
 }
 
+// Keeps the lead portal in step with the business workspace: a lead that became a customer
+// moves forward (contacted -> quoted -> booked) and never moves backward or out of "lost".
+const STAGE = {contacted:1, quoted:2, booked:3};
+async function advanceSource(sql, buyerId, customerId, stage) {
+  const rank = STAGE[stage];
+  const earlier = Object.keys(STAGE).filter(s => STAGE[s] < rank).concat('new');
+  await sql`UPDATE leads SET buyer_status=${stage} WHERE buyer_id=${buyerId} AND buyer_status = ANY(${earlier})
+    AND id=(SELECT source_lead_id FROM vr_customers WHERE id=${customerId} AND buyer_id=${buyerId})`;
+  await sql`UPDATE assignments SET buyer_status=${stage} WHERE buyer_id=${buyerId} AND buyer_status = ANY(${earlier})
+    AND id=(SELECT source_assignment_id FROM vr_customers WHERE id=${customerId} AND buyer_id=${buyerId})`;
+}
+const sync = (...args) => advanceSource(...args).catch(e => console.error('[business] pipeline sync skipped', e.code || e.name));
+
 export default async function handler(req,res) {
   noStore(res);
   if (!['GET','POST'].includes(req.method)) { res.setHeader('Allow','GET, POST'); return res.status(405).json({error:'Method not allowed'}); }
@@ -39,7 +52,7 @@ export default async function handler(req,res) {
     }
     let b; try { b=body(req); } catch { return res.status(400).json({error:'Invalid request body.'}); }
     if (!b || typeof b!=='object' || Array.isArray(b)) return res.status(400).json({error:'Invalid request body.'});
-    const required = {convert_lead:'customers',convert_card:'customers',create_estimate:'estimates',schedule_job:'jobs',job_status:'jobs',create_invoice:'invoices'}[b.action];
+    const required = {convert_lead:'customers',convert_card:'customers',add_customer:'customers',create_estimate:'estimates',approve_estimate:'estimates',record_deposit:'estimates',schedule_job:'jobs',job_status:'jobs',create_invoice:'invoices',record_payment:'invoices'}[b.action];
     if (!required) return res.status(400).json({error:'Unknown action.'});
     if (!enabled(required)) return res.status(403).json({error:'This module is not enabled for your business.'});
     if (b.action==='convert_lead') {
@@ -51,6 +64,7 @@ export default async function handler(req,res) {
         FROM leads WHERE id=${id} AND buyer_id=${buyer.id}
         ON CONFLICT(buyer_id,contact_key) DO UPDATE SET contact_key=EXCLUDED.contact_key RETURNING *`;
       if (!customer) return res.status(404).json({error:'Lead not found for this business.'});
+      await sync(sql,buyer.id,customer.id,'contacted');
       return res.status(200).json({ok:true,customer});
     }
     if (b.action==='convert_card') {
@@ -62,6 +76,20 @@ export default async function handler(req,res) {
       const email=clean(contact.find(c=>/email/i.test(c.label||'') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.value||''))?.value,160);
       const key=phone?'phone:'+phone.replace(/\D/g,'').slice(-10):email?'email:'+email.toLowerCase():'assignment:'+id;
       const [customer]=await sql`INSERT INTO vr_customers(buyer_id,name,phone,email,contact_key,source_assignment_id) VALUES(${buyer.id},${clean(card.name,160)},${phone},${email},${key},${id}) ON CONFLICT(buyer_id,contact_key) DO UPDATE SET contact_key=EXCLUDED.contact_key RETURNING *`;
+      await sync(sql,buyer.id,customer.id,'contacted');
+      return res.status(200).json({ok:true,customer});
+    }
+    if (b.action==='add_customer') {
+      // Walk-ins and phone calls: the shop adds the customer directly.
+      const name=clean(b.name,160), phone=clean(b.phone,40), email=clean(b.email,160), vehicle=clean(b.vehicle,160);
+      const digits=phone.replace(/\D/g,'');
+      if (!name) return res.status(400).json({error:'Enter the customer name.'});
+      if (phone && digits.length<10) return res.status(400).json({error:'Enter a full phone number with area code.'});
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({error:'Enter a valid email address.'});
+      if (!phone && !email) return res.status(400).json({error:'Enter a phone number or email so you can reach the customer.'});
+      const key=phone?'phone:'+digits.slice(-10):'email:'+email.toLowerCase();
+      const [customer]=await sql`INSERT INTO vr_customers(buyer_id,name,phone,email,vehicle,contact_key) VALUES(${buyer.id},${name},${phone},${email},${vehicle},${key})
+        ON CONFLICT(buyer_id,contact_key) DO UPDATE SET contact_key=EXCLUDED.contact_key RETURNING *, (xmax<>0) AS existing`;
       return res.status(200).json({ok:true,customer});
     }
     if (b.action==='create_estimate') {
@@ -73,6 +101,26 @@ export default async function handler(req,res) {
         FROM vr_customers WHERE id=${v.customer_id} AND buyer_id=${buyer.id}
         ON CONFLICT(buyer_id,request_key) DO UPDATE SET request_key=EXCLUDED.request_key RETURNING *`;
       if (!estimate) return res.status(404).json({error:'Customer not found for this business.'});
+      await sync(sql,buyer.id,estimate.customer_id,'quoted');
+      return res.status(200).json({ok:true,estimate});
+    }
+    if (b.action==='approve_estimate') {
+      // Customer said yes in person or by phone. Records who approved it; the online link stays valid but is no longer needed.
+      const id=ID(b.id), name=clean(b.approved_name,120);
+      if (!id || !name) return res.status(400).json({error:'Enter the name of the person who approved the estimate.'});
+      const [estimate]=await sql`UPDATE vr_estimates SET status='approved',approved_at=now(),approved_name=${'Recorded by shop: '+name}
+        WHERE id=${id} AND buyer_id=${buyer.id} AND status='draft' RETURNING *`;
+      if (!estimate) return res.status(409).json({error:'This estimate is already approved or was not found.'});
+      return res.status(200).json({ok:true,estimate});
+    }
+    if (b.action==='record_deposit') {
+      const id=ID(b.id), amount=b.amount_cents;
+      if (!id || !Number.isSafeInteger(amount) || amount<1) return res.status(400).json({error:'Enter the deposit amount received.'});
+      const [estimate]=await sql`UPDATE vr_estimates SET deposit_paid_cents=deposit_paid_cents+${amount}
+        WHERE id=${id} AND buyer_id=${buyer.id} AND status='approved' AND deposit_paid_cents+${amount}<=deposit_cents
+          AND NOT EXISTS(SELECT 1 FROM vr_jobs j JOIN vr_invoices i ON i.job_id=j.id AND i.buyer_id=j.buyer_id WHERE j.estimate_id=vr_estimates.id AND j.buyer_id=vr_estimates.buyer_id)
+        RETURNING *`;
+      if (!estimate) return res.status(409).json({error:'Deposit not recorded. The estimate must be approved, have no invoice yet, and the amount cannot exceed the deposit still owed.'});
       return res.status(200).json({ok:true,estimate});
     }
     if (b.action==='schedule_job') {
@@ -80,6 +128,8 @@ export default async function handler(req,res) {
       if (!id || typeof b.scheduled_at!=='string' || !Number.isFinite(date.getTime())) return res.status(400).json({error:'Choose an estimate and a valid scheduled date/time.'});
       const [job]=await sql`INSERT INTO vr_jobs(buyer_id,estimate_id,scheduled_at) SELECT buyer_id,id,${date.toISOString()}::timestamptz FROM vr_estimates WHERE id=${id} AND buyer_id=${buyer.id} AND status='approved' ON CONFLICT(buyer_id,estimate_id) DO UPDATE SET estimate_id=EXCLUDED.estimate_id RETURNING *`;
       if (!job) return res.status(409).json({error:'The estimate must be approved by the customer before scheduling.'});
+      const [est]=await sql`SELECT customer_id FROM vr_estimates WHERE id=${id} AND buyer_id=${buyer.id}`;
+      if (est) await sync(sql,buyer.id,est.customer_id,'booked');
       return res.status(200).json({ok:true,job});
     }
     if (b.action==='job_status') {
@@ -96,6 +146,16 @@ export default async function handler(req,res) {
         WHERE j.id=${id} AND j.buyer_id=${buyer.id} AND j.status='completed'
         ON CONFLICT(buyer_id,job_id) DO UPDATE SET job_id=EXCLUDED.job_id RETURNING *`;
       if (!invoice) return res.status(409).json({error:'Complete the job before creating its invoice.'});
+      return res.status(200).json({ok:true,invoice});
+    }
+    if (b.action==='record_payment') {
+      // Payment taken at the counter (cash, card terminal, check, Zelle). Online Square payments still arrive through the webhook.
+      const id=ID(b.id), amount=b.amount_cents;
+      if (!id || !Number.isSafeInteger(amount) || amount<1) return res.status(400).json({error:'Enter the amount received.'});
+      const [invoice]=await sql`UPDATE vr_invoices SET paid_cents=paid_cents+${amount},
+          status=CASE WHEN paid_cents+${amount}>=total_cents THEN 'paid' ELSE 'partial' END
+        WHERE id=${id} AND buyer_id=${buyer.id} AND paid_cents+${amount}<=total_cents RETURNING *`;
+      if (!invoice) return res.status(409).json({error:'Payment not recorded. The amount is more than the balance due, or the invoice was not found.'});
       return res.status(200).json({ok:true,invoice});
     }
   } catch(e) { if (setupPending(e)) return res.status(503).json({ error: SETUP_PENDING_MSG }); console.error('[business] request failed',e.code||e.name); return res.status(500).json({error:'Unable to save business data. Please try again.'}); }

@@ -33,7 +33,20 @@ export default async function handler(req, res) {
       const websiteBuyer = buyers.find((buyer) => buyer.active
         && Number(buyer.id) === websiteBuyerId
         && VPERFORMANCE_BUYER_NAMES.includes(buyer.business_name.toLowerCase().replace(/[^a-z0-9]/g, '')));
-      return res.status(200).json({ leads, prospects, buyers, assignments, websiteRoutingReady: Boolean(websiteBuyer) });
+      // Per-shop pipeline (customers -> estimates -> jobs -> invoices). Counts and money only, no customer details.
+      let pipeline = [];
+      try { pipeline = await sql`SELECT b.id AS buyer_id,
+          (SELECT count(*)::int FROM vr_customers c WHERE c.buyer_id = b.id) AS customers,
+          (SELECT count(*)::int FROM vr_estimates e WHERE e.buyer_id = b.id) AS estimates,
+          (SELECT count(*)::int FROM vr_estimates e WHERE e.buyer_id = b.id AND e.status = 'approved') AS approved,
+          (SELECT coalesce(sum(e.total_cents), 0)::bigint FROM vr_estimates e WHERE e.buyer_id = b.id) AS quoted_cents,
+          (SELECT count(*)::int FROM vr_jobs j WHERE j.buyer_id = b.id AND j.status <> 'completed') AS open_jobs,
+          (SELECT count(*)::int FROM vr_jobs j WHERE j.buyer_id = b.id AND j.status = 'completed') AS completed_jobs,
+          (SELECT coalesce(sum(i.total_cents), 0)::bigint FROM vr_invoices i WHERE i.buyer_id = b.id) AS invoiced_cents,
+          (SELECT coalesce(sum(i.paid_cents), 0)::bigint + (SELECT coalesce(sum(e.deposit_paid_cents), 0) FROM vr_estimates e WHERE e.buyer_id = b.id
+              AND NOT EXISTS (SELECT 1 FROM vr_jobs j JOIN vr_invoices i2 ON i2.job_id = j.id WHERE j.estimate_id = e.id)) FROM vr_invoices i WHERE i.buyer_id = b.id) AS collected_cents
+        FROM buyers b`; } catch (e) { if (e?.code !== '42P01') throw e; }
+      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, websiteRoutingReady: Boolean(websiteBuyer) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     let b;
