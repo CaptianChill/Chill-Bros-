@@ -18,7 +18,20 @@
 <link rel="stylesheet" href="/interface.css?v=2">
 <link rel="stylesheet" href="/studio.css?v=3">
 <link rel="stylesheet" href="/premium.css?v=1">
-<link rel="stylesheet" href="/brand/platform.css"><style>.portal-workspace .tabs .in{flex-wrap:wrap;row-gap:4px}@media(max-width:480px){.top .in{gap:8px}.top .in>div:first-child{min-width:0;gap:8px!important}.top .in img{height:34px!important}.top .brand b{font-size:16px;line-height:1.1}.top .who{flex-shrink:0;font-size:12px}}</style></head>
+<link rel="stylesheet" href="/brand/platform.css"><style>.portal-workspace .tabs .in{flex-wrap:wrap;row-gap:4px}@media(max-width:480px){.top .in{gap:8px}.top .in>div:first-child{min-width:0;gap:8px!important}.top .in img{height:34px!important}.top .brand b{font-size:16px;line-height:1.1}.top .who{flex-shrink:0;font-size:12px}}
+.sched-days,.sched-times{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
+.sched-days .chip,.sched-times .chip{flex:none;min-height:38px}
+.sched-box{margin-top:12px;padding:14px;border:1px solid #ffffff1f;border-radius:6px;background:#ffffff06}
+.sched-box label{display:block;font-size:12px;color:#A1A1AA;margin:10px 0 4px}
+.sched-box input[type=text],.sched-box input[type=datetime-local]{width:100%;max-width:340px}
+.sched-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #ffffff14;flex-wrap:wrap}
+.sched-row:first-of-type{border-top:0}
+.sched-day{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--vp-gold);margin:18px 0 2px}
+.visit-tag{display:inline-block;margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--vp-gold);background:#ffffff0a;font-size:13px}
+.msg-status{font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:2px 6px;border:1px solid #ffffff2a;border-radius:3px}
+.msg-status.sent{border-color:#16A34A;color:#4ade80}.msg-status.failed{border-color:#ef4444;color:#fca5a5}
+.notice-mode{padding:10px 14px;border-left:3px solid #9d5cff;background:#9d5cff14;margin:0 0 16px;font-size:13px}
+</style></head>
 <body class="race workspace portal-workspace studio-portal">
 <header class="top"><div class="in">
   <div style="display:flex;align-items:center;gap:12px"><img id="shopLogo" src="/brand/vp-logo-full-480.webp" alt="" hidden style="height:52px;width:auto"><div class="brand"><small id="shop">Lead Portal</small><b id="shopName">Pit Lane</b></div></div>
@@ -28,6 +41,7 @@
 <nav class="tabs" id="tabs" hidden><div class="in">
   <button class="tab on" data-t="cards">Business Leads <span class="n" id="n-cards">0</span></button>
   <button class="tab" data-t="quotes">Customer Quotes <span class="n" id="n-quotes">0</span></button>
+  <button class="tab" data-t="schedule">Schedule <span class="n" id="n-schedule">0</span></button>
   <button class="tab" data-t="results">Scoreboard</button>
   <a class="tab" href="/business#today">Shop workspace →</a>
 </div></nav>
@@ -37,10 +51,22 @@
 const { esc, tel, when, pill, toast, card } = VR;
 const TOKEN = location.pathname.split('/p/')[1]?.split(/[/?#]/)[0] || new URLSearchParams(location.search).get('t') || '';
 const STATUSES = ['new', 'contacted', 'quoted', 'booked', 'lost'];
-const TABS = ['cards', 'quotes', 'results'];
+const TABS = ['cards', 'quotes', 'schedule', 'results'];
 const currentTab = () => TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cards';
 let D = { buyer: {}, leads: [], cards: [] }, TAB = currentTab(), F = 'open', SEARCH = '';
 let savePending = false;
+let OPEN_SCHED = null, PICK_DAY = '', PICK_TIME = '';
+const SCH = () => D.schedule || { ready: false, visits: [], jobs: [], slots: [], messages: [] };
+const TZ = () => SCH().tz || 'America/Chicago';
+const fmt = (iso, o) => new Intl.DateTimeFormat('en-US', { timeZone: TZ(), ...o }).format(new Date(iso));
+const dayKey = iso => fmt(iso, { year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayLabel = iso => fmt(iso, { weekday: 'short', month: 'short', day: 'numeric' });
+const timeLabel = iso => fmt(iso, { hour: 'numeric', minute: '2-digit' });
+const whenLabel = iso => `${fmt(iso, { weekday: 'long', month: 'short', day: 'numeric' })} at ${timeLabel(iso)}`;
+const visitFor = id => SCH().visits.find(v => String(v.lead_id) === String(id));
+const modeNote = () => SCH().notify_mode === 'live' ? '' : SCH().notify_mode === 'off'
+  ? '<div class="notice-mode">Customer messages are switched off. Nothing is sent or logged.</div>'
+  : '<div class="notice-mode"><b>Preview mode.</b> Texts and emails are written to the log below but not sent yet. Once messaging is switched on, customers get them automatically.</div>';
 // Closing script for a customer quote, written for the service they asked for.
 function closer(l) {
   const first = String(l.name || '').trim().split(/\s+/)[0] || 'there';
@@ -78,6 +104,7 @@ async function load() {
   const open = (x) => !['booked', 'lost'].includes(x.buyer_status);
   document.getElementById('n-cards').textContent = D.cards.filter(open).length;
   document.getElementById('n-quotes').textContent = D.leads.filter(open).length;
+  document.getElementById('n-schedule').textContent = SCH().visits.length + SCH().jobs.length;
   render();
 }
 async function save(kind, id) {
@@ -115,9 +142,11 @@ function quotes() {
       <div class="meta">${esc(l.vehicle) || 'Vehicle not given'} · ${esc(l.timeline)} · ZIP ${esc(l.zip) || 'n/a'}</div>
       ${l.notes ? `<div class="meta">"${esc(l.notes)}"</div>` : ''}
       <div class="meta">Inquiry #${esc(l.id)} · Sent to you ${when(l.assigned_at)}</div></div>${pill(l.buyer_status)}</div>
-    <div class="actions"><button class="btn gold" type="button" data-convert="${esc(l.id)}">Start estimate</button><a class="btn pink" href="tel:${tel(l.phone)}">Call ${esc(l.phone)}</a><a class="btn" href="sms:${tel(l.phone)}">Text</a>${l.email ? `<a class="btn" href="mailto:${esc(l.email)}">Email</a>` : ''}</div>
+    ${visitFor(l.id) ? `<div class="visit-tag">Booked: <b>${esc(whenLabel(visitFor(l.id).starts_at))}</b>${visitFor(l.id).purpose ? ' · ' + esc(visitFor(l.id).purpose) : ''}</div>` : ''}
+    <div class="actions"><button class="btn gold" type="button" data-convert="${esc(l.id)}">Start estimate</button><button class="btn" type="button" data-sched="${esc(l.id)}" aria-expanded="${OPEN_SCHED === String(l.id)}">${visitFor(l.id) ? 'Move time' : 'Schedule'}</button><a class="btn pink" href="tel:${tel(l.phone)}">Call ${esc(l.phone)}</a><a class="btn" href="sms:${tel(l.phone)}">Text</a>${l.email ? `<a class="btn" href="mailto:${esc(l.email)}">Email</a>` : ''}</div>
     <details class="more" open><summary>Closing script</summary><div class="script" style="margin-top:8px">${closer(l)}</div>
       <p class="meta">Call within the first hour if you can. Quote requests go cold fast.</p></details>
+    ${OPEN_SCHED === String(l.id) ? scheduler(l) : ''}
     <div style="margin-top:12px">${worker('lead', l.id, l.buyer_status, l.buyer_notes)}</div></div>`).join('') : '<div class="empty">No customer quotes here yet.</div>'}`;
 }
 function results() {
@@ -130,19 +159,71 @@ function results() {
   <div class="stat"><div class="v">${c('new')}</div><div class="l">Not contacted yet</div></div></div>
   <div class="panel"><b>Tip</b><p class="meta">Tap <b>Start estimate</b> on a lead to turn it into a customer and price the job. Leads move to Quoted and Booked on their own as you send estimates and schedule jobs. Mark Contacted or Lost by hand.</p></div>`;
 }
+function scheduler(l) {
+  if (!SCH().ready) return '<div class="sched-box"><p class="meta" style="margin:0">Scheduling turns on once your shop workspace finishes setup. Call to book for now.</p></div>';
+  const days = [...new Map(SCH().slots.map(s => [dayKey(s), s])).values()].slice(0, 21);
+  if (!PICK_DAY || !days.some(d => dayKey(d) === PICK_DAY)) PICK_DAY = days[0] ? dayKey(days[0]) : '';
+  const times = SCH().slots.filter(s => dayKey(s) === PICK_DAY);
+  const v = visitFor(l.id);
+  return `<div class="sched-box" id="sched-${esc(l.id)}"><b>${v ? 'Move' : 'Book'} ${esc(String(l.name || '').split(/\s+/)[0] || 'this customer')}</b>
+    <label>Day</label><div class="sched-days" role="group" aria-label="Day">${days.map(d => `<button type="button" class="chip ${dayKey(d) === PICK_DAY ? 'on' : ''}" data-pick-day="${esc(dayKey(d))}">${esc(dayLabel(d))}</button>`).join('') || '<span class="meta">No open times in the next three weeks.</span>'}</div>
+    <label>Open times</label><div class="sched-times" role="group" aria-label="Time">${times.map(t => `<button type="button" class="chip ${t === PICK_TIME ? 'on' : ''}" data-pick-time="${esc(t)}">${esc(timeLabel(t))}</button>`).join('') || '<span class="meta">Pick a day.</span>'}</div>
+    <label for="other-${esc(l.id)}">Or another time</label><input type="datetime-local" id="other-${esc(l.id)}">
+    <label for="purpose-${esc(l.id)}">What for</label><input type="text" id="purpose-${esc(l.id)}" maxlength="160" value="${esc(v?.purpose || l.service || '')}" placeholder="Look-over, estimate, install…">
+    <label style="display:flex;gap:8px;align-items:center;color:inherit"><input type="checkbox" id="notify-${esc(l.id)}" checked> Text/email ${esc(String(l.name || '').split(/\s+/)[0] || 'the customer')} the confirmed time</label>
+    <div class="actions"><button class="btn gold" type="button" data-book="${esc(l.id)}">${v ? 'Move to this time' : 'Book it'}</button>${v ? `<button class="btn" type="button" data-cancel-visit="${esc(v.id)}">Cancel visit</button>` : ''}<button class="btn" type="button" data-sched="${esc(l.id)}">Close</button></div></div>`;
+}
+function schedule() {
+  const S = SCH();
+  if (!S.ready) return `<div class="hexled"></div><h2 class="sec">Schedule</h2><div class="panel"><b>Almost ready.</b><p class="meta">Your calendar switches on once the shop workspace finishes setup. Leads and quotes work as usual.</p></div>`;
+  const items = [...S.visits.map(v => ({ ...v, kind: 'visit' })), ...S.jobs.map(j => ({ ...j, kind: 'job' }))].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+  let lastDay = '';
+  const rows = items.map(x => {
+    const head = dayKey(x.starts_at) !== lastDay ? `<div class="sched-day">${esc(dayLabel(x.starts_at))}</div>` : ''; lastDay = dayKey(x.starts_at);
+    const what = x.kind === 'visit' ? `Visit${x.purpose ? ' · ' + esc(x.purpose) : ''}` : `Job · ${esc(x.title)}${x.booked_by === 'customer' ? ' · <span class="meta">picked by customer</span>' : ''}`;
+    return `${head}<div class="sched-row"><div><b>${esc(timeLabel(x.starts_at))} · ${esc(x.name || 'Customer')}</b><div class="meta">${what}${x.vehicle ? ' · ' + esc(x.vehicle) : ''}</div></div>
+      <div class="actions" style="margin:0">${x.phone ? `<a class="btn sm" href="tel:${tel(x.phone)}">Call</a><a class="btn sm" href="sms:${tel(x.phone)}">Text</a>` : ''}${x.kind === 'visit' && x.lead_id ? `<button class="btn sm" type="button" data-goto-lead="${esc(x.lead_id)}">Move</button><button class="btn sm" type="button" data-cancel-visit="${esc(x.id)}">Cancel</button>` : `<a class="btn sm" href="/business#jobs">Open</a>`}</div></div>`;
+  }).join('');
+  const label = { lead_received: 'Lead received', visit_booked: 'Visit booked', visit_cancelled: 'Visit cancelled', quote_sent: 'Quote sent', quote_approved: 'Quote approved', job_booked: 'Job booked', job_rescheduled: 'Time changed', invoice_sent: 'Invoice sent', invoice_paid: 'Paid' };
+  const msgs = S.messages.map(m => `<div class="sched-row"><div><b>${esc(label[m.event] || m.event)}</b> <span class="meta">to ${esc(m.audience)} by ${m.channel === 'sms' ? 'text' : 'email'} · ${esc(when(m.created_at))}</span><div class="meta">${esc(m.subject || m.body).slice(0, 160)}</div></div><span class="msg-status ${esc(m.status)}">${esc(m.status === 'held' ? 'preview' : m.status)}</span></div>`).join('');
+  return `<div class="hexled"></div><h2 class="sec">Schedule</h2><p class="sub">Visits you booked from leads and jobs on the calendar. Book a lead from its card on <a href="#quotes">Customer Quotes</a>.</p>${modeNote()}
+    <div class="panel">${rows || '<p class="meta" style="margin:0">Nothing booked yet. Tap <b>Schedule</b> on a customer quote to put it on the calendar.</p>'}</div>
+    <details class="panel" style="margin-top:20px"><summary><b>Customer messages (${S.messages.length})</b> <span class="meta">Every text and email sent, or that would be sent, for your shop.</span></summary>
+    ${msgs || '<p class="meta" style="margin:0">No messages yet.</p>'}</details>`;
+}
+async function book(id) {
+  const other = document.getElementById(`other-${id}`).value;
+  const starts_at = other ? new Date(other).toISOString() : PICK_TIME;
+  if (!starts_at) { toast('Pick an open time or enter another time.'); return; }
+  const btn = document.querySelector(`[data-book="${CSS.escape(id)}"]`); if (btn) btn.disabled = true;
+  try {
+    const out = await api('POST', { action: 'book_visit', lead_id: id, starts_at, purpose: document.getElementById(`purpose-${id}`).value, notify: document.getElementById(`notify-${id}`).checked });
+    toast(out.notified ? (SCH().notify_mode === 'live' ? 'Booked. Customer notified.' : 'Booked. Confirmation logged (preview mode).') : 'Booked.');
+    OPEN_SCHED = null; PICK_TIME = ''; await load();
+  } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
+}
+async function cancelVisit(id) {
+  try { await api('POST', { action: 'cancel_visit', id }); toast('Visit cancelled.'); await load(); } catch (e) { toast(e.message); }
+}
 function render() {
   document.querySelectorAll('.tab').forEach((t) => { const active = t.dataset.t === TAB; t.classList.toggle('on', active); t.setAttribute('aria-current', active ? 'page' : 'false'); });
   const all = [...D.cards, ...D.leads];
   const count = (s) => all.filter(x => x.buyer_status === s).length;
   const summary = '<div class="pit-stats"><div><span>NEEDS A FIRST TOUCH</span><b>'+count('new')+'</b><small>New opportunities</small></div><div><span>CONVERSATIONS IN MOTION</span><b>'+(count('contacted')+count('quoted'))+'</b><small>Contacted &amp; quoted</small></div><div><span>BUILDS ON THE BOARD</span><b>'+count('booked')+'</b><small>Booked leads</small></div></div>';
-  const search = TAB === 'results' ? '' : '<form class="pit-search" id="lead-search"><label for="search-leads">Find an opportunity</label><div><input id="search-leads" type="search" value="'+esc(SEARCH)+'" placeholder="Search name, vehicle or service"><button class="btn" type="submit">Search</button></div></form>';
-  document.getElementById('app').innerHTML = summary + search + { cards, quotes, results }[TAB]();
+  const search = TAB === 'results' || TAB === 'schedule' ? '' : '<form class="pit-search" id="lead-search"><label for="search-leads">Find an opportunity</label><div><input id="search-leads" type="search" value="'+esc(SEARCH)+'" placeholder="Search name, vehicle or service"><button class="btn" type="submit">Search</button></div></form>';
+  document.getElementById('app').innerHTML = summary + (TAB === 'schedule' ? '' : search) + { cards, quotes, schedule, results }[TAB]();
 }
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.convertCard) { sessionStorage.removeItem('vr_convert_lead'); sessionStorage.setItem('vr_convert_card', t.dataset.convertCard); location.href = '/business#estimates'; }
   else if (t.dataset.convert) { sessionStorage.removeItem('vr_convert_card'); sessionStorage.setItem('vr_convert_lead', t.dataset.convert); location.href = '/business#estimates'; }
   else if (t.id === 'refresh-leads') { load(); }
+  else if (t.dataset.sched) { OPEN_SCHED = OPEN_SCHED === t.dataset.sched ? null : t.dataset.sched; PICK_TIME = ''; render(); document.getElementById(`sched-${t.dataset.sched}`)?.scrollIntoView({ block: 'nearest' }); }
+  else if (t.dataset.pickDay) { PICK_DAY = t.dataset.pickDay; PICK_TIME = ''; render(); }
+  else if (t.dataset.pickTime) { PICK_TIME = t.dataset.pickTime; const o = document.querySelector('[id^="other-"]'); if (o) o.value = ''; render(); }
+  else if (t.dataset.book) { book(t.dataset.book); }
+  else if (t.dataset.cancelVisit) { cancelVisit(t.dataset.cancelVisit); }
+  else if (t.dataset.gotoLead) { OPEN_SCHED = t.dataset.gotoLead; F = 'all'; location.hash = 'quotes'; setTimeout(() => { render(); document.getElementById(`sched-${t.dataset.gotoLead}`)?.scrollIntoView({ block: 'center' }); }, 0); }
   else if (t.dataset.t) { if (TAB !== t.dataset.t) location.hash = t.dataset.t; }
   else if (t.dataset.f) { F = t.dataset.f; render(); }
   else if (t.dataset.save) { const [k, id] = t.dataset.save.split(':'); save(k, id); }

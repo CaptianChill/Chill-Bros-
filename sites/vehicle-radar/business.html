@@ -80,6 +80,12 @@ const invoiceFor = j => D.invoices.find(i => String(i.job_id) === String(j.id));
 const jobCustomer = j => customer(estimate(j.estimate_id)?.customer_id);
 const date = v => v ? esc(new Date(v).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })) : 'Not scheduled';
 const pill = (s, cls) => `<span class="pill ${esc(cls||s)}">${esc(String(s||'').replaceAll('_',' '))}</span>`;
+const SHOP_TZ = 'America/Chicago';
+const slotLabel = iso => new Intl.DateTimeFormat('en-US',{ timeZone:SHOP_TZ, weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
+const slotSelect = () => `<label class="f">Open time<select name="slot"><option value="">Pick an open time…</option>${(D.slots||[]).slice(0,120).map(s=>`<option value="${esc(s)}">${esc(slotLabel(s))}</option>`).join('')}</select></label><label class="f">or another time<input name="scheduled_at" type="datetime-local"></label>`;
+const pickedTime = v => { const o=v.get('scheduled_at'); if (o) { const d=new Date(o); if (!Number.isFinite(d.getTime())) throw Error('Pick a valid date and time.'); return d.toISOString(); } if (v.get('slot')) return v.get('slot'); throw Error('Pick an open time or enter another time.'); };
+const told = () => D.notify_mode==='live' ? ' The customer was told.' : D.notify_mode==='off' ? '' : ' Customer message logged (preview mode).';
+const modeLine = () => D.notify_mode==='live' ? 'Customers are texted/emailed automatically.' : D.notify_mode==='off' ? 'Customer messages are off.' : 'Preview mode: customer texts/emails are logged on your Schedule tab, not sent yet.';
 const docLink = (kind, token) => `${location.origin}/customer?${kind}=${encodeURIComponent(token)}`;
 const contactBtns = c => c ? `${c.phone ? `<a class="btn sm pink" href="tel:${tel(c.phone)}">Call</a><a class="btn sm" href="sms:${tel(c.phone)}">Text</a>` : ''}${c.email ? `<a class="btn sm" href="mailto:${esc(c.email)}">Email</a>` : ''}` : '';
 const smsDoc = (c, body) => c?.phone ? `<a class="btn sm" href="sms:${tel(c.phone)}?&body=${encodeURIComponent(body)}">Text it to ${esc(c.name.split(/\s+/)[0])}</a>` : '';
@@ -124,7 +130,7 @@ function today(){
     block(`Done, needs an invoice (${toInvoice.length})`, toInvoice.map(j=>row(`${esc(jobCustomer(j)?.name||'Customer')} · ${esc(estimate(j.estimate_id)?.title||'Job')}`, 'Completed', '#jobs', 'Invoice'))),
     block(`Money owed (${money(owed)})`, unpaid.map(i=>{const j=D.jobs.find(x=>String(x.id)===String(i.job_id)); return row(`Invoice #${esc(i.id)} · ${esc(j?jobCustomer(j)?.name||'Customer':'Customer')}`, `${money(Number(i.total_cents)-Number(i.paid_cents))} due of ${money(i.total_cents)}`, '#invoices', 'Collect');})),
   ].join('');
-  return `<h2 class="sec">Today</h2><p class="sub">Every job in motion and the next step for each one.</p>
+  return `<h2 class="sec">Today</h2><p class="sub">Every job in motion and the next step for each one. <span class="meta">${modeLine()}</span></p>
   <ol class="flow"><li><b>1</b>Lead</li><li><b>2</b>Customer</li><li><b>3</b>Estimate</li><li><b>4</b>Approved</li><li><b>5</b>Scheduled</li><li><b>6</b>Done</li><li><b>7</b>Invoiced</li><li><b>8</b>Paid</li></ol>
   ${body || `<div class="panel"><b>Nothing waiting.</b><p class="meta">Open your <a href="${esc(document.getElementById('back').href)}">leads</a> and tap <b>Start estimate</b> on one, or <a href="#customers">add a walk-in customer</a>.</p></div>`}`;
 }
@@ -162,18 +168,25 @@ function estimates(){
     <div id="line-items">${line()}</div><button type="button" class="btn sm" id="add-line">+ Add line</button>
     <div class="total-line">Total <b class="amount" id="est-total">$0.00</b></div>
     <label class="f stack">Deposit to collect ($)<input name="deposit" inputmode="decimal" value="0" style="max-width:200px"></label>
+    <fieldset class="f" style="border:0;padding:0;margin:14px 0 0"><legend class="meta" style="margin-bottom:6px">After they approve, who picks the time?</legend>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="scheduling" value="customer" checked> The customer picks from my open times</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="scheduling" value="shop"> I'll set the time</label></fieldset>
+    <label style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><input type="checkbox" name="send" checked> Send it to the customer now (text + email)</label>
+    <p class="meta" style="margin:6px 0 0">${modeLine()}</p>
     <div class="actions"><button class="btn gold">Create estimate</button></div></form></details>` : '<div class="empty">Add a customer first. Tap <b>Start estimate</b> on a lead, or <a href="#customers">add a customer</a>.</div>';
   const list = D.estimates.map(e => {
     const c = customer(e.customer_id), job = jobFor(e);
     const owed = Number(e.deposit_cents) - Number(e.deposit_paid_cents||0);
     let next = '';
     if (e.status === 'draft') next = `<p class="meta">Send the approval link, or record the yes if they agreed in person or by phone.</p>
-      <div class="actions"><button class="btn sm" type="button" data-copy="${esc(docLink('token', e.approval_token))}">Copy approval link</button>${smsDoc(c, `Hi ${c?.name?.split(/\s+/)[0]||''}, here is your estimate from ${D.buyer.business_name}: ${docLink('token', e.approval_token)}`)}<a class="btn sm" href="/customer?token=${encodeURIComponent(e.approval_token)}" target="_blank" rel="noreferrer">Preview</a></div>
+      <div class="actions"><button class="btn sm gold" type="button" data-send-estimate="${esc(e.id)}">${e.sent_at ? 'Send again' : 'Send to customer'}</button><button class="btn sm" type="button" data-copy="${esc(docLink('token', e.approval_token))}">Copy approval link</button>${smsDoc(c, `Hi ${c?.name?.split(/\s+/)[0]||''}, here is your estimate from ${D.buyer.business_name}: ${docLink('token', e.approval_token)}`)}<a class="btn sm" href="/customer?token=${encodeURIComponent(e.approval_token)}" target="_blank" rel="noreferrer">Preview</a></div>
       <form class="inline" data-approve="${esc(e.id)}"><label class="f">Approved by (in person / phone)<input name="name" required maxlength="120" value="${esc(c?.name||'')}"></label><button class="btn sm gold">Mark approved</button></form>`;
     else if (!job) next = `<p class="meta">Approved by ${esc(e.approved_name||'customer')}${e.approved_at?` · ${date(e.approved_at)}`:''}</p>
       ${owed>0 ? `<form class="inline" data-deposit="${esc(e.id)}"><label class="f">Deposit received ($) · ${money(owed)} still owed<input name="amount" inputmode="decimal" value="${dollars(owed)}"></label><label class="f">How<select name="method"><option value="cash">Cash</option><option value="card">Card</option><option value="check">Check</option><option value="zelle">Zelle</option><option value="other">Other</option></select></label><button class="btn sm">Record deposit</button></form>` : ''}
-      <form class="inline" data-schedule="${esc(e.id)}"><label class="f">Drop-off date &amp; time<input name="scheduled_at" type="datetime-local" required></label><button class="btn sm gold">Schedule job</button></form>`;
-    else next = `<p class="meta">Approved by ${esc(e.approved_name||'customer')} · Job #${esc(job.id)} ${pill(job.status)} · ${date(job.scheduled_at)}</p>`;
+      ${e.scheduling==='customer'
+        ? `<p class="meta">Waiting for ${esc(c?.name?.split(/\s+/)[0]||'the customer')} to pick a time from your open slots. You'll get a heads-up when they book.</p><div class="actions"><button class="btn sm" type="button" data-scheduling="${esc(e.id)}:shop">I'll set the time instead</button></div>`
+        : `<form class="inline" data-schedule="${esc(e.id)}">${slotSelect()}<button class="btn sm gold">Book it &amp; tell the customer</button></form><div class="actions"><button class="btn sm" type="button" data-scheduling="${esc(e.id)}:customer">Let the customer pick instead</button></div>`}`;
+    else next = `<p class="meta">Approved by ${esc(e.approved_name||'customer')} · Job #${esc(job.id)} ${pill(job.status)} · ${date(job.scheduled_at)}${job.booked_by==='customer'?' · picked by customer':''}</p>`;
     return `<article class="panel rec"><div class="row"><div><h3>#${esc(e.id)} · ${esc(e.title)}</h3><div class="meta">${customerName(e.customer_id)} · <b class="amount">${money(e.total_cents)}</b>${Number(e.deposit_cents)?` · deposit ${money(e.deposit_paid_cents||0)} of ${money(e.deposit_cents)} paid`:''}</div>
       <div class="meta">${(Array.isArray(e.items)?e.items:[]).map(i=>`${esc(i.description)}${i.quantity>1?` ×${esc(i.quantity)}`:''} ${money(i.quantity*i.unit_price_cents)}`).join(' · ')}</div></div>${pill(e.status==='draft'?'awaiting approval':e.status, e.status==='draft'?'new':'booked')}</div>${next}</article>`;
   }).join('');
@@ -189,7 +202,8 @@ function jobs(){
       : j.status==='in_progress' ? `<button class="btn sm gold" type="button" data-job="${esc(j.id)}:completed">Mark complete</button>`
       : inv ? `<a class="btn sm" href="#invoices">Invoice #${esc(inv.id)} · ${esc(inv.status)}</a>` : `<button class="btn sm gold" type="button" data-invoice="${esc(j.id)}">Create invoice</button>`;
     return `<article class="panel rec"><div class="row"><div><h3>${esc(c?.name||'Customer')} · ${esc(e?.title||'Approved work')}</h3><div class="meta">Job #${esc(j.id)} · ${date(j.scheduled_at)}${c?.vehicle?` · ${esc(c.vehicle)}`:''} · ${money(e?.total_cents)}</div></div>${pill(j.status, j.status==='completed'?'booked':j.status==='in_progress'?'quoted':'contacted')}</div>
-      <div class="actions">${act}${contactBtns(c)}</div></article>`; }).join('') : '<div class="empty">No jobs yet. Approve and schedule an estimate to put it on the board.</div>'}`;
+      <div class="actions">${act}${contactBtns(c)}</div>
+      ${j.status==='scheduled' ? `<details style="margin-top:8px"><summary class="meta" style="cursor:pointer">Move this job</summary><form class="inline" data-reschedule="${esc(j.id)}">${slotSelect()}<button class="btn sm">Move &amp; tell the customer</button></form></details>` : ''}</article>`; }).join('') : '<div class="empty">No jobs yet. Approve and schedule an estimate to put it on the board.</div>'}`;
 }
 
 // ---- Invoices
@@ -234,6 +248,8 @@ document.addEventListener('click', async e => {
   else if (t.id==='add-line') document.getElementById('line-items').insertAdjacentHTML('beforeend', line());
   else if (t.hasAttribute('data-remove')) { if (document.querySelectorAll('.line-item').length>1) { t.closest('.line-item').remove(); updateTotal(); } else notice('An estimate needs at least one line.', 'bad'); }
   else if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast('Link copied. Send it only to this customer.'); } catch { prompt('Copy this link:', d.copy); } }
+  else if (d.sendEstimate) mutate({ action:'send_estimate', id:d.sendEstimate }, D.notify_mode==='live' ? 'Sent to the customer.' : 'Logged (preview mode). The customer will get it once messaging is on.');
+  else if (d.scheduling) { const [id,who]=d.scheduling.split(':'); mutate({ action:'set_scheduling', id, scheduling:who }, who==='customer' ? 'The customer can now pick a time.' : 'Pick the time below.'); }
   else if (d.invoice) mutate({ action:'create_invoice', job_id:d.invoice }, 'Invoice created. Send the link or record payment below.', () => { location.hash='invoices'; });
   else if (d.job) { const [id,status]=d.job.split(':'); mutate({ action:'job_status', id, status }, status==='completed' ? 'Job complete. Create the invoice next.' : 'Job started.'); }
 });
@@ -242,10 +258,11 @@ document.addEventListener('submit', e => {
   try {
     const v = new FormData(f);
     if (f.id==='add-customer') mutate({ action:'add_customer', name:v.get('name'), phone:v.get('phone'), email:v.get('email'), vehicle:v.get('vehicle') }, 'Customer saved. Build their estimate below.', out => { preferredCustomer=String(out.customer.id); location.hash='estimates'; });
-    else if (f.id==='estimate-form') { const items=[...f.querySelectorAll('.line-item')].map(r=>({ description:r.querySelector('[name="description"]').value.trim(), quantity:Number(r.querySelector('[name="quantity"]').value), unit_price_cents:cents(r.querySelector('[name="price"]').value) })); if (items.some(i=>!i.description)) throw Error('Describe every line on the estimate.'); mutate({ action:'create_estimate', customer_id:v.get('customer_id'), title:v.get('title'), items, deposit_cents:cents(v.get('deposit')||'0'), request_key:crypto.randomUUID?.() }, 'Estimate created. Send the approval link or mark it approved.', () => { preferredCustomer=''; }); }
+    else if (f.id==='estimate-form') { const items=[...f.querySelectorAll('.line-item')].map(r=>({ description:r.querySelector('[name="description"]').value.trim(), quantity:Number(r.querySelector('[name="quantity"]').value), unit_price_cents:cents(r.querySelector('[name="price"]').value) })); if (items.some(i=>!i.description)) throw Error('Describe every line on the estimate.'); mutate({ action:'create_estimate', customer_id:v.get('customer_id'), title:v.get('title'), items, deposit_cents:cents(v.get('deposit')||'0'), scheduling:v.get('scheduling')||'shop', send:v.get('send')==='on', request_key:crypto.randomUUID?.() }, v.get('send')==='on' ? 'Estimate created.'+told() : 'Estimate created. Send it or mark it approved.', () => { preferredCustomer=''; }); }
     else if (f.dataset.approve) mutate({ action:'approve_estimate', id:f.dataset.approve, approved_name:v.get('name') }, 'Estimate approved. Pick a date to schedule it.');
     else if (f.dataset.deposit) mutate({ action:'record_deposit', id:f.dataset.deposit, amount_cents:cents(v.get('amount')), method:v.get('method') }, 'Deposit recorded.');
-    else if (f.dataset.schedule) { const dt=new Date(v.get('scheduled_at')); if (!Number.isFinite(dt.getTime())) throw Error('Pick a date and time.'); mutate({ action:'schedule_job', estimate_id:f.dataset.schedule, scheduled_at:dt.toISOString() }, 'Job scheduled. It is on the board.', () => { location.hash='jobs'; }); }
+    else if (f.dataset.schedule) mutate({ action:'schedule_job', estimate_id:f.dataset.schedule, scheduled_at:pickedTime(v) }, 'Job scheduled.'+told(), () => { location.hash='jobs'; });
+    else if (f.dataset.reschedule) mutate({ action:'reschedule_job', id:f.dataset.reschedule, scheduled_at:pickedTime(v) }, 'Job moved.'+told());
     else if (f.dataset.pay) mutate({ action:'record_payment', id:f.dataset.pay, amount_cents:cents(v.get('amount')), method:v.get('method') }, 'Payment recorded.');
   } catch (err) { notice(err.message, 'bad'); }
 });

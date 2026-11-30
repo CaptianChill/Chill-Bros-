@@ -1,4 +1,5 @@
 import { db, body, clean, rateLimit, clientIp, noStore, configuredVPerformanceBuyerId } from './_util.js';
+import { notify, buyerRow, siteUrl } from './_notify.js';
 
 export default async function handler(req, res) {
   noStore(res);
@@ -32,7 +33,7 @@ export default async function handler(req, res) {
     const source = branded ? 'V Performance page / ' + clean(clean(b.source, 120).replace(/^V Performance page \/ /, ''), 95) : clean(b.source, 120);
     // Serialize matching submissions across serverless instances; the second statement
     // takes a fresh READ COMMITTED snapshot after acquiring the transaction lock.
-    await sql.transaction([
+    const [, inserted] = await sql.transaction([
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${buyerId || 0}:${normalizedPhone}:${vehicle.toLowerCase()}:${service.toLowerCase()}`}, 0))`,
       sql`INSERT INTO leads (kind, name, phone, email, company, fleet_size, vehicle_types, vehicle, service, coverage, timeline, zip, notes, source, consent, buyer_id, assigned_at, status)
       SELECT ${kind}, ${name}, ${phone}, ${clean(b.email, 160)}, ${clean(b.company, 160)}, ${clean(b.fleet_size, 40)}, ${clean(b.vehicle_types, 200)},
@@ -48,6 +49,15 @@ export default async function handler(req, res) {
           AND created_at > now() - interval '10 minutes'
       ) RETURNING id`
     ], { isolationLevel: 'ReadCommitted' });
+    const leadId = inserted?.[0]?.id;
+    if (leadId) {
+      // Customer gets a receipt, the shop gets the lead, the owner gets a heads-up. Held in preview mode until switched on.
+      const shop = await buyerRow(sql, buyerId).catch(() => null);
+      await notify(sql, 'lead_received', {
+        customer: { name, phone, email: clean(b.email, 160) }, shop, shopName: shop?.business_name || '',
+        service, vehicle, notes: clean(b.notes, 300), portalUrl: shop?.token ? `${siteUrl()}/p/${shop.token}` : '',
+      }, `lead:${leadId}`);
+    }
     return res.status(200).json({ ok: true });
   } catch (e) {
     console.error('[lead] persistence failed', e?.code || e?.name || 'unknown');
