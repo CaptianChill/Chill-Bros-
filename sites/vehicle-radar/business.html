@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#08080B">
-<title>Shop workspace</title>
+<title>Shop workspace · BookedUp</title>
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/race.css">
 <link rel="stylesheet" href="/interface.css?v=2">
@@ -23,7 +23,7 @@ details.panel>summary{cursor:pointer}
 .gs-bar{height:6px;border-radius:9px;background:#ffffff14;margin:12px 0 6px;overflow:hidden}.gs-bar i{display:block;height:100%;background:var(--vp-gold)}
 .gs-steps{list-style:none;margin:0;padding:0}.gs-steps li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #ffffff12}.gs-steps li>div{flex:1}.gs-steps li.ok b{color:#A1A1AA;text-decoration:line-through}
 .gs-dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #ffffff38;display:grid;place-items:center;font-size:12px;color:#08080B}.gs-steps li.ok .gs-dot{background:var(--vp-ok,#3DDC84);border-color:transparent}.gs-steps li.next .gs-dot{border-color:var(--vp-gold)}
-.powered{margin:40px 0 24px;text-align:center;font-size:11px;letter-spacing:.08em;color:#71717A}
+.powered{margin:40px 0 24px;text-align:center}.bu-lockup{display:inline-flex;flex-direction:column;align-items:center;line-height:1}.bu-lockup b{font-family:var(--vp-font-display,system-ui);font-style:italic;font-weight:800;font-size:22px;letter-spacing:-.01em;color:#F5F5F5}.bu-lockup b span{color:#3DDC84}.bu-lockup small{margin-top:4px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#71717A}
 .flow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:0;list-style:none;font-size:12px;color:#A1A1AA}
 .flow li{padding:6px 10px;border:1px solid #ffffff1f;border-radius:999px}
 .flow li b{color:var(--vp-gold,#FDCA02);margin-right:4px}
@@ -50,7 +50,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 <style>.shop-branded header.top,.shop-branded main>header{border-bottom:3px solid var(--shop-accent)}</style></head>
 <body class="race workspace portal-workspace studio-portal">
 <header class="top"><div class="in">
-  <div style="display:flex;align-items:center;gap:12px"><img id="shopLogo" src="/brand/vp-logo-full-480.webp?v=10" alt="" hidden style="height:48px;width:auto"><div class="brand"><small>Shop workspace</small><b id="business-name">Business</b></div></div>
+  <div style="display:flex;align-items:center;gap:12px"><img id="shopLogo" src="/brand/vp-logo-full-480.webp?v=10" alt="" hidden style="height:48px;width:auto"><div class="brand"><small>BookedUp · Shop workspace</small><b id="business-name">Business</b></div></div>
   <div class="who"><a class="btn sm" id="back" href="/portal">← Leads</a></div>
 </div></header>
 <nav class="tabs" id="tabs" aria-label="Shop sections"><div class="in">
@@ -61,7 +61,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
   <a class="tab" href="#invoices">Invoices <span class="n" id="n-invoices">0</span></a>
   <a class="tab" href="#reports">Money</a>
 </div></nav>
-<main id="main"><div id="message" class="notice" role="status" aria-live="polite"></div><div id="app"><div class="empty">Loading your shop…</div></div><p class="powered">Shop software by Chill Pros</p></main>
+<main id="main"><div id="message" class="notice" role="status" aria-live="polite"></div><div id="app"><div class="empty">Loading your shop…</div></div><div class="powered"><div class="bu-lockup" aria-label="BookedUp, powered by Chill Pros"><b>Booked<span>Up</span></b><small>powered by Chill Pros</small></div></div></main>
 <script src="/shop-brand.js?v=1"></script><script src="/app.js"></script>
 <script>
 const { esc, tel, toast } = VR;
@@ -100,7 +100,7 @@ async function api(method='GET', payload){ const r=await fetch('/api/business',{
 async function load(){
   D = await api();
   const name = D.buyer.business_name || 'Business';
-  document.getElementById('business-name').textContent = name; document.title = `${name} · Shop workspace`;
+  document.getElementById('business-name').textContent = name; document.title = `${name} · Shop workspace · BookedUp`;
   window.applyShopBrand({ name, logo_url: D.settings?.logo_url, brand_color: D.settings?.brand_color }, document.getElementById('shopLogo'));
   document.getElementById('n-customers').textContent = D.customers.length;
   document.getElementById('n-estimates').textContent = D.estimates.filter(e=>e.status==='draft').length;
@@ -131,7 +131,7 @@ function gettingStarted(){
   let hidden = false; try { hidden = localStorage.getItem('vp_getting_started_hidden:' + String(TOKEN||'').slice(0, 8)) === '1'; } catch {}
   if (!steps.length || done === steps.length || hidden) return '';
   const next = steps.find(x => !x.done);
-  return `<section class="panel getting-started" aria-label="Get rolling"><div class="gs-head"><div><p class="eyebrow">Get rolling</p><b>${done} of ${steps.length} done</b><span class="meta"> · your first job, start to finish</span></div><button class="btn sm" type="button" data-hide-gs>Hide</button></div>
+  return `<section class="panel getting-started" aria-label="Get rolling"><div class="gs-head"><div><p class="eyebrow">BookedUp · Get rolling</p><b>${done} of ${steps.length} done</b><span class="meta"> · your first job, start to finish</span></div><button class="btn sm" type="button" data-hide-gs>Hide</button></div>
     <div class="gs-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div>
     <ol class="gs-steps">${steps.map(x => `<li class="${x.done ? 'ok' : x === next ? 'next' : ''}"><span class="gs-dot">${x.done ? '✓' : ''}</span><div><b>${x.label}</b><div class="meta">${x.hint}</div></div>${x === next ? `<a class="btn sm gold" href="${x.href}">${x.cta}</a>` : ''}</li>`).join('')}</ol></section>`;
 }

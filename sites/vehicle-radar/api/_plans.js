@@ -1,4 +1,4 @@
-// Chill Pros shop software plans. DRAFT prices for the owner to edit: change them here and redeploy.
+// BookedUp (powered by Chill Pros) shop software plans. DRAFT prices for the owner to edit: change them here and redeploy.
 // The plan picked during shop setup is recorded on the shop. Nothing bills automatically yet.
 export const PLANS = Object.freeze([
   { id: 'starter', name: 'Starter', price_month: 99, setup_fee: 0,
