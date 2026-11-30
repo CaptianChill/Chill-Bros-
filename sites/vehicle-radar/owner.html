@@ -21,6 +21,7 @@
 .kv2{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:6px 14px;margin:8px 0 0}.kv2 dt{color:#A1A1AA;font-size:13px}.kv2 dd{margin:0;overflow-wrap:anywhere}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere;background:#ffffff08;border-radius:6px;padding:10px 12px;margin:6px 0 0;line-height:1.5}
 .items{width:100%;border-collapse:collapse;margin:10px 0 0;font-size:14px}.items th,.items td{padding:7px 6px;border-bottom:1px solid #ffffff14;text-align:left;vertical-align:top}.items th{color:#A1A1AA;font-size:11px;text-transform:uppercase;letter-spacing:.05em}.items .r{text-align:right;white-space:nowrap}.items tfoot td{border-bottom:0;font-weight:700}
+.edit-shop{margin-top:12px;border-top:1px solid var(--line,#ffffff1f);padding-top:10px}.edit-shop summary{cursor:pointer}
 .bl{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #ffffff14;color:inherit;text-decoration:none}.bl:hover b{color:#f5c518}
 .alertmsg{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 @media (max-width:560px){.kv2{grid-template-columns:1fr}.kv2 dt{margin-top:6px}}</style></head>
@@ -301,7 +302,14 @@ function buyers() {
         <a class="btn" href="sms:${tel(b.phone)}?&body=${encodeURIComponent(`${b.business_name} lead portal (private, don't share): ` + PORTAL(b.token))}">Text it</a>
         <a class="btn" href="/p/${b.token}" target="_blank" rel="noreferrer">Open their portal</a></div>
       <div class="actions"><button class="btn sm" data-active="${b.id}:${b.active ? 0 : 1}">${b.active ? 'Pause access' : 'Turn access back on'}</button>
-        <button class="btn sm" data-relink="${b.id}">Make a new link (old one stops working)</button></div></div>`;
+        <button class="btn sm" data-relink="${b.id}">Make a new link (old one stops working)</button></div>
+      <details class="edit-shop"><summary><b>Edit shop profile</b></summary><div class="grid2">
+        <div><label class="f" for="e-contact-${b.id}">Contact name(s)</label><input id="e-contact-${b.id}" style="width:100%" value="${esc(b.contact_name || '')}" placeholder="e.g. Cory Gibbs, Vy Le"></div>
+        <div><label class="f" for="e-phone-${b.id}">Phone</label><input id="e-phone-${b.id}" type="tel" style="width:100%" value="${esc(b.phone || '')}"></div>
+        <div><label class="f" for="e-email-${b.id}">Email</label><input id="e-email-${b.id}" type="email" style="width:100%" value="${esc(b.email || '')}"></div>
+        <div><label class="f" for="e-services-${b.id}">Services (comma separated)</label><input id="e-services-${b.id}" style="width:100%" value="${esc((b.services || []).join(', '))}"></div></div>
+        <label class="f" for="e-notes-${b.id}">Notes (only you see these)</label><textarea id="e-notes-${b.id}">${esc(b.notes || '')}</textarea>
+        <div class="actions"><button class="btn gold" data-save-shop="${b.id}">Save profile</button></div></details></div>`;
   }).join('');
   return `<h2 class="sec">Shops</h2><p class="sub">The shops you send leads to, and what they turned them into. Each shop gets a private portal link. Pause it any time, for example if they stop paying.</p><p><a class="btn" href="/onboarding">Shop modules &amp; onboarding</a> <a class="btn" href="/audit">Change history</a></p>
   ${list || '<div class="empty">No shops yet.</div>'}
@@ -337,6 +345,7 @@ document.addEventListener('click', async (e) => {
   else if (d.qsend) { const b = document.getElementById('qb-' + d.qsend).value; if (!b) return toast('Choose a shop first'); act({ action: 'assign_lead', id: d.qsend, buyer_id: b }, 'Sent to shop'); }
   else if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast('Link copied'); } catch { toast('Press and hold the link to copy'); } }
   else if (d.active) { const [id, on] = d.active.split(':'); act({ action: 'set_buyer_active', id, active: on === '1' }, on === '1' ? 'Access on' : 'Access paused'); }
+  else if (d.saveShop) { const v = (k) => document.getElementById(`e-${k}-${d.saveShop}`).value; act({ action: 'update_buyer', id: d.saveShop, contact_name: v('contact'), phone: v('phone'), email: v('email'), notes: v('notes'), services: v('services').split(',').map((s) => s.trim()).filter(Boolean) }, 'Shop profile saved'); }
   else if (d.relink) { if (confirm('Make a new link? The old link will stop working.')) act({ action: 'new_buyer_link', id: d.relink }, 'New link made'); }
   else if (t.id === 'add-buyer') {
     const v = (id) => document.getElementById(id).value;
