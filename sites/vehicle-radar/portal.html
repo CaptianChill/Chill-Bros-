@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/interface.css?v=2">
 <link rel="stylesheet" href="/studio.css?v=3">
 <link rel="stylesheet" href="/premium.css?v=1">
-<link rel="stylesheet" href="/brand/platform.css"><style>.portal-workspace .tabs .in{flex-wrap:wrap;row-gap:4px}@media(max-width:480px){.top .in{gap:8px}.top .in>div:first-child{min-width:0;gap:8px!important}.top .in img{height:34px!important}.top .brand b{font-size:16px;line-height:1.1}.top .who{flex-shrink:0;font-size:12px}}
+<link rel="stylesheet" href="/brand/platform.css"><style>.portal-workspace .tabs .in{flex-wrap:wrap;row-gap:4px}@media(max-width:480px){.top .in{gap:8px}.top .in>div:first-child{min-width:0;gap:8px!important}.top .in img{height:34px!important}.top .brand b{font-size:16px;line-height:1.1}.top .brand{min-width:0}#shopLogo:not([hidden])+.brand b{display:none}.top .who{flex-shrink:0;font-size:12px}}
 .sched-days,.sched-times{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
 .sched-days .chip,.sched-times .chip{flex:none;min-height:38px}
 .sched-box{margin-top:12px;padding:14px;border:1px solid #ffffff1f;border-radius:6px;background:#ffffff06}
@@ -96,6 +96,9 @@ async function load() {
   catch (e) { document.getElementById('tabs').hidden = true; document.getElementById('pit-banner').hidden = true; document.getElementById('who').textContent = ''; document.getElementById('shopName').textContent = 'Lead Portal'; document.getElementById('shopLogo').hidden = true; sessionStorage.removeItem('vr_business_token'); try { localStorage.removeItem('vr_business_token'); } catch {} document.getElementById('app').innerHTML = `<div class="login" style="text-align:center" role="alert"><b style="font-size:18px">${e.code === 401 ? 'Link not active' : 'Unable to load leads'}</b><p class="meta">${esc(e.message)}</p><button class="btn" type="button" id="refresh-leads">Try again</button></div>`; return; }
   sessionStorage.setItem('vr_business_token', TOKEN); try { localStorage.setItem('vr_business_token', TOKEN); } catch {}
   document.getElementById('tabs').hidden = false;
+  // First open with no tab picked: land where the new leads are. Customer quotes need the fastest reply.
+  if (!location.hash && !load.done) { const fresh = list => list.filter(x => (x.buyer_status || 'new') === 'new').length; if (fresh(D.leads) && !fresh(D.cards)) TAB = 'quotes'; }
+  load.done = true;
   { const key = 'vp_portal_welcome_hidden:' + String(TOKEN || '').slice(0, 8); let seen = false; try { seen = localStorage.getItem(key) === '1'; } catch {}
     const card = document.getElementById('welcome'); card.hidden = seen || (D.leads.length + D.cards.length) > 0;
     document.getElementById('welcome-hide').onclick = () => { card.hidden = true; try { localStorage.setItem(key, '1'); } catch {} }; }

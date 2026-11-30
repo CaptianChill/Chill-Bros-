@@ -25,7 +25,7 @@ await test('every event has copy and phones normalize', () => {
   for (const ev of EVENTS) assert.ok(buildMessages(ev, { customer: { name: 'Ana', phone: '2105550100', email: 'a@example.com' }, shop: { id: 1, phone: '2105550111', email: 's@example.com' }, title: 'X', link: 'https://x', startsAt: '2026-12-08T15:00:00Z', totalCents: 100 }).length, ev);
 });
 function fakeSql() { const calls = []; const f = async (strings, ...values) => { const q = strings.join('?'); calls.push({ q, values }); return /INSERT INTO vr_notifications/.test(q) ? [{ id: calls.length }] : []; }; f.calls = calls; return f; }
-const ctx = { customer: { name: 'Ana Diaz', phone: '210-555-0100', email: 'ana@example.com' }, shop: { id: 1 }, skipShop: true, title: 'Front PPF', totalCents: 189900, link: 'https://example.test/customer?token=t' };
+const ctx = { customer: { name: 'Ana Diaz', phone: '210-555-0100', email: 'ana@example.com' }, shop: { id: 1, business_name: 'V Performance' }, skipShop: true, title: 'Front PPF', totalCents: 189900, link: 'https://example.test/customer?token=t' };
 await test('preview mode records but never calls a provider', async () => {
   delete process.env.NOTIFY_MODE; const sql = fakeSql(); let fetched = 0; globalThis.fetch = async () => { fetched++; };
   const r = await notify(sql, 'quote_sent', ctx, 'q1');
@@ -51,5 +51,19 @@ await test('provider outage never throws', async () => {
   assert.deepEqual(await notify(broken, 'quote_sent', ctx, 'q5'), []);
 });
 await test('off mode does nothing', async () => { process.env.NOTIFY_MODE = 'off'; const sql = fakeSql(); assert.deepEqual(await notify(sql, 'quote_sent', ctx, 'q6'), []); assert.equal(sql.calls.length, 0); });
+await test('another shop never sends V Performance details; V Performance keeps its own', () => {
+  const base = { customer: { name: 'Ana', phone: '2105550100', email: 'a@example.com' }, skipShop: true, title: 'Tint', totalCents: 35000, link: 'https://x', startsAt: '2026-12-08T15:00:00Z', bookedBy: 'shop', scheduling: 'customer' };
+  const other = { id: 77, business_name: 'Lone Star Tint', phone: '5125550111', address: '1 Main St, Austin, TX', hours: 'Mon–Fri 8–5', tz: 'America/Denver' };
+  for (const ev of EVENTS) {
+    const out = JSON.stringify(buildMessages(ev, { ...base, shop: other }));
+    assert.ok(!/V Performance|O'Connor|O%27Connor|857-3456|Every repair/.test(out), `${ev} leaked V Performance details`);
+    if (out.includes('"audience":"customer"')) assert.ok(out.includes('Lone Star Tint'), `${ev} names the shop`);
+  }
+  assert.match(JSON.stringify(buildMessages('job_booked', { ...base, shop: other })), /8:00 AM/, 'times in the shop time zone');
+  const bare = JSON.stringify(buildMessages('job_booked', { ...base, shop: { id: 78, business_name: 'No Info Garage' } }));
+  assert.ok(!/undefined|null\.|Get directions/.test(bare), 'no address means no directions button or blanks');
+  const vp = JSON.stringify(buildMessages('job_booked', { ...base, shop: { id: 1, business_name: 'V Performance' } }));
+  assert.ok(vp.includes("13850 O'Connor") && vp.includes('(210) 857-3456') && vp.includes('9:00 AM'));
+});
 console.log(`RESULT ${pass}/${pass + fail} scheduling/notification checks passed`);
 process.exitCode = fail ? 1 : 0;

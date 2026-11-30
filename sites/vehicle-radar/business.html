@@ -18,7 +18,7 @@
 .line-item label,.inline label,.grid2 label,label.f.stack{display:flex;flex-direction:column;gap:6px}
 .who .btn{white-space:nowrap}
 details.panel>summary{cursor:pointer}
-@media(max-width:480px){.top .in{gap:8px}.top .in>div:first-child{min-width:0;gap:8px!important}.top .in img{height:34px!important}.top .brand b{font-size:16px;line-height:1.1}.top .who{flex-shrink:0;font-size:12px}}
+@media(max-width:480px){.top .in{gap:8px}.top .in>div:first-child{min-width:0;gap:8px!important}.top .in img{height:34px!important}.top .brand b{font-size:16px;line-height:1.1}.top .brand{min-width:0}#shopLogo:not([hidden])+.brand b{display:none}.top .who{flex-shrink:0;font-size:12px}}
 .getting-started{border-color:rgba(var(--vp-gold-rgb),.45)}.gs-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.gs-head .eyebrow{margin:0 0 2px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--vp-gold)}
 .gs-bar{height:6px;border-radius:9px;background:#ffffff14;margin:12px 0 6px;overflow:hidden}.gs-bar i{display:block;height:100%;background:var(--vp-gold)}
 .gs-steps{list-style:none;margin:0;padding:0}.gs-steps li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #ffffff12}.gs-steps li>div{flex:1}.gs-steps li.ok b{color:#A1A1AA;text-decoration:line-through}
@@ -85,8 +85,9 @@ const invoiceFor = j => D.invoices.find(i => String(i.job_id) === String(j.id));
 const jobCustomer = j => customer(estimate(j.estimate_id)?.customer_id);
 const date = v => v ? esc(new Date(v).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })) : 'Not scheduled';
 const pill = (s, cls) => `<span class="pill ${esc(cls||s)}">${esc(String(s||'').replaceAll('_',' '))}</span>`;
-const SHOP_TZ = 'America/Chicago';
-const slotLabel = iso => new Intl.DateTimeFormat('en-US',{ timeZone:SHOP_TZ, weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
+// Open times are shown in the shop's own time zone (set in Launch a shop → Hours).
+const SHOP_TZ = () => { const tz = D?.settings?.booking?.tz; try { if (tz) { new Intl.DateTimeFormat('en-US',{ timeZone:tz }); return tz; } } catch {} return 'America/Chicago'; };
+const slotLabel = iso => new Intl.DateTimeFormat('en-US',{ timeZone:SHOP_TZ(), weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }).format(new Date(iso));
 const slotSelect = () => `<label class="f">Open time<select name="slot"><option value="">Pick an open time…</option>${(D.slots||[]).slice(0,120).map(s=>`<option value="${esc(s)}">${esc(slotLabel(s))}</option>`).join('')}</select></label><label class="f">or another time<input name="scheduled_at" type="datetime-local"></label>`;
 const pickedTime = v => { const o=v.get('scheduled_at'); if (o) { const d=new Date(o); if (!Number.isFinite(d.getTime())) throw Error('Pick a valid date and time.'); return d.toISOString(); } if (v.get('slot')) return v.get('slot'); throw Error('Pick an open time or enter another time.'); };
 const told = () => D.notify_mode==='live' ? ' The customer was told.' : D.notify_mode==='off' ? '' : ' Customer message logged (preview mode).';
