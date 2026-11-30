@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/interface.css?v=2">
 <link rel="stylesheet" href="/studio.css?v=3">
 <link rel="stylesheet" href="/premium.css?v=1">
-<link rel="stylesheet" href="/brand/platform.css"></head>
+<link rel="stylesheet" href="/brand/platform.css"><style>.portal-workspace .tabs .in{flex-wrap:wrap;row-gap:4px}@media(max-width:480px){.top .in{gap:8px}.top .in>div:first-child{min-width:0;gap:8px!important}.top .in img{height:34px!important}.top .brand b{font-size:16px;line-height:1.1}.top .who{flex-shrink:0;font-size:12px}}</style></head>
 <body class="race workspace portal-workspace studio-portal">
 <header class="top"><div class="in">
   <div style="display:flex;align-items:center;gap:12px"><img id="shopLogo" src="/brand/vp-logo-full-480.webp" alt="" hidden style="height:52px;width:auto"><div class="brand"><small id="shop">Lead Portal</small><b id="shopName">Pit Lane</b></div></div>
@@ -29,7 +29,7 @@
   <button class="tab on" data-t="cards">Business Leads <span class="n" id="n-cards">0</span></button>
   <button class="tab" data-t="quotes">Customer Quotes <span class="n" id="n-quotes">0</span></button>
   <button class="tab" data-t="results">Scoreboard</button>
-  <a class="tab" href="/business#customers">Business management</a>
+  <a class="tab" href="/business#today">Shop workspace →</a>
 </div></nav>
 <main id="app"><div class="empty">Loading your leads…</div></main>
 <script src="/app.js"></script>
@@ -66,8 +66,8 @@ async function api(method, payload) {
 }
 async function load() {
   try { D = await api('GET'); }
-  catch (e) { document.getElementById('tabs').hidden = true; document.getElementById('pit-banner').hidden = true; document.getElementById('who').textContent = ''; document.getElementById('shopName').textContent = 'Lead Portal'; document.getElementById('shopLogo').hidden = true; sessionStorage.removeItem('vr_business_token'); document.getElementById('app').innerHTML = `<div class="login" style="text-align:center" role="alert"><b style="font-size:18px">${e.code === 401 ? 'Link not active' : 'Unable to load leads'}</b><p class="meta">${esc(e.message)}</p><button class="btn" type="button" id="refresh-leads">Try again</button></div>`; return; }
-  sessionStorage.setItem('vr_business_token', TOKEN);
+  catch (e) { document.getElementById('tabs').hidden = true; document.getElementById('pit-banner').hidden = true; document.getElementById('who').textContent = ''; document.getElementById('shopName').textContent = 'Lead Portal'; document.getElementById('shopLogo').hidden = true; sessionStorage.removeItem('vr_business_token'); try { localStorage.removeItem('vr_business_token'); } catch {} document.getElementById('app').innerHTML = `<div class="login" style="text-align:center" role="alert"><b style="font-size:18px">${e.code === 401 ? 'Link not active' : 'Unable to load leads'}</b><p class="meta">${esc(e.message)}</p><button class="btn" type="button" id="refresh-leads">Try again</button></div>`; return; }
+  sessionStorage.setItem('vr_business_token', TOKEN); try { localStorage.setItem('vr_business_token', TOKEN); } catch {}
   document.getElementById('tabs').hidden = false;
   document.getElementById('pit-banner').hidden = !/v\s*performance/i.test(D.buyer.business_name);
   document.getElementById('shopName').textContent = D.buyer.business_name;
@@ -102,7 +102,7 @@ function cards() {
   const list = filt(D.cards);
   return `<div class="hexled"></div><h2 class="sec">Business Leads</h2><p class="sub">Dealers, fleets and builders that need PPF or vinyl. Open a card for the pitch and call script, then tap the number to call.</p>
   <div class="filters">${chips(D.cards)}</div>
-  ${list.length ? list.map((c) => card(c, { kicker: `Lead card · sent ${when(c.assigned_at)}`, footer: `<div class="row" style="margin-bottom:8px">${pill(c.buyer_status)}<button class="btn gold" type="button" data-convert-card="${esc(c.assignment_id)}">Convert to customer</button></div>${worker('card', c.assignment_id, c.buyer_status, c.buyer_notes)}` })).join('') : '<div class="empty">No business leads here yet. New leads show up as soon as they are sent to you.</div>'}`;
+  ${list.length ? list.map((c) => card(c, { kicker: `Lead card · sent ${when(c.assigned_at)}`, footer: `<div class="row" style="margin-bottom:8px">${pill(c.buyer_status)}<button class="btn gold" type="button" data-convert-card="${esc(c.assignment_id)}">Start estimate</button></div>${worker('card', c.assignment_id, c.buyer_status, c.buyer_notes)}` })).join('') : '<div class="empty">No business leads here yet. New leads show up as soon as they are sent to you.</div>'}`;
 }
 function quotes() {
   const list = filt(D.leads);
@@ -115,7 +115,7 @@ function quotes() {
       <div class="meta">${esc(l.vehicle) || 'Vehicle not given'} · ${esc(l.timeline)} · ZIP ${esc(l.zip) || 'n/a'}</div>
       ${l.notes ? `<div class="meta">"${esc(l.notes)}"</div>` : ''}
       <div class="meta">Inquiry #${esc(l.id)} · Sent to you ${when(l.assigned_at)}</div></div>${pill(l.buyer_status)}</div>
-    <div class="actions"><button class="btn gold" type="button" data-convert="${esc(l.id)}">Convert to customer</button><a class="btn pink" href="tel:${tel(l.phone)}">Call ${esc(l.phone)}</a><a class="btn" href="sms:${tel(l.phone)}">Text</a>${l.email ? `<a class="btn" href="mailto:${esc(l.email)}">Email</a>` : ''}</div>
+    <div class="actions"><button class="btn gold" type="button" data-convert="${esc(l.id)}">Start estimate</button><a class="btn pink" href="tel:${tel(l.phone)}">Call ${esc(l.phone)}</a><a class="btn" href="sms:${tel(l.phone)}">Text</a>${l.email ? `<a class="btn" href="mailto:${esc(l.email)}">Email</a>` : ''}</div>
     <details class="more" open><summary>Closing script</summary><div class="script" style="margin-top:8px">${closer(l)}</div>
       <p class="meta">Call within the first hour if you can. Quote requests go cold fast.</p></details>
     <div style="margin-top:12px">${worker('lead', l.id, l.buyer_status, l.buyer_notes)}</div></div>`).join('') : '<div class="empty">No customer quotes here yet.</div>'}`;
@@ -128,7 +128,7 @@ function results() {
   <div class="stat"><div class="v">${c('contacted') + c('quoted')}</div><div class="l">In progress</div></div>
   <div class="stat"><div class="v">${c('booked')}</div><div class="l">Booked</div></div>
   <div class="stat"><div class="v">${c('new')}</div><div class="l">Not contacted yet</div></div></div>
-  <div class="panel"><b>Tip</b><p class="meta">Mark each lead as you go. Contacted, Quoted, then Booked or Lost. Updating your status helps you get more leads that fit your shop.</p></div>`;
+  <div class="panel"><b>Tip</b><p class="meta">Tap <b>Start estimate</b> on a lead to turn it into a customer and price the job. Leads move to Quoted and Booked on their own as you send estimates and schedule jobs. Mark Contacted or Lost by hand.</p></div>`;
 }
 function render() {
   document.querySelectorAll('.tab').forEach((t) => { const active = t.dataset.t === TAB; t.classList.toggle('on', active); t.setAttribute('aria-current', active ? 'page' : 'false'); });
@@ -140,8 +140,8 @@ function render() {
 }
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.convertCard) { sessionStorage.removeItem('vr_convert_lead'); sessionStorage.setItem('vr_convert_card', t.dataset.convertCard); location.href = '/business#customers'; }
-  else if (t.dataset.convert) { sessionStorage.removeItem('vr_convert_card'); sessionStorage.setItem('vr_convert_lead', t.dataset.convert); location.href = '/business#customers'; }
+  if (t.dataset.convertCard) { sessionStorage.removeItem('vr_convert_lead'); sessionStorage.setItem('vr_convert_card', t.dataset.convertCard); location.href = '/business#estimates'; }
+  else if (t.dataset.convert) { sessionStorage.removeItem('vr_convert_card'); sessionStorage.setItem('vr_convert_lead', t.dataset.convert); location.href = '/business#estimates'; }
   else if (t.id === 'refresh-leads') { load(); }
   else if (t.dataset.t) { if (TAB !== t.dataset.t) location.hash = t.dataset.t; }
   else if (t.dataset.f) { F = t.dataset.f; render(); }

@@ -40,8 +40,15 @@ export default async function handler(req,res) {
     await sql.transaction([
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`vr-payment:${request.buyer_id}:${request.root_estimate_id}`},0))`,
       sql`UPDATE vr_payment_requests SET status='completed',square_payment_id=${payment.id},receipt_url=${receipt},completed_at=now() WHERE id=${request.id} AND status='pending'`,
-      sql`UPDATE vr_estimates e SET deposit_paid_cents=(SELECT coalesce(sum(p.amount_cents),0) FROM vr_payment_requests p WHERE p.estimate_id=e.id AND p.buyer_id=e.buyer_id AND p.status='completed') WHERE e.id=${request.estimate_id} AND e.buyer_id=${request.buyer_id}`,
-      sql`UPDATE vr_invoices i SET paid_cents=totals.paid,status=CASE WHEN totals.paid=i.total_cents THEN 'paid' WHEN totals.paid>0 THEN 'partial' ELSE 'unpaid' END FROM (SELECT i2.id,coalesce(e.deposit_paid_cents,0)+(SELECT coalesce(sum(p.amount_cents),0) FROM vr_payment_requests p WHERE p.invoice_id=i2.id AND p.buyer_id=i2.buyer_id AND p.status='completed') AS paid FROM vr_invoices i2 JOIN vr_jobs j ON j.id=i2.job_id AND j.buyer_id=i2.buyer_id JOIN vr_estimates e ON e.id=j.estimate_id AND e.buyer_id=j.buyer_id WHERE i2.buyer_id=${request.buyer_id}) totals WHERE i.id=totals.id AND i.buyer_id=${request.buyer_id}`,
+      // Totals = online payments + counter payments (vr_manual_payments). Never online alone, or a counter payment is lost.
+      sql`UPDATE vr_estimates e SET deposit_paid_cents=LEAST(e.deposit_cents,
+          (SELECT coalesce(sum(p.amount_cents),0) FROM vr_payment_requests p WHERE p.estimate_id=e.id AND p.buyer_id=e.buyer_id AND p.status='completed')
+          +(SELECT coalesce(sum(m.amount_cents),0) FROM vr_manual_payments m WHERE m.estimate_id=e.id AND m.buyer_id=e.buyer_id))
+        WHERE e.id=${request.estimate_id} AND e.buyer_id=${request.buyer_id}`,
+      sql`UPDATE vr_invoices i SET paid_cents=totals.paid,status=CASE WHEN totals.paid>=i.total_cents THEN 'paid' WHEN totals.paid>0 THEN 'partial' ELSE 'unpaid' END FROM (SELECT i2.id,LEAST(i2.total_cents,coalesce(e.deposit_paid_cents,0)
+          +(SELECT coalesce(sum(p.amount_cents),0) FROM vr_payment_requests p WHERE p.invoice_id=i2.id AND p.buyer_id=i2.buyer_id AND p.status='completed')
+          +(SELECT coalesce(sum(m.amount_cents),0) FROM vr_manual_payments m WHERE m.invoice_id=i2.id AND m.buyer_id=i2.buyer_id)) AS paid
+        FROM vr_invoices i2 JOIN vr_jobs j ON j.id=i2.job_id AND j.buyer_id=i2.buyer_id JOIN vr_estimates e ON e.id=j.estimate_id AND e.buyer_id=j.buyer_id WHERE i2.buyer_id=${request.buyer_id} AND j.estimate_id=${request.root_estimate_id}) totals WHERE i.id=totals.id AND i.buyer_id=${request.buyer_id}`,
     ]);
     return res.status(200).json({ok:true});
   }catch(e){console.error('[square-webhook]',e.code||e.name);return res.status(500).json({error:'Unable to verify payment; retry notification.'});}
