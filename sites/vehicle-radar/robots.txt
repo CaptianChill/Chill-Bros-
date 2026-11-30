@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /vperformance
+Disallow: /owner
+Disallow: /portal
+Disallow: /p/
+Disallow: /business
+Disallow: /customer
+Disallow: /onboarding
+Disallow: /audit
+Disallow: /api/
+
+Sitemap: https://sa-ppf-wrap-quotes.vercel.app/sitemap.xml
