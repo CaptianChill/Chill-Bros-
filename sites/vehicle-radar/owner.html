@@ -86,7 +86,8 @@ function overview() {
   const sum = (k) => shops.reduce((n, b) => n + Number(pipeFor(b.id)[k] || 0), 0);
   const unrouted = D.leads.filter((l) => !l.buyer_id && l.status === 'new' && /^V Performance page/.test(l.source || '')).length;
   const routing = D.websiteRoutingReady === false ? `<div class="panel alert"><b>Website quote requests are not reaching V Performance automatically.</b><p class="meta">The site could not match exactly one active shop named "V Performance" to the VPERFORMANCE_BUYER_ID setting, so new requests wait here unassigned${unrouted ? ` (${unrouted} waiting now)` : ''}. Send them from <a href="#quotes">Quote Requests</a>, and fix the setting so they route on their own.</p></div>` : '';
-  return `<h2 class="sec">Overview</h2><p class="sub">Leads in, jobs booked, money collected.</p>${routing}
+  const setup = D.setupError ? `<div class="panel alert"><b>Shop workspace setup did not finish.</b><p class="meta">Customers, quotes, jobs and invoices stay unavailable until it does. Send this to support: ${esc(D.setupError.code)} ${esc(D.setupError.message)}</p></div>` : (D.setupApplied ? '<div class="panel"><b>Shop workspace is ready.</b><p class="meta">Customers, quotes, scheduling, jobs, invoices and payments are switched on.</p></div>' : '');
+  return `<h2 class="sec">Overview</h2><p class="sub">Leads in, jobs booked, money collected.</p>${setup}${routing}
   <div class="stats">
     <div class="stat"><div class="v">${D.prospects.filter((p) => p.owner_status === 'new').length}</div><div class="l">New lead cards</div></div>
     <div class="stat"><div class="v">${D.leads.filter((l) => l.status === 'new').length}</div><div class="l">Quote requests to send</div></div>
