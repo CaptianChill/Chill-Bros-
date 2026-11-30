@@ -31,7 +31,7 @@
 .msg-status{font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:2px 6px;border:1px solid #ffffff2a;border-radius:3px}
 .msg-status.sent{border-color:#16A34A;color:#4ade80}.msg-status.failed{border-color:#ef4444;color:#fca5a5}
 .notice-mode{padding:10px 14px;border-left:3px solid #9d5cff;background:#9d5cff14;margin:0 0 16px;font-size:13px}
-</style></head>
+</style><style>.shop-branded header.top,.shop-branded main>header{border-bottom:3px solid var(--shop-accent)}.welcome-card{max-width:var(--vp-max,1280px);margin:16px auto 0;padding:18px 20px;border:1px solid rgba(var(--vp-gold-rgb),.45);border-radius:10px;background:#17171C;display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap;box-sizing:border-box}.welcome-card .eyebrow{margin:0 0 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--vp-gold)}.welcome-card ol{margin:8px 0 0;padding-left:20px;color:#D4D4D8;font-size:14px;line-height:1.6}.welcome-actions{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:700px){.welcome-card{margin:12px 16px 0}}.powered{margin:40px 0 24px;text-align:center;font-size:11px;letter-spacing:.08em;color:#71717A}</style></head>
 <body class="race workspace portal-workspace studio-portal">
 <header class="top"><div class="in">
   <div style="display:flex;align-items:center;gap:12px"><img id="shopLogo" src="/brand/vp-logo-full-480.webp?v=10" alt="" hidden style="height:52px;width:auto"><div class="brand"><small id="shop">Lead Portal</small><b id="shopName">Pit Lane</b></div></div>
@@ -45,8 +45,9 @@
   <button class="tab" data-t="results">Scoreboard</button>
   <a class="tab" href="/business#today">Shop workspace →</a>
 </div></nav>
-<main id="app"><div class="empty">Loading your leads…</div></main>
-<script src="/app.js"></script>
+<section id="welcome" class="welcome-card" hidden><div><p class="eyebrow">Welcome aboard</p><b>Your shop is set up. Here's how it runs.</b><ol><li><b>Leads</b> land here. Call, text or quote them.</li><li><b>Shop workspace</b> turns a lead into an estimate, a booked job and an invoice.</li><li>A short <b>Get rolling</b> checklist there walks you through your first job.</li></ol></div><div class="welcome-actions"><a class="btn gold" href="/business#today">Open Get rolling</a><button class="btn" type="button" id="welcome-hide">Got it</button></div></section>
+<main id="app"><div class="empty">Loading your leads…</div></main><p class="powered">Shop software by Chill Pros</p>
+<script src="/shop-brand.js?v=1"></script><script src="/app.js"></script>
 <script>
 const { esc, tel, when, pill, toast, card } = VR;
 const TOKEN = location.pathname.split('/p/')[1]?.split(/[/?#]/)[0] || new URLSearchParams(location.search).get('t') || '';
@@ -95,9 +96,12 @@ async function load() {
   catch (e) { document.getElementById('tabs').hidden = true; document.getElementById('pit-banner').hidden = true; document.getElementById('who').textContent = ''; document.getElementById('shopName').textContent = 'Lead Portal'; document.getElementById('shopLogo').hidden = true; sessionStorage.removeItem('vr_business_token'); try { localStorage.removeItem('vr_business_token'); } catch {} document.getElementById('app').innerHTML = `<div class="login" style="text-align:center" role="alert"><b style="font-size:18px">${e.code === 401 ? 'Link not active' : 'Unable to load leads'}</b><p class="meta">${esc(e.message)}</p><button class="btn" type="button" id="refresh-leads">Try again</button></div>`; return; }
   sessionStorage.setItem('vr_business_token', TOKEN); try { localStorage.setItem('vr_business_token', TOKEN); } catch {}
   document.getElementById('tabs').hidden = false;
+  { const key = 'vp_portal_welcome_hidden:' + String(TOKEN || '').slice(0, 8); let seen = false; try { seen = localStorage.getItem(key) === '1'; } catch {}
+    const card = document.getElementById('welcome'); card.hidden = seen || (D.leads.length + D.cards.length) > 0;
+    document.getElementById('welcome-hide').onclick = () => { card.hidden = true; try { localStorage.setItem(key, '1'); } catch {} }; }
   document.getElementById('pit-banner').hidden = !/v\s*performance/i.test(D.buyer.business_name);
   document.getElementById('shopName').textContent = D.buyer.business_name;
-  if (/v\s*performance/i.test(D.buyer.business_name)) { const lg = document.getElementById('shopLogo'); lg.hidden = false; lg.alt = D.buyer.business_name; }
+  window.applyShopBrand({ name: D.buyer.business_name, logo_url: D.buyer.logo_url, brand_color: D.buyer.brand_color }, document.getElementById('shopLogo'));
   document.getElementById('shop').textContent = 'Lead Portal · Pit Lane';
   document.title = `${D.buyer.business_name} · Lead Portal`;
   document.getElementById('who').innerHTML = D.buyer.contact_name ? `Driver: <b style="color:#fff">${esc(D.buyer.contact_name)}</b>` : '';

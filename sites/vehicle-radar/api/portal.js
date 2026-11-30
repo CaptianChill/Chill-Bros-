@@ -26,10 +26,12 @@ export default async function handler(req, res) {
             FROM assignments a JOIN prospects p ON p.id = a.prospect_id WHERE a.buyer_id = ${buyer.id} ORDER BY a.assigned_at DESC`,
       ]);
       // Calendar: lead visits + booked jobs, open slots, and the message log. Missing tables = setup pending, leads still load.
+      let brand = {};
       let schedule = { ready: false, visits: [], jobs: [], slots: [], messages: [], notify_mode: notifyMode() };
       try {
         const [setting] = await sql`SELECT config FROM vr_business_settings WHERE buyer_id = ${buyer.id}`;
         const config = bookingConfig(setting?.config?.booking);
+        brand = { logo_url: setting?.config?.logo_url || '', brand_color: setting?.config?.brand_color || '', setup_done: Boolean(setting?.config?.setup?.done) };
         const [visits, jobs, messages, busy] = await Promise.all([
           sql`SELECT a.id, a.lead_id, a.customer_id, a.starts_at, a.duration_minutes, a.purpose, a.status, coalesce(l.name, c.name) AS name, coalesce(l.phone, c.phone) AS phone, coalesce(l.vehicle, c.vehicle) AS vehicle, l.service
               FROM vr_appointments a LEFT JOIN leads l ON l.id = a.lead_id AND l.buyer_id = a.buyer_id LEFT JOIN vr_customers c ON c.id = a.customer_id AND c.buyer_id = a.buyer_id
@@ -43,7 +45,7 @@ export default async function handler(req, res) {
         schedule = { ready: true, visits, jobs, messages, notify_mode: notifyMode(), tz: config.tz, slot_minutes: config.slot_minutes,
           slots: openSlots({ busy, config, notice: false }).slice(0, 200) };
       } catch (e) { if (!setupPending(e)) throw e; }
-      return res.status(200).json({ buyer: { business_name: buyer.business_name, contact_name: buyer.contact_name, services: buyer.services }, leads, cards, schedule });
+      return res.status(200).json({ buyer: { business_name: buyer.business_name, contact_name: buyer.contact_name, services: buyer.services, ...brand }, leads, cards, schedule });
     }
     let b;
     try {

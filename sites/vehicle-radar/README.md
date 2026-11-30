@@ -8,6 +8,9 @@ its own Vercel project (`sa-ppf-wrap-quotes`) and its own Neon database (`sa-ppf
 - `/brand/` official brand kit: approved logos, icons, social graphics, `brand.css` design tokens (every page links it), `platform.css` dashboard layer, usage guide in `brand/README.md`
 - `/owner` owner console (PIN in `ADMIN_PIN` env var)
 - `/p/<token>` buyer (mechanic) portal, one private link per buyer
+- `/onboarding` **Launch a shop**: 6-step guided setup (basics, services, hours and calendar, look, plan and tools, go live). Saves after every step (`config.setup`), writes the real booking calendar (`config.booking`), and the shop's logo and color show on its portal, workspace and customer documents (`shop-brand.js`). New shops start from `/owner` → Shops → **+ Launch a shop**.
+- Plans: Chill Pros shop software tiers live in `api/_plans.js` (draft prices, edit there). The plan is recorded on the shop; nothing bills automatically yet.
+- Shop first login: a welcome card on the portal and a **Get rolling** checklist on the workspace Today tab (first customer, estimate, approval, job, invoice), which hides itself once done.
 - `api/` Vercel functions: `lead` (public form), `owner` (PIN), `portal` (token)
 
 ## Scheduling and customer messages
