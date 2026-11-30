@@ -27,8 +27,8 @@
   --vp-radius:10px; --vp-radius-lg:18px; --vp-max:1280px;
   --vp-space-1:4px; --vp-space-2:8px; --vp-space-3:16px; --vp-space-4:24px; --vp-space-5:40px; --vp-space-6:64px; --vp-space-7:96px;
   /* logo files */
-  --vp-logo-full:url(/brand/vp-logo-full-960.webp);
-  --vp-logo-v:url(/brand/vp-logo-v-256.webp);
+  --vp-logo-full:url(/brand/vp-logo-full-960.webp?v=10);
+  --vp-logo-v:url(/brand/vp-logo-v-256.webp?v=10);
 }
 /* Reusable components any page can use */
 .vp-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:var(--vp-radius);border:1px solid transparent;font:italic 800 15px/1 var(--vp-font-display);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-decoration:none}
