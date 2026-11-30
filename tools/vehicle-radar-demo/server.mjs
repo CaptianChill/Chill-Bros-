@@ -129,9 +129,12 @@ const server = createServer(async (req, res) => {
       res.writeHead(307, { Location: pathname === '/' ? '/vperformance' : '/owner' }).end();
       return;
     }
+    // The public V Performance site lives in vperformance/ (Vercel cleanUrls serves /vperformance and /vperformance/quote).
     const file = /^\/p\/[^/]+$/.test(pathname) ? '/portal.html'
+      : pathname === '/vperformance' ? '/vperformance/index.html'
+      : /^\/vperformance\/[\w-]+$/.test(pathname) ? `${pathname}.html`
       : extname(pathname) ? pathname : `${pathname}.html`;
-    if (!/^(?:\/(?:vperformance|index|owner|portal|business|customer|audit|onboarding)\.html|\/img\/[\w.-]+|\/brand\/[\w./-]+|\/[\w-]+\.(?:css|js|webmanifest|png|webp))$/.test(file)) {
+    if (!/^(?:\/(?:vperformance|index|owner|portal|business|customer|audit|onboarding)\.html|\/vperformance\/[\w-]+\.(?:html|css|js)|\/img\/[\w.-]+|\/brand\/[\w./-]+|\/[\w-]+\.(?:css|js|webmanifest|png|webp))$/.test(file)) {
       res.writeHead(404).end();
       return;
     }
