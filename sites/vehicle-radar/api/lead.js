@@ -1,4 +1,4 @@
-import { db, body, clean, rateLimit, clientIp, noStore, configuredVPerformanceBuyerId } from './_util.js';
+import { db, body, clean, rateLimit, clientIp, noStore, configuredVPerformanceBuyerId, VPERFORMANCE_BUYER_NAMES } from './_util.js';
 import { notify, buyerRow, siteUrl } from './_notify.js';
 
 export default async function handler(req, res) {
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     let buyerId = null;
     if (branded) {
       const configuredId = configuredVPerformanceBuyerId();
-      const buyers = await sql`SELECT id FROM buyers WHERE lower(trim(business_name)) = 'v performance' AND active = true AND (${configuredId}::integer IS NULL OR id = ${configuredId})`;
+      const buyers = await sql`SELECT id FROM buyers WHERE regexp_replace(lower(business_name), '[^a-z0-9]', '', 'g') = ANY(${VPERFORMANCE_BUYER_NAMES}::text[]) AND active = true AND (${configuredId}::integer IS NULL OR id = ${configuredId})`;
       // Never lose a customer inquiry: if the shop can't be matched exactly, save it unassigned for the owner to route.
       if (buyers.length === 1) buyerId = buyers[0].id;
       else console.error('[lead] V Performance buyer not uniquely matched; saving unassigned', buyers.length);

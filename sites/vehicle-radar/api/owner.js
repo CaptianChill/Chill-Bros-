@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { ensureSchema } from './_schema.js';
 import { db, body, clean, OWNER_LEAD_STATUSES, noStore, rateLimit, clientIp, configuredVPerformanceBuyerId, VPERFORMANCE_BUYER_NAMES } from './_util.js';
 
 const CARD_STATUSES = ['new', 'working', 'sent', 'won', 'dead'];
@@ -23,6 +24,9 @@ export default async function handler(req, res) {
   try {
     const sql = db();
     if (req.method === 'GET') {
+      // First owner sign-in after a deploy creates any missing workspace tables (idempotent, locked).
+      let setupApplied = false;
+      try { setupApplied = await ensureSchema(sql); } catch (e) { console.error('[owner] schema setup failed', e?.code || e?.name || 'unknown'); }
       const [leads, prospects, buyers, assignments] = await Promise.all([
         sql`SELECT * FROM leads ORDER BY created_at DESC LIMIT 1000`,
         sql`SELECT * FROM prospects ORDER BY score, created_at DESC LIMIT 2000`,
@@ -46,7 +50,7 @@ export default async function handler(req, res) {
           (SELECT coalesce(sum(i.paid_cents), 0)::bigint + (SELECT coalesce(sum(e.deposit_paid_cents), 0) FROM vr_estimates e WHERE e.buyer_id = b.id
               AND NOT EXISTS (SELECT 1 FROM vr_jobs j JOIN vr_invoices i2 ON i2.job_id = j.id WHERE j.estimate_id = e.id)) FROM vr_invoices i WHERE i.buyer_id = b.id) AS collected_cents
         FROM buyers b`; } catch (e) { if (e?.code !== '42P01') throw e; }
-      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, websiteRoutingReady: Boolean(websiteBuyer) });
+      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, setupApplied, websiteRoutingReady: Boolean(websiteBuyer) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     let b;
