@@ -52,7 +52,23 @@ export default async function handler(req, res) {
   try {
     const sql = db();
     if (req.method === 'GET') {
-      const leadParam = req.query?.lead ?? new URL(req.url || '/', 'http://local').searchParams.get('lead');
+      const params = new URL(req.url || '/', 'http://local').searchParams;
+      // Light check used by the alert bell on every owner page: unopened quote requests only.
+      if ((req.query?.alerts ?? params.get('alerts')) != null) {
+        try {
+          const [leads, [{ count }]] = await Promise.all([
+            sql`SELECT l.id, l.kind, l.name, l.company, l.service, l.vehicle, l.phone, l.created_at, l.buyer_id FROM leads l
+              WHERE NOT EXISTS (SELECT 1 FROM vr_lead_reviews r WHERE r.lead_id = l.id) ORDER BY l.created_at DESC LIMIT 20`,
+            sql`SELECT count(*)::int AS count FROM leads l WHERE NOT EXISTS (SELECT 1 FROM vr_lead_reviews r WHERE r.lead_id = l.id)`,
+          ]);
+          return res.status(200).json({ leads, count, reviewsReady: true });
+        } catch (e) {
+          if (!missingTable(e)) throw e;
+          const leads = await sql`SELECT id, kind, name, company, service, vehicle, phone, created_at, buyer_id FROM leads ORDER BY created_at DESC LIMIT 20`;
+          return res.status(200).json({ leads, count: leads.length, reviewsReady: false });
+        }
+      }
+      const leadParam = req.query?.lead ?? params.get('lead');
       if (leadParam != null) {
         if (!positiveId(leadParam)) return res.status(400).json({ error: 'Choose a valid quote request.' });
         const detail = await leadDetail(sql, Number(leadParam));
