@@ -3,8 +3,12 @@
 // with an advisory lock, so a repeat or a parallel request is harmless.
 import { MIGRATIONS } from './_schema-sql.js';
 
-// The newest table any migration creates; if it exists, the schema is current.
-const NEWEST_TABLE = 'vr_notifications';
+// The table each migration creates. Setup starts at the first migration whose table is missing,
+// so a database that already has 001-005 only runs the newer ones.
+export const MIGRATION_TABLES = {
+  '001-business.sql': 'vr_invoices', '002-square-sandbox.sql': 'vr_payment_requests', '003-admin-audit.sql': 'vr_admin_audit',
+  '004-payment-ledger.sql': 'vr_manual_payments', '005-scheduling-notifications.sql': 'vr_notifications', '006-owner-lead-reviews.sql': 'vr_lead_reviews',
+};
 
 // Split a SQL file into single statements, keeping $tag$ ... $tag$ bodies, quotes and comments intact.
 export function splitSql(text) {
@@ -22,15 +26,18 @@ export function splitSql(text) {
   return out;
 }
 
-export const schemaStatements = () => MIGRATIONS.flatMap(([, text]) => splitSql(text));
+export const schemaStatements = (from = 0) => MIGRATIONS.slice(from).flatMap(([, text]) => splitSql(text));
 
 // Returns true when it had to create the tables. `run(text)` executes one statement.
 export async function ensureSchema(sql) {
-  const [row] = await sql`SELECT to_regclass(${'public.' + NEWEST_TABLE}) IS NOT NULL AS ready`;
-  if (!row || row.ready) return false;
+  const tables = MIGRATIONS.map(([file]) => 'public.' + MIGRATION_TABLES[file]);
+  const rows = await sql`SELECT t.name, to_regclass(t.name) IS NOT NULL AS ready FROM unnest(${tables}::text[]) AS t(name)`;
+  const ready = new Map(rows.map(r => [r.name, r.ready]));
+  const from = tables.findIndex(t => !ready.get(t));
+  if (!rows.length || from < 0) return false;
   await sql.transaction([
     sql`SELECT pg_advisory_xact_lock(hashtextextended('vehicle-radar:schema', 0))`,
-    ...schemaStatements().map(s => sql(s, [])),
+    ...schemaStatements(from).map(s => sql(s, [])),
   ]);
   console.log('[schema] business workspace tables created');
   return true;
