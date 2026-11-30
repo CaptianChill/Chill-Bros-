@@ -96,9 +96,9 @@ const COPY = {
 };
 export const EVENTS = Object.keys(COPY);
 
-// Brand-kit email layout (dark header + v9 logo, violet-to-gold rule, white body, dark footer).
+// Brand-kit email layout (dark header + V10 logo, violet-to-gold rule, white body, dark footer).
 export function emailHtml(m) {
-  const logo = siteUrl() + '/brand/vp-logo-full-480.png';
+  const logo = siteUrl() + '/brand/vp-logo-full-480.png?v=10';
   const lines = m.lines.map(l => `<p style="margin:0 0 12px">${esc(l).replace(/&lt;(\/?)b&gt;/g, '<$1b>')}</p>`).join('');
   const cta = m.cta ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 4px"><tr><td style="background:#f4ec2a;background-image:linear-gradient(180deg,#fffb9a,#f4ec2a 30%,#f5c518 60%,#c98a00);border-radius:4px;border:1px solid #9d5cff"><a href="${esc(m.cta[1])}" style="display:inline-block;padding:14px 26px;font:700 15px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#0a0a0a;text-decoration:none">${esc(m.cta[0])}</a></td></tr></table>` : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${esc(m.subject)}</title></head>
