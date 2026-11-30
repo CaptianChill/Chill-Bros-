@@ -57,7 +57,7 @@ export default async function handler(req, res) {
     try { b = body(req); } catch { return res.status(400).json({ error: 'Invalid JSON request.' }); }
     if (!b || typeof b !== 'object') return res.status(400).json({ error: 'Invalid request.' });
     const idFields = {
-      set_buyer_active: ['id'], new_buyer_link: ['id'], assign_lead: ['id'],
+      set_buyer_active: ['id'], new_buyer_link: ['id'], update_buyer: ['id'], assign_lead: ['id'],
       lead_status: ['id'], lead_note: ['id'], assign_card: ['prospect_id', 'buyer_id'],
       card_status: ['id'], card_note: ['id'], unassign_card: ['prospect_id', 'buyer_id'],
     };
@@ -88,6 +88,17 @@ export default async function handler(req, res) {
         ], { isolationLevel: 'ReadCommitted' });
         if (!row) return res.status(409).json({ error: 'This business already has a portal. Open its existing account below.' });
         return res.status(200).json({ ok: true, buyer: row });
+      }
+      case 'update_buyer': {
+        // Contact details only. The business name stays fixed because website lead routing matches on it.
+        const email = clean(b.email, 160), phone = clean(b.phone, 40);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid business email.' });
+        if (phone && phone.replace(/\D/g, '').length < 10) return res.status(400).json({ error: 'Enter a full phone number with area code.' });
+        const services = Array.isArray(b.services) ? [...new Set(b.services.map((s) => clean(s, 40)).filter(Boolean))].slice(0, 20) : null;
+        if (!services || !services.length) return res.status(400).json({ error: 'List at least one service.' });
+        const [row] = await sql`UPDATE buyers SET contact_name = ${clean(b.contact_name, 120)}, phone = ${phone}, email = ${email},
+            services = ${services}, notes = ${clean(b.notes, 1000)} WHERE id = ${Number(b.id)} RETURNING id`;
+        return updated(row);
       }
       case 'set_buyer_active': {
         if (typeof b.active !== 'boolean') return res.status(400).json({ error: 'Choose an access status.' });
