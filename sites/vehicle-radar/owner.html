@@ -21,6 +21,7 @@
 .kv2{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:6px 14px;margin:8px 0 0}.kv2 dt{color:#A1A1AA;font-size:13px}.kv2 dd{margin:0;overflow-wrap:anywhere}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere;background:#ffffff08;border-radius:6px;padding:10px 12px;margin:6px 0 0;line-height:1.5}
 .items{width:100%;border-collapse:collapse;margin:10px 0 0;font-size:14px}.items th,.items td{padding:7px 6px;border-bottom:1px solid #ffffff14;text-align:left;vertical-align:top}.items th{color:#A1A1AA;font-size:11px;text-transform:uppercase;letter-spacing:.05em}.items .r{text-align:right;white-space:nowrap}.items tfoot td{border-bottom:0;font-weight:700}
+.bl{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #ffffff14;color:inherit;text-decoration:none}.bl:hover b{color:#f5c518}
 .alertmsg{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 @media (max-width:560px){.kv2{grid-template-columns:1fr}.kv2 dt{margin-top:6px}}</style></head>
 <body class="race workspace owner-workspace">
@@ -45,6 +46,7 @@
   </div>
 </main>
 <script src="/app.js"></script>
+<script src="/owner-alerts.js?v=1"></script>
 <script>
 const { esc, tel, when, pill, toast, card } = VR;
 let PIN = sessionStorage.getItem('vr_pin') || '';
@@ -56,7 +58,6 @@ let TAB = currentTab(), CF = 'new', QF = 'all', KF = 'all', SEARCH = '';
 let DETAIL = null, DETAIL_ERR = '', SEEN_LOCAL = new Set();
 try { SEEN_LOCAL = new Set(JSON.parse(localStorage.getItem('vp_seen_leads') || '[]').map(Number)); } catch {}
 const saveSeen = () => { try { localStorage.setItem('vp_seen_leads', JSON.stringify([...SEEN_LOCAL].slice(-2000))); } catch {} };
-let KNOWN_LEADS = null; // lead ids seen by this page, to spot brand-new arrivals between refreshes
 const isNew = (l) => !(D.reviewed || []).includes(Number(l.id)) && !SEEN_LOCAL.has(Number(l.id));
 const newLeads = () => D.leads.filter(isNew);
 const money2 = (c) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(c || 0) / 100);
@@ -92,6 +93,7 @@ async function load(keepScroll) {
   document.getElementById('n-cards').textContent = D.prospects.filter((p) => p.owner_status === 'new').length;
   document.getElementById('n-quotes').textContent = D.leads.filter((l) => l.status === 'new').length;
   announceNewLeads();
+  VPAlerts.start();
   if (TAB === 'lead') openLead(leadHash(), true);
   document.getElementById('n-buyers').textContent = D.buyers.filter((b) => b.active).length;
   render(keepScroll);
@@ -138,24 +140,13 @@ function announceNewLeads() {
   const fresh = newLeads();
   document.getElementById('n-new').textContent = fresh.length;
   document.title = (fresh.length ? `(${fresh.length}) ` : '') + BASE_TITLE;
-  const ids = D.leads.map((l) => Number(l.id));
-  if (KNOWN_LEADS) {
-    const arrived = fresh.filter((l) => !KNOWN_LEADS.has(Number(l.id)));
-    if (arrived.length) {
-      const l = arrived[0];
-      toast(arrived.length > 1 ? `${arrived.length} new quote requests just came in` : `New quote request: ${leadTitle(l)}`);
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try { const n = new Notification(arrived.length > 1 ? `${arrived.length} new V Performance leads` : `New lead: ${leadTitle(l)}`, { body: arrived.length > 1 ? 'Open the owner console to review them.' : `${[l.service, l.vehicle].filter(Boolean).join(' · ') || 'Quote request'} · ${l.phone || ''}`, tag: 'vp-lead-' + l.id }); n.onclick = () => { window.focus(); location.hash = 'lead/' + l.id; }; } catch {}
-      }
-    }
-  }
-  KNOWN_LEADS = new Set(ids);
+  // The alert bell (owner-alerts.js) shows the slide-in card and pop-up when a new one arrives.
 }
 function newBanner() {
   const fresh = newLeads();
   if (!fresh.length) return '';
-  const l = fresh[0];
-  return `<div class="panel leadbar"><div><b>${fresh.length === 1 ? '1 new quote request' : `${fresh.length} new quote requests`} waiting for you</b><div class="meta">Latest: ${esc(leadTitle(l))} · ${leadSummary(l)} · ${when(l.created_at)}</div></div><a class="btn gold" href="#new">Review new leads</a></div>`;
+  const rows = fresh.slice(0, 5).map((l) => `<a class="bl" href="#lead/${l.id}"><span><b>${esc(leadTitle(l))}</b> <span class="meta">${leadSummary(l)} · ${when(l.created_at)}</span></span><span class="open-link">Open →</span></a>`).join('');
+  return `<div class="panel leadbar" style="display:block"><div class="row" style="align-items:center"><b>${fresh.length === 1 ? '1 new quote request' : `${fresh.length} new quote requests`} waiting for you</b><a class="btn gold sm" href="#new">${fresh.length > 5 ? `See all ${fresh.length}` : 'Review new leads'}</a></div>${rows}</div>`;
 }
 const alertsButton = () => ('Notification' in window && Notification.permission === 'default') ? '<button class="btn" id="enable-alerts" type="button">Turn on pop-up alerts</button>' : '';
 function leadRow(l) {
@@ -173,7 +164,7 @@ function newTab() {
   const note = D.reviewsReady === false ? '<div class="panel alert"><b>Reviewed marks are saved on this device only for now.</b><p class="meta">Reload the console once so it can finish setting up, then they sync to every device.</p></div>' : '';
   return `<div class="row"><div><h2 class="sec">New Leads</h2><p class="sub">Quote requests you haven't opened yet, newest first. Open one to see everything the customer sent, what the shop quoted, and the alerts that went out.</p></div>
     <div class="actions" style="margin:0">${alertsButton()}${fresh.length ? '<button class="btn" id="review-all" type="button">Mark all reviewed</button>' : ''}</div></div>${note}
-    ${fresh.length ? fresh.map(leadRow).join('') : `<div class="empty">You're caught up. New quote requests show up here the moment they come in (this page checks every minute).<br><a href="#quotes">See all quote requests</a></div>`}`;
+    ${fresh.length ? fresh.map(leadRow).join('') : `<div class="empty">You're caught up. New quote requests show up here the moment they come in (the bell checks every 20 seconds).<br><a href="#quotes">See all quote requests</a></div>`}`;
 }
 
 // ---- Full quote request.
@@ -188,7 +179,7 @@ async function openLead(id, quiet) {
     const l = D.leads.find((x) => Number(x.id) === id);
     if (l && isNew(l)) {
       SEEN_LOCAL.add(id); saveSeen();
-      api('POST', { action: 'lead_reviewed', id }).then(() => { (D.reviewed = D.reviewed || []).push(id); }).catch(() => {});
+      api('POST', { action: 'lead_reviewed', id }).then(() => { (D.reviewed = D.reviewed || []).push(id); window.dispatchEvent(new Event('vp-leads-reviewed')); }).catch(() => {});
       announceNewLeads();
     }
   } catch (e) { if (leadHash() === id) DETAIL_ERR = e.message; }
@@ -336,7 +327,7 @@ document.addEventListener('click', async (e) => {
   const d = t.dataset;
   if (t.id === 'signout') { sessionStorage.removeItem('vr_pin'); location.reload(); return; }
   if (t.id === 'enable-alerts') { try { await Notification.requestPermission(); } catch {} toast(Notification.permission === 'granted' ? 'Pop-up alerts are on for this browser' : 'Pop-up alerts are off'); render(true); return; }
-  if (t.id === 'review-all') { if (confirm('Mark every quote request as reviewed?')) { newLeads().forEach((l) => SEEN_LOCAL.add(Number(l.id))); saveSeen(); act({ action: 'leads_reviewed_all' }, 'All caught up'); } return; }
+  if (t.id === 'review-all') { if (confirm('Mark every quote request as reviewed?')) { newLeads().forEach((l) => SEEN_LOCAL.add(Number(l.id))); saveSeen(); act({ action: 'leads_reviewed_all' }, 'All caught up').then(() => window.dispatchEvent(new Event('vp-leads-reviewed'))); } return; }
   if (d.t) { if (TAB !== d.t) location.hash = d.t; }
   else if (d.cf) { CF = d.cf; render(); }
   else if (d.qf) { QF = d.qf; render(); }
@@ -383,6 +374,7 @@ async function refresh() {
   if (!typing && TAB !== 'lead') render(true);
 }
 setInterval(refresh, 60000);
+window.addEventListener('vp-new-leads', refresh);
 document.addEventListener('visibilitychange', refresh);
 document.getElementById('go').onclick = async () => {
   const button = document.getElementById('go');
