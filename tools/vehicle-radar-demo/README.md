@@ -18,6 +18,6 @@ For the integration check, run the following in a separate terminal against a fr
 node tools/vehicle-radar-demo/integration.mjs
 ```
 
-After `integration.mjs`, `business-integration.mjs` and `scheduling-integration.mjs`, `node tools/vehicle-radar-demo/owner-leads-integration.mjs` checks the owner console's full quote request view and New Leads review marks.
+After `integration.mjs`, `business-integration.mjs` and `scheduling-integration.mjs`, `node tools/vehicle-radar-demo/owner-leads-integration.mjs` checks the owner console's full quote request view and New Leads review marks. `node tools/vehicle-radar-demo/shop-launch-integration.mjs` checks the guided Launch a shop setup (hours, brand, plan, go-live).
 
 This check verifies intake, source attribution, tenant isolation, lead status, reassignment privacy, business prospect delivery, new account provisioning, and access link rotation and revocation. It creates synthetic records. Restart the server before a customer walkthrough. To test persistence across server restarts, set `VR_FIXTURE_DIR` to a directory reserved for synthetic data before starting the server and run the integration script with `--verify-persistence` after restarting.

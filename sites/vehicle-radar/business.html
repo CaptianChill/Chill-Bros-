@@ -19,6 +19,11 @@
 .who .btn{white-space:nowrap}
 details.panel>summary{cursor:pointer}
 @media(max-width:480px){.top .in{gap:8px}.top .in>div:first-child{min-width:0;gap:8px!important}.top .in img{height:34px!important}.top .brand b{font-size:16px;line-height:1.1}.top .who{flex-shrink:0;font-size:12px}}
+.getting-started{border-color:rgba(var(--vp-gold-rgb),.45)}.gs-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.gs-head .eyebrow{margin:0 0 2px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--vp-gold)}
+.gs-bar{height:6px;border-radius:9px;background:#ffffff14;margin:12px 0 6px;overflow:hidden}.gs-bar i{display:block;height:100%;background:var(--vp-gold)}
+.gs-steps{list-style:none;margin:0;padding:0}.gs-steps li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #ffffff12}.gs-steps li>div{flex:1}.gs-steps li.ok b{color:#A1A1AA;text-decoration:line-through}
+.gs-dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #ffffff38;display:grid;place-items:center;font-size:12px;color:#08080B}.gs-steps li.ok .gs-dot{background:var(--vp-ok,#3DDC84);border-color:transparent}.gs-steps li.next .gs-dot{border-color:var(--vp-gold)}
+.powered{margin:40px 0 24px;text-align:center;font-size:11px;letter-spacing:.08em;color:#71717A}
 .flow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:0;list-style:none;font-size:12px;color:#A1A1AA}
 .flow li{padding:6px 10px;border:1px solid #ffffff1f;border-radius:999px}
 .flow li b{color:var(--vp-gold,#FDCA02);margin-right:4px}
@@ -42,7 +47,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .todo:first-of-type{border-top:0}
 @media(max-width:620px){.line-item{grid-template-columns:1fr 70px 100px}.line-item>label:first-child{grid-column:1/-1}.line-item>button{grid-column:1/-1}.grid2{grid-template-columns:1fr}}
 </style>
-</head>
+<style>.shop-branded header.top,.shop-branded main>header{border-bottom:3px solid var(--shop-accent)}</style></head>
 <body class="race workspace portal-workspace studio-portal">
 <header class="top"><div class="in">
   <div style="display:flex;align-items:center;gap:12px"><img id="shopLogo" src="/brand/vp-logo-full-480.webp?v=10" alt="" hidden style="height:48px;width:auto"><div class="brand"><small>Shop workspace</small><b id="business-name">Business</b></div></div>
@@ -56,8 +61,8 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
   <a class="tab" href="#invoices">Invoices <span class="n" id="n-invoices">0</span></a>
   <a class="tab" href="#reports">Money</a>
 </div></nav>
-<main id="main"><div id="message" class="notice" role="status" aria-live="polite"></div><div id="app"><div class="empty">Loading your shop…</div></div></main>
-<script src="/app.js"></script>
+<main id="main"><div id="message" class="notice" role="status" aria-live="polite"></div><div id="app"><div class="empty">Loading your shop…</div></div><p class="powered">Shop software by Chill Pros</p></main>
+<script src="/shop-brand.js?v=1"></script><script src="/app.js"></script>
 <script>
 const { esc, tel, toast } = VR;
 // The private portal link is the key. Accept it from ?t=, this tab, or this device, then keep it out of the address bar.
@@ -96,7 +101,7 @@ async function load(){
   D = await api();
   const name = D.buyer.business_name || 'Business';
   document.getElementById('business-name').textContent = name; document.title = `${name} · Shop workspace`;
-  if (/v\s*performance/i.test(name)) { const lg=document.getElementById('shopLogo'); lg.hidden=false; lg.alt=name; }
+  window.applyShopBrand({ name, logo_url: D.settings?.logo_url, brand_color: D.settings?.brand_color }, document.getElementById('shopLogo'));
   document.getElementById('n-customers').textContent = D.customers.length;
   document.getElementById('n-estimates').textContent = D.estimates.filter(e=>e.status==='draft').length;
   document.getElementById('n-jobs').textContent = D.jobs.filter(j=>j.status!=='completed').length;
@@ -109,6 +114,26 @@ async function mutate(payload, message, after){
   try { const out = await api('POST', payload); notice(message, 'ok'); toast(message); try { if (after) { keepNotice = true; after(out); } await load(); } catch { notice(message+' Reload to see the latest records.'); } return out; }
   catch (e) { notice(e.message, 'bad'); return null; }
   finally { busy = false; document.querySelectorAll('#app button').forEach(b=>b.disabled=false); }
+}
+
+// ---- Get rolling: first-run checklist. Each step ticks itself off from real data and hides once all are done.
+function gettingStarted(){
+  const modules = Array.isArray(D.settings?.modules) ? D.settings.modules : ['customers','estimates','jobs','invoices','reports'];
+  const on = (m) => modules.includes(m);
+  const steps = [
+    on('customers') && { done: D.customers.length > 0, label: 'Add your first customer', hint: 'From a lead (tap Start estimate) or a walk-in.', href: '#customers', cta: 'Add customer' },
+    on('estimates') && { done: D.estimates.length > 0, label: 'Send your first estimate', hint: 'Price the work. The customer approves it from a link.', href: '#estimates', cta: 'New estimate' },
+    on('estimates') && { done: D.estimates.some(e => e.status !== 'draft'), label: 'Get one approved', hint: 'Copy the approval link and text it to the customer.', href: '#estimates', cta: 'Open estimates' },
+    on('jobs') && { done: D.jobs.length > 0, label: 'Book your first job', hint: 'Pick a time, or let the customer pick an open slot.', href: '#jobs', cta: 'Open jobs' },
+    on('invoices') && { done: D.invoices.length > 0, label: 'Send your first invoice', hint: 'Finish the job, then invoice it in one tap.', href: '#invoices', cta: 'Open invoices' },
+  ].filter(Boolean);
+  const done = steps.filter(x => x.done).length;
+  let hidden = false; try { hidden = localStorage.getItem('vp_getting_started_hidden:' + String(TOKEN||'').slice(0, 8)) === '1'; } catch {}
+  if (!steps.length || done === steps.length || hidden) return '';
+  const next = steps.find(x => !x.done);
+  return `<section class="panel getting-started" aria-label="Get rolling"><div class="gs-head"><div><p class="eyebrow">Get rolling</p><b>${done} of ${steps.length} done</b><span class="meta"> · your first job, start to finish</span></div><button class="btn sm" type="button" data-hide-gs>Hide</button></div>
+    <div class="gs-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div>
+    <ol class="gs-steps">${steps.map(x => `<li class="${x.done ? 'ok' : x === next ? 'next' : ''}"><span class="gs-dot">${x.done ? '✓' : ''}</span><div><b>${x.label}</b><div class="meta">${x.hint}</div></div>${x === next ? `<a class="btn sm gold" href="${x.href}">${x.cta}</a>` : ''}</li>`).join('')}</ol></section>`;
 }
 
 // ---- Today: everything that needs a next step, in order.
@@ -130,7 +155,7 @@ function today(){
     block(`Done, needs an invoice (${toInvoice.length})`, toInvoice.map(j=>row(`${esc(jobCustomer(j)?.name||'Customer')} · ${esc(estimate(j.estimate_id)?.title||'Job')}`, 'Completed', '#jobs', 'Invoice'))),
     block(`Money owed (${money(owed)})`, unpaid.map(i=>{const j=D.jobs.find(x=>String(x.id)===String(i.job_id)); return row(`Invoice #${esc(i.id)} · ${esc(j?jobCustomer(j)?.name||'Customer':'Customer')}`, `${money(Number(i.total_cents)-Number(i.paid_cents))} due of ${money(i.total_cents)}`, '#invoices', 'Collect');})),
   ].join('');
-  return `<h2 class="sec">Today</h2><p class="sub">Every job in motion and the next step for each one. <span class="meta">${modeLine()}</span></p>
+  return `${gettingStarted()}<h2 class="sec">Today</h2><p class="sub">Every job in motion and the next step for each one. <span class="meta">${modeLine()}</span></p>
   <ol class="flow"><li><b>1</b>Lead</li><li><b>2</b>Customer</li><li><b>3</b>Estimate</li><li><b>4</b>Approved</li><li><b>5</b>Scheduled</li><li><b>6</b>Done</li><li><b>7</b>Invoiced</li><li><b>8</b>Paid</li></ol>
   ${body || `<div class="panel"><b>Nothing waiting.</b><p class="meta">Open your <a href="${esc(document.getElementById('back').href)}">leads</a> and tap <b>Start estimate</b> on one, or <a href="#customers">add a walk-in customer</a>.</p></div>`}`;
 }
@@ -243,6 +268,7 @@ window.addEventListener('hashchange', () => { if (!keepNotice) notice(''); keepN
 document.addEventListener('input', e => { if (e.target.closest('#estimate-form')) updateTotal(); if (e.target.id==='cust-search') { SEARCH=e.target.value; const pos=e.target.selectionStart; render(); const s=document.getElementById('cust-search'); s.focus(); s.setSelectionRange(pos,pos); } });
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
+  if ('hideGs' in d) { try { localStorage.setItem('vp_getting_started_hidden:' + String(TOKEN||'').slice(0, 8), '1'); } catch {} render(); return; }
   if (d.newEstimate) { preferredCustomer = d.newEstimate; location.hash = 'estimates'; if (section()==='estimates') render(); }
   else if (d.preset) { const empty=[...document.querySelectorAll('.line-item [name="description"]')].find(i=>!i.value.trim()); if (empty) empty.value=d.preset; else document.getElementById('line-items').insertAdjacentHTML('beforeend', line(d.preset)); const title=document.querySelector('#estimate-form [name="title"]'); if (!title.value) title.value=d.preset.split(' · ')[0]; const rows=document.querySelectorAll('.line-item [name="price"]'); [...rows].find(i=>!i.value)?.focus(); }
   else if (t.id==='add-line') document.getElementById('line-items').insertAdjacentHTML('beforeend', line());

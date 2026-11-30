@@ -1,11 +1,249 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/brand/brand.css"><link rel="icon" href="/brand/favicon.ico?v=10" sizes="any"><link rel="icon" href="/brand/favicon-32.png?v=10" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=10"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Shop setup · V Performance</title><link rel="stylesheet" href="/premium.css"><style>body{margin:0;background:#101113;color:#f2f2f2;font:16px system-ui}main{max-width:900px;margin:auto;padding:24px}a{color:var(--vp-gold)}h1{font-size:28px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:block;font-size:14px}input,textarea,select,button{font:inherit;box-sizing:border-box}input:not([type=checkbox]),textarea,select{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #555;border-radius:6px;background:#191b1e;color:inherit}fieldset{margin:20px 0;padding:20px;border:1px solid #444}legend{padding:0 8px}.checks{display:flex;flex-wrap:wrap;gap:16px}button{padding:12px 20px;background:var(--vp-gold);border:0;border-radius:5px;cursor:pointer}button:disabled{opacity:.5}#status{min-height:24px}small{color:#bbb}summary{cursor:pointer} @media(max-width:600px){.fields{grid-template-columns:1fr}main{padding:16px}fieldset{padding:12px}}</style><link rel="stylesheet" href="/brand/platform.css"><meta name="theme-color" content="#08080B"></head>
-<body><main><a href="/owner#buyers">← Administrator</a><h1>Business onboarding</h1><p>Provision the private portal in <a href="/owner#buyers">Businesses</a>, then configure its services and enabled modules here.</p><p id="status" role="status" aria-live="polite">Loading businesses…</p><form id="form" hidden><label>Business<select id="business"></select></label><fieldset><legend>1. Business and owner</legend><div class="fields"><label>Business name<input name="business_name" required maxlength="160"></label><label>Owner / contact name<input name="contact_name" maxlength="120"></label><label>Phone<input name="phone" type="tel" maxlength="40"></label><label>Owner email<input name="email" type="email" maxlength="160"></label><label>Address<textarea name="address" maxlength="500"></textarea></label><label>Service areas<textarea name="service_areas" maxlength="1000"></textarea></label><label>Specialties (comma separated)<input name="services" required></label><label>Business hours<textarea name="business_hours" maxlength="1000"></textarea></label></div></fieldset><fieldset><legend>2. Branding and lead preferences</legend><div class="fields"><label>Logo URL<input name="logo_url" placeholder="https://… or /brand/vp-logo-full-480.webp?v=10" maxlength="500"></label><label>Brand color<input name="brand_color" type="color" value="#d8b56b"></label><label>Lead preferences<textarea name="lead_preferences" maxlength="1000"></textarea></label><label>Subscription plan label<input name="subscription_plan" maxlength="80"></label></div><small>Plan labels record your agreement. They do not bill the business. Custom website generation and per-shop website branding are not automated.</small></fieldset><fieldset><legend>3. Enabled business modules</legend><div id="modules" class="checks"></div><p><small>Customers → Estimates → Jobs → Invoices have dependencies. Reports are optional. Employee accounts are not available yet; the private link grants owner access.</small></p></fieldset><fieldset><legend>4. Payment processor</legend><label>Business processor preference<select name="processor"><option value="none">Not selected</option><option value="square">Square</option><option value="stripe">Stripe</option></select></label><p>Connection: <strong>Not connected</strong></p><small>This records the business's preference only. Customer payment collection and platform subscriptions remain unavailable until separate authorized merchant onboarding and sandbox verification are complete. Never enter credentials here.</small></fieldset><button id="save">Save business configuration</button></form></main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/brand/brand.css"><link rel="icon" href="/brand/favicon.ico?v=10" sizes="any"><link rel="icon" href="/brand/favicon-32.png?v=10" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=10"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Launch a shop · Chill Pros</title><link rel="stylesheet" href="/premium.css">
+<style>
+body{margin:0;background:#101113;color:#f2f2f2;font:16px var(--vp-font-body,system-ui)}main{max-width:940px;margin:auto;padding:24px}a{color:var(--vp-gold)}
+h1{font-size:30px;margin:12px 0 4px}h2{font-size:22px;margin:0 0 4px}.sub{color:#A1A1AA;margin:0 0 20px}.meta{color:#A1A1AA;font-size:13px}
+label{display:block;font-size:14px;font-weight:600}input,textarea,select,button{font:inherit;box-sizing:border-box}
+input:not([type=checkbox]):not([type=radio]):not([type=color]),textarea,select{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #3f3f46;border-radius:8px;background:#191b1e;color:inherit;font-weight:400}
+textarea{min-height:76px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}.full{grid-column:1/-1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 20px;border-radius:8px;border:1px solid #3f3f46;background:#1c1c21;color:#f2f2f2;cursor:pointer;text-decoration:none;font-weight:600}
+.btn.gold{background:var(--vp-gold);border-color:var(--vp-gold);color:#171512}.btn:disabled{opacity:.5;cursor:wait}.btn.sm{padding:8px 12px;font-size:13px;min-height:0}
+.stepper{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:20px 0 24px;padding:0;list-style:none;counter-reset:s}
+.stepper button{width:100%;padding:10px 6px;border:0;border-top:3px solid #3f3f46;background:none;color:#A1A1AA;font-size:13px;text-align:left;cursor:pointer}
+.stepper button b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase}.stepper .done button{border-color:var(--vp-ok,#3DDC84);color:#D4D4D8}.stepper .on button{border-color:var(--vp-gold);color:#fff}
+.stepper button:disabled{cursor:not-allowed;opacity:.55}
+.card{padding:22px;border:1px solid #2c2c34;border-radius:12px;background:#17171C}.nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px;flex-wrap:wrap}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.checks label,.radio-card{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #2c2c34;border-radius:8px;font-weight:500;cursor:pointer}
+.checks input,.radio-card input{margin-top:3px;accent-color:var(--vp-gold)}
+.hours{width:100%;border-collapse:collapse}.hours td{padding:6px 8px 6px 0;vertical-align:middle}.hours select{margin:0!important;padding:8px!important}.hours td:first-child{width:70px;font-weight:600}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.radio-card{flex-direction:column;gap:6px}.radio-card:has(input:checked){border-color:var(--vp-gold);background:#1f1d16}
+.radio-card .price{font-size:24px;font-weight:800}.radio-card ul{margin:4px 0 0;padding-left:18px;color:#D4D4D8;font-size:13px;line-height:1.5}
+.preview{margin-top:16px;border:1px solid #2c2c34;border-radius:10px;overflow:hidden}.preview header{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#0e0e11;border-bottom:3px solid var(--pv,#FDCA02)}
+.preview img{height:44px;width:auto}.preview small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--pv,#FDCA02)}.preview .pbtn{margin:14px 18px;display:inline-block;padding:9px 14px;border-radius:6px;background:var(--pv,#FDCA02);color:#111;font-weight:700;font-size:13px}
+.summary{list-style:none;margin:0;padding:0}.summary li{display:flex;gap:10px;padding:10px 0;border-top:1px solid #ffffff12}.summary .ok{color:var(--vp-ok,#3DDC84)}.summary .todo{color:#F59E0B}
+.shoplist .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #ffffff12;flex-wrap:wrap}
+.pill{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;border:1px solid #3f3f46;color:#D4D4D8}.pill.live{border-color:var(--vp-ok,#3DDC84);color:var(--vp-ok,#3DDC84)}
+#status{min-height:24px;margin:10px 0 0}#status.bad{color:#FF5A6E}#status.good{color:var(--vp-ok,#3DDC84)}
+.linkbox{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.linkbox input{flex:1;min-width:220px;margin:0!important}
+@media(max-width:720px){.open-word{display:none}.hours td{padding-right:4px}.hours select{padding:8px 4px!important}main{padding:16px}.fields,.plans{grid-template-columns:1fr}.stepper{grid-template-columns:repeat(3,1fr)}.card{padding:16px}}
+</style><link rel="stylesheet" href="/brand/platform.css"><meta name="theme-color" content="#08080B"></head>
+<body><main>
+<a href="/owner#buyers">← Back to Shops</a>
+<h1 id="title">Launch a shop</h1>
+<p class="sub" id="lede">Six short steps. Everything saves as you go, so you can stop and pick it back up later.</p>
+<p id="status" role="status" aria-live="polite">Loading…</p>
+<div id="app"></div>
+</main>
 <script>
-const form=document.getElementById('form'),status=document.getElementById('status'),choose=document.getElementById('business');let rows=[],busy=false;
-const pin=sessionStorage.getItem('vr_pin');
-async function request(data){const r=await fetch('/api/onboarding',{method:data?'POST':'GET',headers:{'x-admin-pin':pin||'',...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const body=await r.json();if(!r.ok||data&&!body.ok)throw Error(body.error||'Unable to save.');return body;}
-function select(){const row=rows.find(r=>String(r.id)===choose.value);if(!row)return;const c=row.config||{};for(const name of ['business_name','contact_name','phone','email'])form.elements[name].value=row[name]||'';for(const name of ['address','service_areas','business_hours','lead_preferences','logo_url','subscription_plan'])form.elements[name].value=c[name]||'';form.elements.services.value=(row.services||[]).join(', ');form.elements.brand_color.value=c.brand_color||'#d8b56b';form.elements.processor.value=c.processor||'none';document.querySelectorAll('[name=module]').forEach(x=>x.checked=!c.modules||c.modules.includes(x.value));}
-async function load(){if(!pin){status.textContent='Open the administrator console and sign in first.';return;}try{const data=await request();rows=data.businesses;choose.replaceChildren(...rows.map(r=>new Option(r.business_name,r.id)));const box=document.getElementById('modules');box.replaceChildren(...data.available_modules.map(m=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.name='module';input.value=m;label.append(input,' '+m[0].toUpperCase()+m.slice(1));return label;}));form.hidden=!rows.length;const want=new URLSearchParams(location.search).get('shop');if(want&&rows.some(r=>String(r.id)===want))choose.value=want;status.textContent=rows.length?'Configure the selected business below.':'Create a business in the administrator console first.';select();}catch(e){status.textContent=e.message;}}
-choose.onchange=select;form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;document.getElementById('save').disabled=true;const values=Object.fromEntries(new FormData(form));values.buyer_id=Number(choose.value);values.services=values.services.split(',').map(s=>s.trim()).filter(Boolean);values.modules=[...document.querySelectorAll('[name=module]:checked')].map(x=>x.value);try{await request(values);const keep=choose.value;history.replaceState(null,'','?shop='+keep);await load();status.textContent='Business configuration saved.';}catch(e){status.textContent=e.message;}finally{busy=false;document.getElementById('save').disabled=false;}};load();
+const PIN = sessionStorage.getItem('vr_pin');
+const q = new URLSearchParams(location.search);
+const STEPS = ['Basics', 'Services', 'Hours', 'Look', 'Plan', 'Go live'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const ZONES = [['America/Chicago', 'Central (San Antonio, Dallas)'], ['America/New_York', 'Eastern'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
+const SERVICES = ['Repair & maintenance', 'Diagnostics', 'Brakes & suspension', 'Engine & transmission', 'Performance & tuning', 'Wraps & vinyl', 'PPF & tint', 'Body & collision', 'Detailing', 'Custom builds', 'Fleet work'];
+const MODULE_INFO = { customers: 'Customers: one list of every customer and vehicle', estimates: 'Estimates: priced quotes the customer approves online', jobs: 'Jobs: the job board and calendar', invoices: 'Invoices: bill finished jobs and track payment', reports: 'Reports: money and job numbers' };
+const NEEDS = { estimates: 'customers', jobs: 'estimates', invoices: 'jobs' };
+const DEFAULT_BOOKING = { tz: 'America/Chicago', hours: { 0: null, 1: [9, 19], 2: [9, 19], 3: [9, 19], 4: [9, 19], 5: [9, 19], 6: [10, 17] }, slot_minutes: 60, capacity: 1, min_notice_hours: 12, horizon_days: 21 };
+let DATA = null, shop = null, step = 1, busy = false;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hourLabel = (h) => h === 0 || h === 24 ? '12 AM' : h === 12 ? '12 PM' : h < 12 ? `${h} AM` : `${h - 12} PM`;
+const short = (h) => hourLabel(h).replace(' AM', 'a').replace(' PM', 'p').replace(/^12a$/, '12a');
+function say(text, kind = '') { const s = $('status'); s.textContent = text || ''; s.className = kind; }
+async function call(url, payload) {
+  const r = await fetch(url, { method: payload ? 'POST' : 'GET', headers: { 'x-admin-pin': PIN || '', 'Content-Type': 'application/json' }, body: payload ? JSON.stringify(payload) : undefined });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok || (payload && !body.ok)) throw Error(body.error || 'Something went wrong. Try again.');
+  return body;
+}
+const portalUrl = (s) => `${location.origin}/p/${s.token}`;
+const cfg = () => shop?.config || {};
+const booking = () => ({ ...DEFAULT_BOOKING, ...(cfg().booking || {}), hours: { ...DEFAULT_BOOKING.hours, ...(cfg().booking?.hours || {}) } });
+function hoursText(b) {
+  const parts = []; let i = 1;
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  while (i <= 7) {
+    const d = order[i - 1], h = b.hours[d]; let j = i;
+    while (j < 7 && JSON.stringify(b.hours[order[j]]) === JSON.stringify(h)) j++;
+    const name = j > i ? `${DAYS[d]}–${DAYS[order[j - 1]]}` : DAYS[d];
+    parts.push(h ? `${name} ${short(h[0])}–${short(h[1])}` : `${name} closed`);
+    i = j + 1;
+  }
+  return parts.join(' · ');
+}
+
+// ---------- list of shops ----------
+function list() {
+  $('title').textContent = 'Launch a shop'; $('lede').textContent = 'Pick up a shop where you left off, or launch a new one.';
+  const rows = DATA.businesses.map((b) => {
+    const s = b.config?.setup || {}, n = Math.min(s.step || 0, STEPS.length);
+    const pill = s.done ? '<span class="pill live">Live</span>' : `<span class="pill">${n ? `Setup step ${n} of ${STEPS.length}` : 'Not set up yet'}</span>`;
+    return `<div class="row"><div><b>${esc(b.business_name)}</b> ${pill}<div class="meta">${esc((b.services || []).join(', '))}</div></div><a class="btn sm${s.done ? '' : ' gold'}" href="?shop=${b.id}">${s.done ? 'Edit setup' : 'Continue setup'}</a></div>`;
+  }).join('');
+  $('app').innerHTML = `<div class="card"><a class="btn gold" href="?new=1">+ Launch a new shop</a><div class="shoplist" style="margin-top:16px">${rows || '<p class="meta">No shops yet.</p>'}</div></div>`;
+  say('');
+}
+
+// ---------- the six steps ----------
+const field = (name, label, value, attrs = '') => `<label>${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
+const area = (name, label, value, attrs = '') => `<label>${label}<textarea name="${name}" ${attrs}>${esc(value)}</textarea></label>`;
+function viewBasics() {
+  const c = cfg();
+  return `<h2>The basics</h2><p class="sub">Who the shop is and how customers reach them.</p><div class="fields">
+    ${field('business_name', 'Shop name', shop?.business_name || '', 'required maxlength="160" placeholder="e.g. Eastside Auto & Performance"')}
+    ${field('contact_name', 'Owner or main contact', shop?.contact_name || '', 'maxlength="120"')}
+    ${field('phone', 'Shop phone', shop?.phone || '', 'type="tel" maxlength="40"')}
+    ${field('email', 'Owner email', shop?.email || '', 'type="email" maxlength="160"')}
+    <div class="full">${area('address', 'Shop address', c.address || '', 'maxlength="500"')}</div>
+    <div class="full">${area('service_areas', 'Areas they serve (optional)', c.service_areas || '', 'maxlength="1000" placeholder="e.g. Northeast San Antonio, Converse, Live Oak"')}</div></div>`;
+}
+function viewServices() {
+  const have = new Set(shop?.services || []), extra = [...have].filter((s) => !SERVICES.includes(s));
+  return `<h2>What they work on</h2><p class="sub">Pick everything they do, from quick fixes to full builds. This decides which leads get sent to them.</p>
+    <div class="checks">${SERVICES.map((s) => `<label><input type="checkbox" name="svc" value="${esc(s)}" ${have.has(s) ? 'checked' : ''}> ${esc(s)}</label>`).join('')}</div>
+    <div class="fields" style="margin-top:16px"><div class="full">${field('svc_other', 'Anything else? (comma separated)', extra.join(', '), 'placeholder="e.g. Diesel, Lift kits, Audio"')}</div>
+    <div class="full">${area('lead_preferences', 'Jobs they want more of (optional)', cfg().lead_preferences || '', 'maxlength="1000" placeholder="e.g. Brake jobs and tune-ups on weekdays, no fleet work"')}</div></div>`;
+}
+function viewHours() {
+  const b = booking();
+  const sel = (name, v, from, to) => `<select name="${name}">${Array.from({ length: to - from + 1 }, (_, i) => from + i).map((h) => `<option value="${h}" ${h === v ? 'selected' : ''}>${hourLabel(h)}</option>`).join('')}</select>`;
+  const rows = [1, 2, 3, 4, 5, 6, 0].map((d) => { const h = b.hours[d]; return `<tr><td>${DAYS[d]}</td><td><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" name="open_${d}" ${h ? 'checked' : ''} aria-label="${DAYS[d]} open"><span class="open-word">Open</span></label></td><td>${sel('from_' + d, h ? h[0] : 9, 0, 23)}</td><td>to</td><td>${sel('to_' + d, h ? h[1] : 17, 1, 24)}</td></tr>`; }).join('');
+  const opt = (arr, v) => arr.map(([val, lab]) => `<option value="${val}" ${String(val) === String(v) ? 'selected' : ''}>${lab}</option>`).join('');
+  return `<h2>Hours and calendar</h2><p class="sub">These are the times customers can book online, so set them to match the shop.</p>
+    <table class="hours">${rows}</table>
+    <div class="fields" style="margin-top:18px">
+      <label>Time zone<select name="tz">${opt(ZONES, b.tz)}</select></label>
+      <label>Each booking holds<select name="slot_minutes">${opt([[30, '30 minutes'], [60, '1 hour'], [90, '1.5 hours'], [120, '2 hours'], [180, '3 hours'], [240, '4 hours']], b.slot_minutes)}</select></label>
+      <label>Cars they can take at once<select name="capacity">${opt(Array.from({ length: 10 }, (_, i) => [i + 1, i ? `${i + 1} bays` : '1 bay']), b.capacity)}</select></label>
+      <label>Shortest notice for a booking<select name="min_notice_hours">${opt([[0, 'No minimum'], [2, '2 hours'], [12, '12 hours'], [24, '1 day'], [48, '2 days']], b.min_notice_hours)}</select></label>
+      <label>Book up to<select name="horizon_days">${opt([[7, '1 week ahead'], [14, '2 weeks ahead'], [21, '3 weeks ahead'], [30, '1 month ahead'], [60, '2 months ahead']], b.horizon_days)}</select></label></div>`;
+}
+function viewLook() {
+  const c = cfg();
+  return `<h2>Their look</h2><p class="sub">Their logo and color show on their portal, their workspace and the estimates and invoices customers open.</p><div class="fields">
+    <div class="full">${field('logo_url', 'Logo link (optional)', c.logo_url || '', 'maxlength="500" placeholder="https://… (a PNG or JPG of their logo)"')}<p class="meta">Paste a link to their logo, for example from their website. Leave it blank to show just the shop name.</p></div>
+    <label>Brand color<input type="color" name="brand_color" value="${esc(c.brand_color || '#fdca02')}" style="width:80px;height:44px;padding:2px;margin-top:6px;border-radius:8px;border:1px solid #3f3f46;background:#191b1e"></label></div>
+    <div class="preview" id="preview"><header><img id="pv-logo" alt="" hidden><div><small>Shop workspace</small><b id="pv-name"></b></div></header><span class="pbtn">New estimate</span></div>`;
+}
+function viewPlan() {
+  const c = cfg(), mods = c.modules || DATA.available_modules, plan = c.plan || '';
+  const cards = DATA.plans.map((p) => `<label class="radio-card"><span style="display:flex;gap:8px;align-items:center"><input type="radio" name="plan" value="${p.id}" ${plan === p.id ? 'checked' : ''}><b>${esc(p.name)}</b></span><span class="price">$${p.price_month}<span class="meta">/month</span></span><span class="meta">${p.setup_fee ? `$${p.setup_fee} setup` : 'No setup fee'} · ${esc(p.blurb)}</span><ul>${p.includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></label>`).join('');
+  return `<h2>Plan and tools</h2><p class="sub">Picking a plan switches on its tools. You can still turn tools on or off by hand.</p>
+    <div class="plans">${cards}</div>
+    <h3 style="margin:22px 0 8px;font-size:16px">Tools switched on</h3>
+    <div class="checks">${DATA.available_modules.map((m) => `<label><input type="checkbox" name="module" value="${m}" ${mods.includes(m) ? 'checked' : ''}> ${esc(MODULE_INFO[m] || m)}</label>`).join('')}</div>
+    <p class="meta" style="margin-top:10px">The plan is recorded on the shop. Billing isn't automatic yet, so collect payment the way you do today. Pause their access on the Shops page if they stop paying.</p>
+    <div class="fields" style="margin-top:12px"><label>Card payments they prefer<select name="processor"><option value="none">Not chosen yet</option><option value="square" ${c.processor === 'square' ? 'selected' : ''}>Square</option><option value="stripe" ${c.processor === 'stripe' ? 'selected' : ''}>Stripe</option></select></label></div>`;
+}
+function viewLive() {
+  const c = cfg(), b = booking(), url = portalUrl(shop);
+  const item = (ok, text) => `<li><span class="${ok ? 'ok' : 'todo'}">${ok ? '✓' : '!'}</span><span>${text}</span></li>`;
+  const plan = DATA.plans.find((p) => p.id === c.plan);
+  const msg = `Welcome to your new shop software from Chill Pros. Here's your private link for ${shop.business_name} (keep it to your team): ${url}\nOpen it on your phone and add it to your home screen. Start with the Get rolling checklist in Shop workspace.`;
+  return `<h2>Go live</h2><p class="sub">A last look, then send the shop their link.</p>
+    <ul class="summary">
+      ${item(shop.phone || shop.email, `Contact: ${esc([shop.contact_name, shop.phone, shop.email].filter(Boolean).join(' · ') || 'add a phone or email in Basics')}`)}
+      ${item((shop.services || []).length, `Works on: ${esc((shop.services || []).join(', ') || 'nothing picked yet')}`)}
+      ${item(c.booking, `Booking hours: ${esc(hoursText(b))} (${esc((ZONES.find((z) => z[0] === b.tz) || [b.tz, b.tz])[1])})`)}
+      ${item(true, c.logo_url ? 'Logo and brand color set' : 'No logo, so the shop name shows instead')}
+      ${item(plan, plan ? `Plan: ${esc(plan.name)}, $${plan.price_month}/month` : 'No plan picked yet')}
+    </ul>
+    <h3 style="margin:22px 0 4px;font-size:16px">Their private link</h3><p class="meta">Anyone with this link can open the shop's portal. Send it only to the owner.</p>
+    <div class="linkbox"><input readonly value="${esc(url)}" id="link"><button class="btn sm gold" type="button" id="copy">Copy link</button>
+      <a class="btn sm" href="sms:${esc(String(shop.phone || '').replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(msg)}">Text it</a>
+      <a class="btn sm" href="mailto:${esc(shop.email || '')}?subject=${encodeURIComponent('Your shop software is ready')}&body=${encodeURIComponent(msg)}">Email it</a>
+      <a class="btn sm" href="${esc(url)}" target="_blank" rel="noreferrer">Preview their portal</a></div>
+    <p class="meta" style="margin-top:14px">${c.setup?.done ? `Live since ${esc(new Date(c.setup.launched_at || Date.now()).toLocaleDateString())}.` : 'Mark it live once you have sent the link.'}</p>`;
+}
+const VIEWS = [viewBasics, viewServices, viewHours, viewLook, viewPlan, viewLive];
+
+function render() {
+  const reached = Math.max(cfg().setup?.step || (shop ? 1 : 0), shop ? 1 : 0);
+  $('title').textContent = shop ? shop.business_name : 'Launch a new shop';
+  $('lede').textContent = cfg().setup?.done ? 'This shop is live. Change anything below and save.' : 'Six short steps. Everything saves as you go, so you can stop and pick it back up later.';
+  const stepper = STEPS.map((name, i) => { const n = i + 1; return `<li class="${n === step ? 'on' : n <= reached || cfg().setup?.done ? 'done' : ''}"><button type="button" data-step="${n}" ${!shop || n > reached + 1 && !cfg().setup?.done ? 'disabled' : ''}><b>Step ${n}</b>${name}</button></li>`; }).join('');
+  const last = step === STEPS.length;
+  $('app').innerHTML = `<ol class="stepper">${stepper}</ol><form id="form" class="card" novalidate>${VIEWS[step - 1]()}
+    <div class="nav"><span>${step > 1 ? '<button class="btn" type="button" id="back">← Back</button>' : ''}</span>
+    <span style="display:flex;gap:8px;flex-wrap:wrap">${last ? `<button class="btn gold" type="submit" id="next">${cfg().setup?.done ? 'Save' : 'Mark as live'}</button>` : `<button class="btn gold" type="submit" id="next">${shop ? 'Save and continue →' : 'Create shop and continue →'}</button>`}</span></div></form>`;
+  if (step === 4) livePreview();
+  window.scrollTo({ top: 0 });
+}
+function livePreview() {
+  const f = $('form'), pv = $('preview'), img = $('pv-logo');
+  const up = () => { pv.style.setProperty('--pv', f.elements.brand_color.value); $('pv-name').textContent = shop.business_name; const u = f.elements.logo_url.value.trim(); if (/^https:\/\//i.test(u) || /^\/(?:img|brand)\//.test(u)) { img.src = u; img.hidden = false; img.onerror = () => { img.hidden = true; }; } else img.hidden = true; };
+  f.addEventListener('input', up); up();
+}
+
+// Collect the current step's inputs into the full record the API saves.
+function payload(form) {
+  const c = { ...cfg() }, f = form.elements, b = booking();
+  const out = { buyer_id: shop.id, business_name: shop.business_name, contact_name: shop.contact_name || '', phone: shop.phone || '', email: shop.email || '', services: shop.services || [],
+    address: c.address || '', service_areas: c.service_areas || '', business_hours: c.business_hours || '', lead_preferences: c.lead_preferences || '', logo_url: c.logo_url || '', brand_color: c.brand_color || '#d8b56b',
+    plan: c.plan || '', subscription_plan: c.subscription_plan || '', processor: c.processor || 'none', modules: c.modules || DATA.available_modules, booking: c.booking || null };
+  if (step === 1) for (const k of ['business_name', 'contact_name', 'phone', 'email', 'address', 'service_areas']) out[k] = f[k].value.trim();
+  if (step === 2) { out.services = [...[...form.querySelectorAll('[name=svc]:checked')].map((x) => x.value), ...f.svc_other.value.split(',').map((s) => s.trim()).filter(Boolean)]; out.lead_preferences = f.lead_preferences.value.trim(); }
+  if (step === 3) {
+    const hours = {};
+    for (let d = 0; d < 7; d++) { const from = Number(f['from_' + d].value), to = Number(f['to_' + d].value); hours[d] = f['open_' + d].checked ? [from, to] : null; if (hours[d] && from >= to) throw Error(`${DAYS[d]}: closing time must be after opening time.`); }
+    out.booking = { ...b, hours, tz: f.tz.value, slot_minutes: Number(f.slot_minutes.value), capacity: Number(f.capacity.value), min_notice_hours: Number(f.min_notice_hours.value), horizon_days: Number(f.horizon_days.value) };
+    out.business_hours = hoursText(out.booking);
+  }
+  if (step === 4) { out.logo_url = f.logo_url.value.trim(); out.brand_color = f.brand_color.value; }
+  if (step === 5) { out.plan = f.plan.value || ''; out.modules = [...form.querySelectorAll('[name=module]:checked')].map((x) => x.value); out.processor = f.processor.value; }
+  if (!out.booking) delete out.booking;
+  if (!out.services.length) throw Error('Pick at least one service in step 2.');
+  out.setup_step = Math.min(Math.max(c.setup?.step || 1, step + 1), STEPS.length);
+  if (step === STEPS.length || c.setup?.done) { out.setup_done = true; if (c.setup?.launched_at) out.launched_at = c.setup.launched_at; }
+  return out;
+}
+
+async function save(e) {
+  e.preventDefault(); if (busy) return;
+  const form = $('form'); busy = true; $('next').disabled = true; say('Saving…');
+  try {
+    if (!shop) {
+      const name = form.elements.business_name.value.trim(); if (!name) throw Error('Enter the shop name.');
+      const created = await call('/api/owner', { action: 'create_buyer', business_name: name, contact_name: form.elements.contact_name.value.trim(), phone: form.elements.phone.value.trim(), email: form.elements.email.value.trim(), services: ['Repair & maintenance'] });
+      await reload(created.buyer.id);
+      history.replaceState(null, '', '?shop=' + shop.id);
+    }
+    await call('/api/onboarding', payload(form));
+    const wasLast = step === STEPS.length;
+    await reload(shop.id);
+    if (!wasLast) step += 1;
+    render(); say(wasLast ? 'Saved. The shop is live.' : 'Saved.', 'good');
+  } catch (err) { say(err.message, 'bad'); }
+  finally { busy = false; const n = $('next'); if (n) n.disabled = false; }
+}
+async function reload(id) { DATA = await call('/api/onboarding'); shop = DATA.businesses.find((b) => String(b.id) === String(id)) || null; }
+
+document.addEventListener('submit', (e) => { if (e.target.id === 'form') save(e); });
+document.addEventListener('click', async (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.step) { step = Number(t.dataset.step); render(); say(''); }
+  if (t.id === 'back') { step -= 1; render(); say(''); }
+  if (t.id === 'copy') { try { await navigator.clipboard.writeText($('link').value); say('Link copied.', 'good'); } catch { $('link').select(); say('Press Ctrl+C to copy.'); } }
+});
+// Plan picks switch on that plan's tools; a tool that needs another switches that one on too (and off in reverse).
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.name === 'plan') { const p = DATA.plans.find((x) => x.id === t.value); if (p) document.querySelectorAll('[name=module]').forEach((m) => { m.checked = p.modules.includes(m.value); }); }
+  if (t.name === 'module') {
+    const box = (v) => document.querySelector(`[name=module][value="${v}"]`);
+    if (t.checked) { let n = NEEDS[t.value]; while (n) { box(n).checked = true; n = NEEDS[n]; } }
+    else for (const [m, need] of Object.entries(NEEDS)) if (need === t.value && box(m).checked) { box(m).checked = false; box(m).dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+});
+
+(async () => {
+  if (!PIN) { say(''); $('app').innerHTML = '<div class="card">Sign in on the <a href="/owner">owner console</a> first, then come back here.</div>'; return; }
+  try {
+    DATA = await call('/api/onboarding');
+    const id = q.get('shop');
+    if (id) { shop = DATA.businesses.find((b) => String(b.id) === id) || null; if (!shop) { list(); say('That shop was not found.', 'bad'); return; } const s = cfg().setup || {}; step = s.done ? 1 : Math.min(s.step || 1, STEPS.length); render(); say(''); }
+    else if (q.get('new')) { shop = null; step = 1; render(); say(''); }
+    else list();
+  } catch (err) { say(err.message, 'bad'); }
+})();
 </script><script src="/owner-alerts.js?v=1"></script></body></html>

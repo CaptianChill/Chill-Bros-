@@ -286,6 +286,9 @@ function quotes() {
   return `<h2 class="sec">Quote Requests</h2><p class="sub">People and businesses who asked for a quote on <a href="/vperformance/quote" target="_blank">the quote page</a>. V Performance requests route to the shop automatically; send any unassigned ones yourself.</p>${searchBox('Search name, phone, vehicle or ZIP')}<div class="filters">${kchips}</div><div class="filters">${chips}</div>${body}`;
 }
 
+const setupOf = (id) => pipeFor(id).setup || {};
+const setupLabel = (id) => { const s = setupOf(id); return s.done ? 'Edit setup' : s.step ? `Continue setup (step ${Math.min(s.step, 6)} of 6)` : 'Set up this shop'; };
+const setupPill = (id) => { const s = setupOf(id); return s.done ? '' : `<span class="pill">${s.step ? `setup ${Math.min(s.step, 6)}/6` : 'not set up'}</span>`; };
 function buyers() {
   const list = D.buyers.map((b) => {
     const nCards = D.assignments.filter((a) => a.buyer_id === b.id).length, nQ = D.leads.filter((l) => l.buyer_id === b.id).length;
@@ -293,26 +296,20 @@ function buyers() {
     return `<div class="panel"><div class="row"><div><div class="name">${esc(b.business_name)}</div>
       <div class="meta">${esc(b.contact_name || '')}${b.phone ? ` · <a href="tel:${tel(b.phone)}">${esc(b.phone)}</a>` : ''}${b.email ? ` · ${esc(b.email)}` : ''}</div>
       <div class="meta">${(b.services || []).map(esc).join(', ')} · ${nCards} cards · ${nQ} quote requests · ${booked} booked</div></div>
-      ${pill(b.active ? 'active' : 'paused')}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${setupPill(b.id)}${pill(b.active ? 'active' : 'paused')}</div></div>
       <div class="pipe"><div><span>Customers</span><b>${Number(pipeFor(b.id).customers || 0)}</b></div><div><span>Estimates</span><b>${Number(pipeFor(b.id).approved || 0)} / ${Number(pipeFor(b.id).estimates || 0)}</b></div><div><span>Quoted</span><b>${money(pipeFor(b.id).quoted_cents)}</b></div><div><span>Open jobs</span><b>${Number(pipeFor(b.id).open_jobs || 0)}</b></div><div><span>Invoiced</span><b>${money(pipeFor(b.id).invoiced_cents)}</b></div><div><span>Collected</span><b>${money(pipeFor(b.id).collected_cents)}</b></div></div>
       <label class="f">Their private portal link</label>
       <div class="actions" style="margin-top:0"><input readonly value="${PORTAL(b.token)}" style="flex:1;min-width:220px">
         <button class="btn gold" data-copy="${PORTAL(b.token)}">Copy link</button>
         <a class="btn" href="sms:${tel(b.phone)}?&body=${encodeURIComponent(`${b.business_name} lead portal (private, don't share): ` + PORTAL(b.token))}">Text it</a>
         <a class="btn" href="/p/${b.token}" target="_blank" rel="noreferrer">Open their portal</a>
-        <a class="btn" href="/onboarding?shop=${b.id}">Set up this shop</a></div>
+        <a class="btn" href="/onboarding?shop=${b.id}">${setupLabel(b.id)}</a></div>
       <div class="actions"><button class="btn sm" data-active="${b.id}:${b.active ? 0 : 1}">${b.active ? 'Pause access' : 'Turn access back on'}</button>
         <button class="btn sm" data-relink="${b.id}">Make a new link (old one stops working)</button></div></div>`;
   }).join('');
-  return `<h2 class="sec">Shops</h2><p class="sub">The shops you send leads to, and what they turned them into. Each shop gets a private portal link. Pause it any time, for example if they stop paying.</p><p><a class="btn" href="/onboarding">Shop modules &amp; onboarding</a> <a class="btn" href="/audit">Change history</a></p>
+  return `<h2 class="sec">Shops</h2><p class="sub">The shops you send leads to, and what they turned them into. Each shop gets a private portal link. Pause it any time, for example if they stop paying.</p><p><a class="btn gold" href="/onboarding?new=1">+ Launch a shop</a> <a class="btn" href="/onboarding">Setup progress</a> <a class="btn" href="/audit">Change history</a></p>
   ${list || '<div class="empty">No shops yet.</div>'}
-  <details class="panel"><summary><b>+ Add a shop</b></summary><div class="grid2">
-    <div><label class="f">Business name</label><input id="b-name" style="width:100%" placeholder="e.g. Elite Detailing SA"></div>
-    <div><label class="f">Contact name</label><input id="b-contact" style="width:100%"></div>
-    <div><label class="f">Phone</label><input id="b-phone" type="tel" style="width:100%"></div>
-    <div><label class="f">Email</label><input id="b-email" type="email" style="width:100%"></div></div>
-    <label class="f">Services they buy (comma separated)</label><input id="b-services" value="PPF, Vinyl" style="width:100%">
-    <div class="actions"><button class="btn gold" id="add-buyer">Create shop &amp; portal link</button></div></details>`;
+  `;
 }
 
 function render(keepScroll) {
@@ -339,10 +336,6 @@ document.addEventListener('click', async (e) => {
   else if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast('Link copied'); } catch { toast('Press and hold the link to copy'); } }
   else if (d.active) { const [id, on] = d.active.split(':'); act({ action: 'set_buyer_active', id, active: on === '1' }, on === '1' ? 'Access on' : 'Access paused'); }
   else if (d.relink) { if (confirm('Make a new link? The old link will stop working.')) act({ action: 'new_buyer_link', id: d.relink }, 'New link made'); }
-  else if (t.id === 'add-buyer') {
-    const v = (id) => document.getElementById(id).value;
-    act({ action: 'create_buyer', business_name: v('b-name'), contact_name: v('b-contact'), phone: v('b-phone'), email: v('b-email'), services: v('b-services').split(',').map((s) => s.trim()).filter(Boolean) }, 'Shop created');
-  }
   else if (t.id === 'add-card') { document.getElementById('card-form').innerHTML = cardForm(); }
   else if (t.id === 'cancel-card') { document.getElementById('card-form').innerHTML = ''; }
   else if (t.id === 'save-card') {

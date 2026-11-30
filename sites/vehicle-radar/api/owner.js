@@ -91,6 +91,7 @@ export default async function handler(req, res) {
       // Per-shop pipeline (customers -> estimates -> jobs -> invoices). Counts and money only, no customer details.
       let pipeline = [];
       try { pipeline = await sql`SELECT b.id AS buyer_id,
+          (SELECT s.config->'setup' FROM vr_business_settings s WHERE s.buyer_id = b.id) AS setup,
           (SELECT count(*)::int FROM vr_customers c WHERE c.buyer_id = b.id) AS customers,
           (SELECT count(*)::int FROM vr_estimates e WHERE e.buyer_id = b.id) AS estimates,
           (SELECT count(*)::int FROM vr_estimates e WHERE e.buyer_id = b.id AND e.status = 'approved') AS approved,
