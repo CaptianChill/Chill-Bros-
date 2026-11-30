@@ -21,6 +21,11 @@ assert.equal(all.reviewsReady, true);
 const fresh = all.leads.find((l) => l.name === 'Owner Detail Fixture');
 assert.ok(fresh && !all.reviewed.includes(fresh.id), 'a brand-new request is unreviewed');
 
+let bell = good(await api('owner?alerts=1', admin));
+assert.ok(bell.leads.some((l) => l.id === fresh.id), 'alert bell lists the unopened request');
+assert.equal(bell.leads[0].notes, undefined, 'alert bell sends only the summary');
+assert.ok(bell.count >= 1);
+assert.equal((await api('owner?alerts=1')).status, 401);
 const d = good(await api(`owner?lead=${fresh.id}`, admin));
 assert.equal(d.lead.notes.includes('Line two keeps going'), true, 'full message returned');
 assert.equal(d.reviewed_at, null);
@@ -29,6 +34,7 @@ assert.ok(d.alerts.some((a) => a.audience === 'customer' && a.status === 'held')
 good(await api('owner', admin, { action: 'lead_reviewed', id: fresh.id }));
 good(await api('owner', admin, { action: 'lead_reviewed', id: fresh.id }));
 assert.ok(good(await api('owner', admin)).reviewed.includes(fresh.id));
+assert.ok(!good(await api('owner?alerts=1', admin)).leads.some((l) => l.id === fresh.id), 'opened request leaves the bell');
 assert.ok(good(await api(`owner?lead=${fresh.id}`, admin)).reviewed_at);
 assert.equal((await api('owner', admin, { action: 'lead_reviewed', id: 999999 })).status, 404);
 
@@ -47,4 +53,5 @@ const done = good(await api('owner', admin, { action: 'leads_reviewed_all' }));
 assert.ok(done.count >= 0);
 all = good(await api('owner', admin));
 assert.equal(all.leads.filter((l) => !all.reviewed.includes(l.id)).length, 0);
-console.log('PASS owner console: full quote request (message, shop quote line items, job, invoice, new-lead alerts), 400/401/404 guards, reviewed marks idempotent, mark-all clears the New Leads inbox.');
+assert.equal(good(await api('owner?alerts=1', admin)).count, 0);
+console.log('PASS owner console: alert bell feed, full quote request (message, shop quote line items, job, invoice, new-lead alerts), 400/401/404 guards, reviewed marks idempotent, mark-all clears the New Leads inbox.');
