@@ -299,7 +299,8 @@ function buyers() {
       <div class="actions" style="margin-top:0"><input readonly value="${PORTAL(b.token)}" style="flex:1;min-width:220px">
         <button class="btn gold" data-copy="${PORTAL(b.token)}">Copy link</button>
         <a class="btn" href="sms:${tel(b.phone)}?&body=${encodeURIComponent(`${b.business_name} lead portal (private, don't share): ` + PORTAL(b.token))}">Text it</a>
-        <a class="btn" href="/p/${b.token}" target="_blank" rel="noreferrer">Open their portal</a></div>
+        <a class="btn" href="/p/${b.token}" target="_blank" rel="noreferrer">Open their portal</a>
+        <a class="btn" href="/onboarding?shop=${b.id}">Set up this shop</a></div>
       <div class="actions"><button class="btn sm" data-active="${b.id}:${b.active ? 0 : 1}">${b.active ? 'Pause access' : 'Turn access back on'}</button>
         <button class="btn sm" data-relink="${b.id}">Make a new link (old one stops working)</button></div></div>`;
   }).join('');

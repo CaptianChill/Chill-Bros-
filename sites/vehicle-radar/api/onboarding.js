@@ -37,10 +37,10 @@ export default async function handler(req, res) {
       processor: ['none','square','stripe'].includes(b.processor) ? b.processor : 'none',
       processor_status: 'not_connected', owner_email: email,
     };
-    if (config.logo_url && !/^https:\/\//i.test(config.logo_url) && !/^\/img\/[\w.-]+$/.test(config.logo_url)) return res.status(400).json({ error: 'Use an HTTPS logo URL or an existing /img/ asset.' });
+    if (config.logo_url && !/^https:\/\//i.test(config.logo_url) && !/^\/(?:img|brand)\/[\w.-]+(?:\?v=\d+)?$/.test(config.logo_url)) return res.status(400).json({ error: 'Use an HTTPS logo URL or an existing /img/ or /brand/ image.' });
     const [, [saved]] = await sql.transaction([
       sql`UPDATE buyers SET business_name = ${name}, contact_name = ${clean(b.contact_name, 120)}, phone = ${clean(b.phone, 40)}, email = ${email}, services = ${services} WHERE id = ${id} RETURNING id`,
-      sql`INSERT INTO vr_business_settings (buyer_id, config) SELECT id, ${JSON.stringify(config)}::jsonb FROM buyers WHERE id = ${id} ON CONFLICT (buyer_id) DO UPDATE SET config = EXCLUDED.config, updated_at = now() RETURNING buyer_id`,
+      sql`INSERT INTO vr_business_settings (buyer_id, config) SELECT id, ${JSON.stringify(config)}::jsonb FROM buyers WHERE id = ${id} ON CONFLICT (buyer_id) DO UPDATE SET config = vr_business_settings.config || EXCLUDED.config, updated_at = now() RETURNING buyer_id`,
     ]);
     if (!saved) return res.status(404).json({ error: 'Business not found.' });
     return res.status(200).json({ ok: true });
