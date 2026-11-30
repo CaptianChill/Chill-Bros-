@@ -6,6 +6,34 @@ const CARD_STATUSES = ['new', 'working', 'sent', 'won', 'dead'];
 
 const positiveId = (value) => /^\d+$/.test(String(value)) && Number(value) > 0 && Number(value) <= 2147483647;
 
+const missingTable = (e) => e?.code === '42P01';
+// Optional workspace tables may not exist yet on a fresh database; treat them as empty.
+const optional = (promise) => promise.catch((e) => { if (missingTable(e)) return []; throw e; });
+
+// Everything about one quote request: the request itself, what the shop did with it
+// (customer record, quotes with line items, visits, jobs, invoices) and the new-lead alerts it produced.
+async function leadDetail(sql, id) {
+  const [lead] = await sql`SELECT * FROM leads WHERE id = ${id}`;
+  if (!lead) return null;
+  const [reviews, customers, appointments, alerts] = await Promise.all([
+    optional(sql`SELECT reviewed_at FROM vr_lead_reviews WHERE lead_id = ${id}`),
+    optional(sql`SELECT id, buyer_id, name, phone, email, vehicle, created_at FROM vr_customers WHERE source_lead_id = ${id} ORDER BY id`),
+    optional(sql`SELECT a.id, a.starts_at, a.duration_minutes, a.purpose, a.status FROM vr_appointments a
+      WHERE a.lead_id = ${id} OR a.customer_id IN (SELECT c.id FROM vr_customers c WHERE c.source_lead_id = ${id}) ORDER BY a.starts_at DESC`),
+    optional(sql`SELECT id, event, audience, channel, recipient, subject, body, status, error, created_at, sent_at FROM vr_notifications
+      WHERE dedupe_key LIKE ${`lead_received:lead:${id}:%`} ORDER BY id`),
+  ]);
+  const customerIds = customers.map((c) => Number(c.id));
+  const estimates = customerIds.length ? await optional(sql`SELECT id, buyer_id, customer_id, title, items, total_cents, deposit_cents, deposit_paid_cents,
+      status, scheduling, sent_at, approved_at, approved_name, created_at FROM vr_estimates WHERE customer_id = ANY(${customerIds}::bigint[]) ORDER BY created_at DESC`) : [];
+  const estimateIds = estimates.map((e) => Number(e.id));
+  const jobs = estimateIds.length ? await optional(sql`SELECT j.id, j.estimate_id, j.scheduled_at, j.status, j.booked_by,
+      i.id AS invoice_id, i.total_cents AS invoice_total_cents, i.paid_cents AS invoice_paid_cents, i.status AS invoice_status, i.created_at AS invoiced_at
+      FROM vr_jobs j LEFT JOIN vr_invoices i ON i.job_id = j.id AND i.buyer_id = j.buyer_id
+      WHERE j.estimate_id = ANY(${estimateIds}::bigint[]) ORDER BY j.scheduled_at`) : [];
+  return { lead, reviewed_at: reviews[0]?.reviewed_at || null, customers, estimates, jobs, appointments, alerts };
+}
+
 const lines = (v) => clean(v, 4000).split('\n').map((s) => s.trim()).filter(Boolean);
 
 export default async function handler(req, res) {
@@ -24,9 +52,16 @@ export default async function handler(req, res) {
   try {
     const sql = db();
     if (req.method === 'GET') {
+      const leadParam = req.query?.lead ?? new URL(req.url || '/', 'http://local').searchParams.get('lead');
+      if (leadParam != null) {
+        if (!positiveId(leadParam)) return res.status(400).json({ error: 'Choose a valid quote request.' });
+        const detail = await leadDetail(sql, Number(leadParam));
+        return detail ? res.status(200).json(detail) : res.status(404).json({ error: 'Quote request not found.' });
+      }
       // First owner sign-in after a deploy creates any missing workspace tables (idempotent, locked).
       let setupApplied = false;
-      try { setupApplied = await ensureSchema(sql); } catch (e) { console.error('[owner] schema setup failed', e?.code || e?.name || 'unknown'); }
+      let setupError = null;
+      try { setupApplied = await ensureSchema(sql); } catch (e) { setupError = { code: String(e?.code || e?.name || 'unknown').slice(0, 40), message: String(e?.message || '').slice(0, 300) }; console.error('[owner] schema setup failed', setupError.code, setupError.message); }
       const [leads, prospects, buyers, assignments] = await Promise.all([
         sql`SELECT * FROM leads ORDER BY created_at DESC LIMIT 1000`,
         sql`SELECT * FROM prospects ORDER BY score, created_at DESC LIMIT 2000`,
@@ -49,8 +84,12 @@ export default async function handler(req, res) {
           (SELECT coalesce(sum(i.total_cents), 0)::bigint FROM vr_invoices i WHERE i.buyer_id = b.id) AS invoiced_cents,
           (SELECT coalesce(sum(i.paid_cents), 0)::bigint + (SELECT coalesce(sum(e.deposit_paid_cents), 0) FROM vr_estimates e WHERE e.buyer_id = b.id
               AND NOT EXISTS (SELECT 1 FROM vr_jobs j JOIN vr_invoices i2 ON i2.job_id = j.id WHERE j.estimate_id = e.id)) FROM vr_invoices i WHERE i.buyer_id = b.id) AS collected_cents
-        FROM buyers b`; } catch (e) { if (e?.code !== '42P01') throw e; }
-      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, setupApplied, websiteRoutingReady: Boolean(websiteBuyer) });
+        FROM buyers b`; } catch (e) { if (!missingTable(e)) throw e; }
+      // Which quote requests the owner has already opened. Anything else shows as NEW.
+      let reviewed = [], reviewsReady = true;
+      try { reviewed = (await sql`SELECT lead_id FROM vr_lead_reviews`).map((r) => Number(r.lead_id)); }
+      catch (e) { if (!missingTable(e)) throw e; reviewsReady = false; }
+      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, reviewed, reviewsReady, setupApplied, setupError, websiteRoutingReady: Boolean(websiteBuyer) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     let b;
@@ -60,6 +99,7 @@ export default async function handler(req, res) {
       set_buyer_active: ['id'], new_buyer_link: ['id'], update_buyer: ['id'], assign_lead: ['id'],
       lead_status: ['id'], lead_note: ['id'], assign_card: ['prospect_id', 'buyer_id'],
       card_status: ['id'], card_note: ['id'], unassign_card: ['prospect_id', 'buyer_id'],
+      lead_reviewed: ['id'],
     };
     if (Object.hasOwn(idFields, b.action) && idFields[b.action].some((field) => !positiveId(b[field]))) {
       return res.status(400).json({ error: 'Choose a valid record and receiving business.' });
@@ -141,6 +181,15 @@ export default async function handler(req, res) {
       case 'lead_note': {
         const [row] = await sql`UPDATE leads SET owner_notes = ${clean(b.note, 2000)} WHERE id = ${Number(b.id)} RETURNING id`;
         return updated(row);
+      }
+      case 'lead_reviewed': {
+        const [row] = await sql`INSERT INTO vr_lead_reviews (lead_id) SELECT id FROM leads WHERE id = ${Number(b.id)}
+          ON CONFLICT (lead_id) DO UPDATE SET reviewed_at = vr_lead_reviews.reviewed_at RETURNING lead_id`;
+        return updated(row);
+      }
+      case 'leads_reviewed_all': {
+        const rows = await sql`INSERT INTO vr_lead_reviews (lead_id) SELECT id FROM leads ON CONFLICT (lead_id) DO NOTHING RETURNING lead_id`;
+        return res.status(200).json({ ok: true, count: rows.length });
       }
       case 'assign_card': {
         const [row] = await sql`WITH eligible AS (
