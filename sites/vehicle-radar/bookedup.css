@@ -1,0 +1,16 @@
+/* BookedUp product brand, powered by Chill Pros.
+   Swap the look here: colors, wordmark font and the partner logo size.
+   The lockup markup itself comes from bookedup.js. */
+:root{
+  --bu-ink:#F5F5F5;          /* "Booked" */
+  --bu-accent:#3DDC84;       /* "Up" */
+  --bu-muted:#71717A;        /* "powered by" */
+  --bu-font:var(--vp-font-display,system-ui,sans-serif);
+  --bu-size:22px;            /* wordmark size */
+  --bu-partner-h:42px;       /* Chill Pros logo height */
+}
+.bu-lockup{display:inline-flex;flex-direction:column;align-items:center;gap:4px;line-height:1}
+.bu-lockup .bu-word{font-family:var(--bu-font);font-style:italic;font-weight:800;font-size:var(--bu-size);letter-spacing:-.01em;color:var(--bu-ink)}
+.bu-lockup .bu-word span{color:var(--bu-accent)}
+.bu-lockup .bu-by{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--bu-muted)}
+.bu-lockup .bu-by img{height:var(--bu-partner-h);width:auto;display:block}

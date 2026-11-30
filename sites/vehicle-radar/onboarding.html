@@ -23,12 +23,12 @@ textarea{min-height:76px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:
 .summary{list-style:none;margin:0;padding:0}.summary li{display:flex;gap:10px;padding:10px 0;border-top:1px solid #ffffff12}.summary .ok{color:var(--vp-ok,#3DDC84)}.summary .todo{color:#F59E0B}
 .shoplist .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #ffffff12;flex-wrap:wrap}
 .pill{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;border:1px solid #3f3f46;color:#D4D4D8}.pill.live{border-color:var(--vp-ok,#3DDC84);color:var(--vp-ok,#3DDC84)}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}.bu-lockup{display:inline-flex;flex-direction:column;align-items:center;line-height:1}.bu-lockup b{font-family:var(--vp-font-display,system-ui);font-style:italic;font-weight:800;font-size:22px;letter-spacing:-.01em;color:#F5F5F5}.bu-lockup b span{color:#3DDC84}.bu-lockup small{margin-top:4px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#71717A}#status{min-height:24px;margin:10px 0 0}#status.bad{color:#FF5A6E}#status.good{color:var(--vp-ok,#3DDC84)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}#status{min-height:24px;margin:10px 0 0}#status.bad{color:#FF5A6E}#status.good{color:var(--vp-ok,#3DDC84)}
 .linkbox{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.linkbox input{flex:1;min-width:220px;margin:0!important}
 @media(max-width:720px){.open-word{display:none}.hours td{padding-right:4px}.hours select{padding:8px 4px!important}main{padding:16px}.fields,.plans{grid-template-columns:1fr}.stepper{grid-template-columns:repeat(3,1fr)}.card{padding:16px}}
-</style><link rel="stylesheet" href="/brand/platform.css"><meta name="theme-color" content="#08080B"></head>
+</style><link rel="stylesheet" href="/brand/platform.css"><meta name="theme-color" content="#08080B"><link rel="stylesheet" href="/bookedup.css?v=1"></head>
 <body><main>
-<div class="topbar"><a href="/owner#buyers">← Back to Shops</a><div class="bu-lockup" aria-label="BookedUp, powered by Chill Pros"><b>Booked<span>Up</span></b><small>powered by Chill Pros</small></div></div>
+<div class="topbar"><a href="/owner#buyers">← Back to Shops</a><div class="bu-lockup" data-bookedup-lockup></div></div>
 <h1 id="title">Launch a shop</h1>
 <p class="sub" id="lede">Six short steps. Everything saves as you go, so you can stop and pick it back up later.</p>
 <p id="status" role="status" aria-live="polite">Loading…</p>
@@ -246,4 +246,4 @@ document.addEventListener('change', (e) => {
     else list();
   } catch (err) { say(err.message, 'bad'); }
 })();
-</script><script src="/owner-alerts.js?v=1"></script></body></html>
+</script><script src="/owner-alerts.js?v=1"></script><script src="/bookedup.js?v=1"></script></body></html>

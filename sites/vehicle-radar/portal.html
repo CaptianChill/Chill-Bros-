@@ -31,7 +31,7 @@
 .msg-status{font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:2px 6px;border:1px solid #ffffff2a;border-radius:3px}
 .msg-status.sent{border-color:#16A34A;color:#4ade80}.msg-status.failed{border-color:#ef4444;color:#fca5a5}
 .notice-mode{padding:10px 14px;border-left:3px solid #9d5cff;background:#9d5cff14;margin:0 0 16px;font-size:13px}
-</style><style>.shop-branded header.top,.shop-branded main>header{border-bottom:3px solid var(--shop-accent)}.welcome-card{max-width:var(--vp-max,1280px);margin:16px auto 0;padding:18px 20px;border:1px solid rgba(var(--vp-gold-rgb),.45);border-radius:10px;background:#17171C;display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap;box-sizing:border-box}.welcome-card .eyebrow{margin:0 0 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--vp-gold)}.welcome-card ol{margin:8px 0 0;padding-left:20px;color:#D4D4D8;font-size:14px;line-height:1.6}.welcome-actions{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:700px){.welcome-card{margin:12px 16px 0}}.powered{margin:40px 0 24px;text-align:center}.bu-lockup{display:inline-flex;flex-direction:column;align-items:center;line-height:1}.bu-lockup b{font-family:var(--vp-font-display,system-ui);font-style:italic;font-weight:800;font-size:22px;letter-spacing:-.01em;color:#F5F5F5}.bu-lockup b span{color:#3DDC84}.bu-lockup small{margin-top:4px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#71717A}</style></head>
+</style><style>.shop-branded header.top,.shop-branded main>header{border-bottom:3px solid var(--shop-accent)}.welcome-card{max-width:var(--vp-max,1280px);margin:16px auto 0;padding:18px 20px;border:1px solid rgba(var(--vp-gold-rgb),.45);border-radius:10px;background:#17171C;display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap;box-sizing:border-box}.welcome-card .eyebrow{margin:0 0 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--vp-gold)}.welcome-card ol{margin:8px 0 0;padding-left:20px;color:#D4D4D8;font-size:14px;line-height:1.6}.welcome-actions{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:700px){.welcome-card{margin:12px 16px 0}}.powered{margin:40px 0 24px;text-align:center}</style><link rel="stylesheet" href="/bookedup.css?v=1"></head>
 <body class="race workspace portal-workspace studio-portal">
 <header class="top"><div class="in">
   <div style="display:flex;align-items:center;gap:12px"><img id="shopLogo" src="/brand/vp-logo-full-480.webp?v=10" alt="" hidden style="height:52px;width:auto"><div class="brand"><small id="shop">Lead Portal</small><b id="shopName">Pit Lane</b></div></div>
@@ -46,7 +46,7 @@
   <a class="tab" href="/business#today">Shop workspace →</a>
 </div></nav>
 <section id="welcome" class="welcome-card" hidden><div><p class="eyebrow">Welcome to BookedUp</p><b>Your shop is set up. Here's how it runs.</b><ol><li><b>Leads</b> land here. Call, text or quote them.</li><li><b>Shop workspace</b> turns a lead into an estimate, a booked job and an invoice.</li><li>A short <b>Get rolling</b> checklist there walks you through your first job.</li></ol></div><div class="welcome-actions"><a class="btn gold" href="/business#today">Open Get rolling</a><button class="btn" type="button" id="welcome-hide">Got it</button></div></section>
-<main id="app"><div class="empty">Loading your leads…</div></main><div class="powered"><div class="bu-lockup" aria-label="BookedUp, powered by Chill Pros"><b>Booked<span>Up</span></b><small>powered by Chill Pros</small></div></div>
+<main id="app"><div class="empty">Loading your leads…</div></main><div class="powered"><div class="bu-lockup" data-bookedup-lockup></div></div>
 <script src="/shop-brand.js?v=1"></script><script src="/app.js"></script>
 <script>
 const { esc, tel, when, pill, toast, card } = VR;
@@ -236,5 +236,5 @@ document.addEventListener('submit', e => { if(e.target.id === 'lead-search'){e.p
 window.addEventListener('hashchange', () => { TAB = currentTab(); F = 'open'; SEARCH = ''; if (!document.getElementById('tabs').hidden) { render(); window.scrollTo(0, 0); } });
 load();
 </script>
-</body>
+<script src="/bookedup.js?v=1"></script></body>
 </html>
