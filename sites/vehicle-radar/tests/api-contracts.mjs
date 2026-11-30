@@ -9,8 +9,18 @@ const asModule = text => 'data:text/javascript;base64,' + Buffer.from(text).toSt
 const util = (await fs.readFile(path.join(site, 'api/_util.js'), 'utf8'))
   .replace(/import\s*\{\s*neon\s*\}\s*from\s*['"]@neondatabase\/serverless['"];?/, 'const neon = () => globalThis.__qaSql;');
 const utilUrl = asModule(util);
+// Shared helpers with no relative imports of their own are inlined the same way.
+const helperUrls = { './_util.js': utilUrl };
+for (const helper of ['_slots', '_notify', '_schema-sql', '_schema']) {
+  try {
+    let source = await fs.readFile(path.join(site, `api/${helper}.js`), 'utf8');
+    for (const [spec, url] of Object.entries(helperUrls)) source = source.replaceAll(`'${spec}'`, JSON.stringify(url));
+    helperUrls[`./${helper}.js`] = asModule(source);
+  } catch {}
+}
 async function handler(name) {
-  const source = (await fs.readFile(path.join(site, `api/${name}.js`), 'utf8')).replace("'./_util.js'", JSON.stringify(utilUrl));
+  let source = await fs.readFile(path.join(site, `api/${name}.js`), 'utf8');
+  for (const [spec, url] of Object.entries(helperUrls)) source = source.replaceAll(`'${spec}'`, JSON.stringify(url));
   return (await import(asModule(source))).default;
 }
 const handlers = Object.fromEntries(await Promise.all(['lead', 'owner', 'portal'].map(async name => [name, await handler(name)])));
