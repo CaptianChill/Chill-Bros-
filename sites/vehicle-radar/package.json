@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "node tests/build.mjs",
-    "test": "node tests/api-contracts.mjs && node tests/vperformance-site.mjs && node tests/scheduling-notify.mjs"
+    "test": "node tools/build-schema.mjs --check && node tests/api-contracts.mjs && node tests/vperformance-site.mjs && node tests/scheduling-notify.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4"

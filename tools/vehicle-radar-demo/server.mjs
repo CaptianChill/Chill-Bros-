@@ -44,7 +44,9 @@ await pg.exec(`
     VALUES ('V Performance', 'Test V Owner', 'synthetic-vehicle-radar-vp-owner', '(210) 555-0199', 'shop@example.test'), ('Sample Shop', 'Test Second Owner', 'synthetic-vehicle-radar-other-owner', NULL, NULL)
     ON CONFLICT (token) DO NOTHING;
 `);
-for (const file of (await readdir(resolve(root,'migrations'))).filter(f=>f.endsWith('.sql')).sort()) {
+// VR_SKIP_MIGRATIONS=1 starts with only the base tables, like a fresh production database, so the
+// owner console's first sign-in has to create the workspace tables itself.
+if (process.env.VR_SKIP_MIGRATIONS !== '1') for (const file of (await readdir(resolve(root,'migrations'))).filter(f=>f.endsWith('.sql')).sort()) {
   await pg.exec(await readFile(resolve(root,'migrations',file),'utf8'));
 }
 }
