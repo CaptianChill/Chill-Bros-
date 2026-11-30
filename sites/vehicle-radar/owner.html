@@ -12,7 +12,17 @@
 <link rel="stylesheet" href="/race.css">
 <link rel="stylesheet" href="/interface.css?v=2">
 <link rel="stylesheet" href="/premium.css?v=1">
-<link rel="stylesheet" href="/brand/platform.css"><style>.owner-workspace .tabs .in{flex-wrap:wrap;row-gap:4px}.search{width:100%;margin:0 0 12px}.alert{border-left:3px solid #ef4444!important}.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}.pipe div{background:#ffffff0a;border-radius:6px;padding:8px 10px}.pipe b{display:block;font-size:18px}.pipe span{font-size:11px;color:#A1A1AA;text-transform:uppercase;letter-spacing:.04em}</style></head>
+<link rel="stylesheet" href="/brand/platform.css"><style>.owner-workspace .tabs .in{flex-wrap:wrap;row-gap:4px}.search{width:100%;margin:0 0 12px}.alert{border-left:3px solid #ef4444!important}.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}.pipe div{background:#ffffff0a;border-radius:6px;padding:8px 10px}.pipe b{display:block;font-size:18px}.pipe span{font-size:11px;color:#A1A1AA;text-transform:uppercase;letter-spacing:.04em}
+.newpill{display:inline-block;background:#f5c518;color:#111;font-size:11px;font-weight:800;letter-spacing:.06em;border-radius:4px;padding:2px 6px;vertical-align:middle;margin-left:6px}
+.leadbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid #f5c518!important;background:#f5c5180f!important}
+.qrow{cursor:pointer}.qrow:hover{border-color:#f5c51888!important}.qrow.unseen{border-left:3px solid #f5c518!important}
+.open-link{font-weight:700;white-space:nowrap}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.kv2{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:6px 14px;margin:8px 0 0}.kv2 dt{color:#A1A1AA;font-size:13px}.kv2 dd{margin:0;overflow-wrap:anywhere}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;background:#ffffff08;border-radius:6px;padding:10px 12px;margin:6px 0 0;line-height:1.5}
+.items{width:100%;border-collapse:collapse;margin:10px 0 0;font-size:14px}.items th,.items td{padding:7px 6px;border-bottom:1px solid #ffffff14;text-align:left;vertical-align:top}.items th{color:#A1A1AA;font-size:11px;text-transform:uppercase;letter-spacing:.05em}.items .r{text-align:right;white-space:nowrap}.items tfoot td{border-bottom:0;font-weight:700}
+.alertmsg{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+@media (max-width:560px){.kv2{grid-template-columns:1fr}.kv2 dt{margin-top:6px}}</style></head>
 <body class="race workspace owner-workspace">
 <header class="top"><div class="in">
   <div style="display:flex;align-items:center;gap:12px"><img src="/brand/vp-logo-full-480.webp?v=10" alt="V Performance" style="height:48px;width:auto"><div class="brand"><small>V Performance</small><b>Administration</b></div></div>
@@ -20,6 +30,7 @@
 </div></header>
 <nav class="tabs" id="tabs" hidden><div class="in">
   <button class="tab on" data-t="overview">Overview</button>
+  <button class="tab" data-t="new">New Leads <span class="n" id="n-new">0</span></button>
   <button class="tab" data-t="cards">Lead Cards <span class="n" id="n-cards">0</span></button>
   <button class="tab" data-t="quotes">Quote Requests <span class="n" id="n-quotes">0</span></button>
   <button class="tab" data-t="buyers">Shops <span class="n" id="n-buyers">0</span></button>
@@ -38,17 +49,27 @@
 const { esc, tel, when, pill, toast, card } = VR;
 let PIN = sessionStorage.getItem('vr_pin') || '';
 let D = { leads: [], prospects: [], buyers: [], assignments: [] };
-const TABS = ['overview', 'cards', 'quotes', 'buyers'];
-const currentTab = () => TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+const TABS = ['overview', 'new', 'cards', 'quotes', 'buyers'];
+const leadHash = () => { const m = location.hash.match(/^#lead\/(\d+)$/); return m ? Number(m[1]) : null; };
+const currentTab = () => leadHash() ? 'lead' : TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
 let TAB = currentTab(), CF = 'new', QF = 'all', KF = 'all', SEARCH = '';
+let DETAIL = null, DETAIL_ERR = '', SEEN_LOCAL = new Set();
+try { SEEN_LOCAL = new Set(JSON.parse(localStorage.getItem('vp_seen_leads') || '[]').map(Number)); } catch {}
+const saveSeen = () => { try { localStorage.setItem('vp_seen_leads', JSON.stringify([...SEEN_LOCAL].slice(-2000))); } catch {} };
+let KNOWN_LEADS = null; // lead ids seen by this page, to spot brand-new arrivals between refreshes
+const isNew = (l) => !(D.reviewed || []).includes(Number(l.id)) && !SEEN_LOCAL.has(Number(l.id));
+const newLeads = () => D.leads.filter(isNew);
+const money2 = (c) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(c || 0) / 100);
+const leadTitle = (l) => l.kind === 'commercial' && l.company ? l.company : l.name;
+const leadSummary = (l) => [l.service, l.coverage, l.vehicle].filter(Boolean).map(esc).join(' · ') || 'No details given';
 const money = (c) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(c || 0) / 100);
 const pipeFor = (id) => (D.pipeline || []).find((p) => String(p.buyer_id) === String(id)) || {};
 const matches = (...xs) => !SEARCH || xs.join(' ').toLowerCase().includes(SEARCH.toLowerCase());
 const searchBox = (ph) => `<input class="search" id="owner-search" type="search" placeholder="${ph}" value="${esc(SEARCH)}">`;
 const PORTAL = (t) => `${location.origin}/p/${t}`;
 
-async function api(method, payload) {
-  const r = await fetch('/api/owner', { method, headers: { 'Content-Type': 'application/json', 'x-admin-pin': PIN }, body: payload ? JSON.stringify(payload) : undefined });
+async function api(method, payload, query) {
+  const r = await fetch('/api/owner' + (query || ''), { method, headers: { 'Content-Type': 'application/json', 'x-admin-pin': PIN }, body: payload ? JSON.stringify(payload) : undefined });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) { const had = sessionStorage.getItem('vr_pin'); sessionStorage.removeItem('vr_pin'); if (had) location.reload(); throw new Error('Wrong PIN'); }
   if (!r.ok) throw new Error(j.error || 'Something went wrong');
@@ -70,6 +91,8 @@ async function load(keepScroll) {
   document.getElementById('who').innerHTML = 'Signed in <button class="btn sm" id="signout" type="button">Sign out</button>';
   document.getElementById('n-cards').textContent = D.prospects.filter((p) => p.owner_status === 'new').length;
   document.getElementById('n-quotes').textContent = D.leads.filter((l) => l.status === 'new').length;
+  announceNewLeads();
+  if (TAB === 'lead') openLead(leadHash(), true);
   document.getElementById('n-buyers').textContent = D.buyers.filter((b) => b.active).length;
   render(keepScroll);
 }
@@ -108,6 +131,120 @@ function overview() {
   <div class="panel"><b>Latest shop activity</b>${recent.length ? recent.map((r) => `<div class="row" style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><div><b>${esc(r.n)}</b><div class="meta">${r.k} · ${esc(r.b)} · sent ${when(r.t)}</div></div>${pill(r.s)}</div>`).join('') : '<p class="meta">Nothing sent yet. Add a shop, then send it lead cards.</p>'}</div>`;
 }
 
+
+// ---- New-lead alerts: badge, page title, banner, pop-up and the New Leads inbox.
+const BASE_TITLE = document.title;
+function announceNewLeads() {
+  const fresh = newLeads();
+  document.getElementById('n-new').textContent = fresh.length;
+  document.title = (fresh.length ? `(${fresh.length}) ` : '') + BASE_TITLE;
+  const ids = D.leads.map((l) => Number(l.id));
+  if (KNOWN_LEADS) {
+    const arrived = fresh.filter((l) => !KNOWN_LEADS.has(Number(l.id)));
+    if (arrived.length) {
+      const l = arrived[0];
+      toast(arrived.length > 1 ? `${arrived.length} new quote requests just came in` : `New quote request: ${leadTitle(l)}`);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { const n = new Notification(arrived.length > 1 ? `${arrived.length} new V Performance leads` : `New lead: ${leadTitle(l)}`, { body: arrived.length > 1 ? 'Open the owner console to review them.' : `${[l.service, l.vehicle].filter(Boolean).join(' · ') || 'Quote request'} · ${l.phone || ''}`, tag: 'vp-lead-' + l.id }); n.onclick = () => { window.focus(); location.hash = 'lead/' + l.id; }; } catch {}
+      }
+    }
+  }
+  KNOWN_LEADS = new Set(ids);
+}
+function newBanner() {
+  const fresh = newLeads();
+  if (!fresh.length) return '';
+  const l = fresh[0];
+  return `<div class="panel leadbar"><div><b>${fresh.length === 1 ? '1 new quote request' : `${fresh.length} new quote requests`} waiting for you</b><div class="meta">Latest: ${esc(leadTitle(l))} · ${leadSummary(l)} · ${when(l.created_at)}</div></div><a class="btn gold" href="#new">Review new leads</a></div>`;
+}
+const alertsButton = () => ('Notification' in window && Notification.permission === 'default') ? '<button class="btn" id="enable-alerts" type="button">Turn on pop-up alerts</button>' : '';
+function leadRow(l) {
+  const preview = l.notes ? (l.notes.length > 160 ? l.notes.slice(0, 160) + '…' : l.notes) : '';
+  return `<a class="panel qrow ${isNew(l) ? 'unseen' : ''}" href="#lead/${l.id}" style="display:block;color:inherit;text-decoration:none">
+    <div class="row"><div><div class="name">${esc(leadTitle(l))}${isNew(l) ? '<span class="newpill">NEW</span>' : ''} <span class="pill ${l.kind === 'commercial' ? 'assigned' : 'contacted'}">${l.kind === 'commercial' ? 'Commercial' : 'Local'}</span></div>
+      <div class="meta">${leadSummary(l)}</div>
+      <div class="meta">${esc(l.phone)}${l.email ? ' · ' + esc(l.email) : ''} · came in ${when(l.created_at)}</div>
+      ${preview ? `<div class="meta">"${esc(preview)}"</div>` : ''}
+      <div class="meta">${l.buyer_id ? `Sent to <b>${esc(buyerName(l.buyer_id))}</b>` : '<b style="color:#f5c518">Not sent to a shop yet</b>'}</div></div>
+      <span class="open-link">Open full request →</span></div></a>`;
+}
+function newTab() {
+  const fresh = newLeads();
+  const note = D.reviewsReady === false ? '<div class="panel alert"><b>Reviewed marks are saved on this device only for now.</b><p class="meta">Reload the console once so it can finish setting up, then they sync to every device.</p></div>' : '';
+  return `<div class="row"><div><h2 class="sec">New Leads</h2><p class="sub">Quote requests you haven't opened yet, newest first. Open one to see everything the customer sent, what the shop quoted, and the alerts that went out.</p></div>
+    <div class="actions" style="margin:0">${alertsButton()}${fresh.length ? '<button class="btn" id="review-all" type="button">Mark all reviewed</button>' : ''}</div></div>${note}
+    ${fresh.length ? fresh.map(leadRow).join('') : `<div class="empty">You're caught up. New quote requests show up here the moment they come in (this page checks every minute).<br><a href="#quotes">See all quote requests</a></div>`}`;
+}
+
+// ---- Full quote request.
+let BACK = 'quotes';
+async function openLead(id, quiet) {
+  if (!id) return;
+  if (!quiet) { DETAIL = null; DETAIL_ERR = ''; render(); }
+  try {
+    const d = await api('GET', null, `?lead=${id}`);
+    if (leadHash() !== id) return;
+    DETAIL = d; DETAIL_ERR = '';
+    const l = D.leads.find((x) => Number(x.id) === id);
+    if (l && isNew(l)) {
+      SEEN_LOCAL.add(id); saveSeen();
+      api('POST', { action: 'lead_reviewed', id }).then(() => { (D.reviewed = D.reviewed || []).push(id); }).catch(() => {});
+      announceNewLeads();
+    }
+  } catch (e) { if (leadHash() === id) DETAIL_ERR = e.message; }
+  if (TAB === 'lead') render(true);
+}
+const row2 = (k, v) => v ? `<dt>${esc(k)}</dt><dd>${v}</dd>` : '';
+const AUDIENCE = { customer: 'Customer receipt', shop: 'Shop alert', owner: 'Your alert' };
+function estimateBlock(e, jobs) {
+  const items = Array.isArray(e.items) ? e.items : [];
+  const job = jobs.find((j) => String(j.estimate_id) === String(e.id));
+  return `<div class="alertmsg"><div class="row"><div><b>${esc(e.title)}</b><div class="meta">Quote #${esc(e.id)} · written ${when(e.created_at)}${e.sent_at ? ` · sent ${when(e.sent_at)}` : ' · not sent yet'}</div></div>${pill(e.status)}</div>
+    <div style="overflow-x:auto"><table class="items"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Amount</th></tr></thead><tbody>
+    ${items.map((i) => `<tr><td>${esc(i.description)}</td><td class="r">${esc(i.quantity)}</td><td class="r">${money2(i.unit_price_cents)}</td><td class="r">${money2(Number(i.quantity) * Number(i.unit_price_cents))}</td></tr>`).join('') || '<tr><td colspan="4" class="meta">No line items</td></tr>'}
+    </tbody><tfoot><tr><td colspan="3">Total</td><td class="r">${money2(e.total_cents)}</td></tr>
+    ${Number(e.deposit_cents) ? `<tr><td colspan="3" class="meta">Deposit (paid ${money2(e.deposit_paid_cents)})</td><td class="r">${money2(e.deposit_cents)}</td></tr>` : ''}</tfoot></table></div>
+    ${e.approved_at ? `<div class="meta">Approved by ${esc(e.approved_name || 'customer')} · ${when(e.approved_at)}</div>` : '<div class="meta">Waiting on customer approval.</div>'}
+    ${job ? `<div class="meta">Job: ${when(job.scheduled_at)} · ${esc(job.status.replace('_', ' '))}${job.booked_by === 'customer' ? ' · booked by customer' : ''}${job.invoice_id ? ` · Invoice ${money2(job.invoice_total_cents)}, paid ${money2(job.invoice_paid_cents)} (${esc(job.invoice_status)})` : ''}</div>` : ''}</div>`;
+}
+function leadView() {
+  const id = leadHash();
+  const back = `<p style="margin:0 0 12px"><a class="btn sm" href="#${BACK}">← Back</a></p>`;
+  if (DETAIL_ERR) return back + `<div class="empty">${esc(DETAIL_ERR)}</div>`;
+  if (!DETAIL || Number(DETAIL.lead.id) !== id) return back + '<div class="empty">Opening quote request…</div>';
+  const { lead: l, estimates, jobs, appointments, alerts } = DETAIL;
+  const shopQuotes = estimates.length ? estimates.map((e) => estimateBlock(e, jobs)).join('')
+    : `<p class="meta">${l.buyer_id ? `${esc(buyerName(l.buyer_id))} hasn't written a quote for this request yet.` : 'Send this request to a shop so they can quote it.'}</p>`;
+  const visits = appointments.length ? appointments.map((a) => `<div class="meta">${when(a.starts_at)} · ${esc(a.duration_minutes)} min${a.purpose ? ' · ' + esc(a.purpose) : ''} ${pill(a.status)}</div>`).join('') : '';
+  const alertList = alerts.length ? alerts.map((a) => `<div class="alertmsg"><div class="row"><div><b>${AUDIENCE[a.audience] || esc(a.audience)}</b> <span class="meta">${a.channel === 'sms' ? 'Text' : 'Email'} to ${esc(a.recipient)}</span></div>${a.status === 'held' ? '<span class="pill new">preview, not sent</span>' : pill(a.status)}</div>
+      ${a.subject ? `<div class="meta" style="margin-top:4px"><b>${esc(a.subject)}</b></div>` : ''}<div class="msg">${esc(a.body)}</div>${a.error ? `<div class="meta">${esc(a.error)}</div>` : ''}</div>`).join('')
+    : '<p class="meta">No alerts were recorded for this request. They are recorded for requests that arrive after alerts were switched on, for anyone with a phone or email on file.</p>';
+  return `${back}
+  <div class="panel"><div class="row"><div><h2 class="sec" style="margin:0">${esc(leadTitle(l))}</h2>
+    <div class="meta">Quote request #${esc(l.id)} · came in ${when(l.created_at)}${DETAIL.reviewed_at ? ` · first opened ${when(DETAIL.reviewed_at)}` : ''}</div></div>
+    <div>${pill(l.kind === 'commercial' ? 'commercial' : 'local')} ${pill(l.status)}</div></div></div>
+  <div class="dgrid">
+    <div class="panel"><b>Customer</b><dl class="kv2">
+      ${row2('Name', esc(l.name))}${row2('Business', esc(l.company))}
+      ${row2('Phone', l.phone ? `<a href="tel:${tel(l.phone)}">${esc(l.phone)}</a> · <a href="sms:${tel(l.phone)}">Text</a>` : '')}
+      ${row2('Email', l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : '')}
+      ${row2('Fleet size', esc(l.fleet_size))}${row2('Vehicle types', esc(l.vehicle_types))}${row2('ZIP', esc(l.zip))}
+      ${row2('OK to contact', l.consent ? 'Yes' : 'No')}</dl></div>
+    <div class="panel"><b>Vehicle &amp; work</b><dl class="kv2">
+      ${row2('Vehicle', esc(l.vehicle) || 'Not given')}${row2('Service', esc(l.service) || 'Not given')}
+      ${row2('Coverage', esc(l.coverage))}${row2('Timeline', esc(l.timeline))}${row2('Source', esc(String(l.source || '').replace(/\s*\/\s*$/, '')))}</dl></div>
+  </div>
+  <div class="panel"><b>What the customer wrote</b>${l.notes ? `<div class="msg">${esc(l.notes)}</div>` : '<p class="meta">No message.</p>'}</div>
+  <div class="panel"><b>Shop &amp; follow-up</b>
+    <div class="meta" style="margin-top:6px">${l.buyer_id ? `Sent to <b>${esc(buyerName(l.buyer_id))}</b> ${when(l.assigned_at)} · shop status ${pill(l.buyer_status)}` : '<b style="color:#f5c518">Not sent to a shop yet.</b>'}</div>
+    ${l.buyer_notes ? `<div class="meta">Shop notes: "${esc(l.buyer_notes)}"</div>` : ''}
+    <div class="actions"><select id="qb-${l.id}">${buyerOptions(l.buyer_id)}</select><button class="btn pink" data-qsend="${l.id}">${l.buyer_id ? 'Change shop' : 'Send to shop'}</button>
+      <select data-qstatus="${l.id}" aria-label="Request status">${['new', 'assigned', 'sold', 'junk'].map((st) => `<option ${st === l.status ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
+    <label class="f">Your notes (only you see these)</label><textarea data-qnote="${l.id}" placeholder="Called, left voicemail…">${esc(l.owner_notes || '')}</textarea></div>
+  <div class="panel"><b>Shop quote${estimates.length === 1 ? '' : 's'}</b>${shopQuotes}${visits ? `<div class="alertmsg"><b>Visits</b>${visits}</div>` : ''}</div>
+  <div class="panel"><b>New-lead alerts for this request</b><p class="meta" style="margin:4px 0 0">The messages the site wrote when this request came in: the customer's receipt, the shop's prompt, and your own alert.</p>${alertList}</div>`;
+}
+
 function cards() {
   const list = D.prospects.filter((p) => (CF === 'all' || p.owner_status === CF) && matches(p.name, p.need, p.type, p.found_by, JSON.stringify(p.contact || [])));
   const chips = ['new', 'working', 'sent', 'won', 'dead', 'all'].map((s) => `<button class="chip ${CF === s ? 'on' : ''}" data-cf="${s}">${s === 'new' ? 'New' : s[0].toUpperCase() + s.slice(1)} (${s === 'all' ? D.prospects.length : D.prospects.filter((p) => p.owner_status === s).length})</button>`).join('');
@@ -142,8 +279,8 @@ function quotes() {
   const list = D.leads.filter((l) => (QF === 'all' || l.status === QF) && (KF === 'all' || (l.kind || 'local') === KF) && matches(l.name, l.company, l.phone, l.email, l.vehicle, l.service, l.zip));
   const kchips = ['all', 'local', 'commercial'].map((k) => `<button class="chip ${KF === k ? 'on' : ''}" data-kf="${k}">${k === 'all' ? 'Local + Commercial' : k === 'local' ? 'Local shoppers' : 'Commercial'} (${k === 'all' ? D.leads.length : D.leads.filter((l) => (l.kind || 'local') === k).length})</button>`).join('');
   const chips = ['new', 'assigned', 'sold', 'junk', 'all'].map((s) => `<button class="chip ${QF === s ? 'on' : ''}" data-qf="${s}">${s[0].toUpperCase() + s.slice(1)} (${s === 'all' ? D.leads.length : D.leads.filter((l) => l.status === s).length})</button>`).join('');
-  const body = list.length ? list.map((l) => `<div class="panel">
-    <div class="row"><div><div class="name">${l.kind === 'commercial' ? `${esc(l.company)} <span class="pill assigned">Commercial</span>` : `${esc(l.name)} <span class="pill contacted">Local</span>`}</div>
+  const body = list.length ? list.map((l) => `<div class="panel ${isNew(l) ? 'qrow unseen' : ''}" style="cursor:auto">
+    <div class="row"><div><div class="name"><a href="#lead/${l.id}" style="color:inherit">${esc(leadTitle(l))}</a>${isNew(l) ? '<span class="newpill">NEW</span>' : ''} ${l.kind === 'commercial' ? '<span class="pill assigned">Commercial</span>' : '<span class="pill contacted">Local</span>'}</div>
       ${l.kind === 'commercial' ? `<div class="meta">Contact: ${esc(l.name)} · ${esc(l.fleet_size)} vehicle(s)${l.vehicle_types ? ' · ' + esc(l.vehicle_types) : ''}</div>` : ''}
       <div class="meta"><a href="tel:${tel(l.phone)}">${esc(l.phone)}</a>${l.email ? ` · <a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ''}</div>
       <div class="meta">${esc(l.service)} · ${esc(l.coverage)} · ${esc(l.vehicle) || 'vehicle n/a'} · ${esc(l.timeline)} · ZIP ${esc(l.zip) || 'n/a'}</div>
@@ -151,7 +288,7 @@ function quotes() {
       <div class="meta">Came in ${when(l.created_at)} · source: ${esc(l.source)}</div>
       ${l.buyer_id ? `<div class="meta">Sent to <b>${esc(buyerName(l.buyer_id))}</b> ${pill(l.buyer_status)}${l.buyer_notes ? ` <i>"${esc(l.buyer_notes)}"</i>` : ''}</div>` : ''}
     </div>${pill(l.status)}</div>
-    <div class="actions"><select id="qb-${l.id}">${buyerOptions(l.buyer_id)}</select><button class="btn pink" data-qsend="${l.id}">${l.buyer_id ? 'Change shop' : 'Send to shop'}</button>
+    <div class="actions"><a class="btn gold" href="#lead/${l.id}">Open full request</a><select id="qb-${l.id}">${buyerOptions(l.buyer_id)}</select><button class="btn pink" data-qsend="${l.id}">${l.buyer_id ? 'Change shop' : 'Send to shop'}</button>
       <select data-qstatus="${l.id}" aria-label="Request status">${['new', 'assigned', 'sold', 'junk'].map((s) => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     <label class="f">Your notes (only you see these)</label><textarea data-qnote="${l.id}" placeholder="Called, left voicemail…">${esc(l.owner_notes || '')}</textarea>
   </div>`).join('') : '<div class="empty">No quote requests here yet. Share your quote page to start collecting them.</div>';
@@ -188,7 +325,9 @@ function buyers() {
 
 function render(keepScroll) {
   document.querySelectorAll('.tab').forEach((t) => { const active = t.dataset.t === TAB; t.classList.toggle('on', active); t.setAttribute('aria-current', active ? 'page' : 'false'); });
-  document.getElementById('app').innerHTML = { overview, cards, quotes, buyers }[TAB]();
+  document.querySelectorAll('.tab').forEach((t) => { if (TAB === 'lead' && t.dataset.t === BACK) t.classList.add('on'); });
+  const html = { overview, new: newTab, cards, quotes, buyers, lead: leadView }[TAB]();
+  document.getElementById('app').innerHTML = (TAB === 'new' || TAB === 'lead' ? '' : newBanner()) + html;
   if (!keepScroll) window.scrollTo(0, 0);
 }
 
@@ -196,6 +335,8 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('button, a'); if (!t) return;
   const d = t.dataset;
   if (t.id === 'signout') { sessionStorage.removeItem('vr_pin'); location.reload(); return; }
+  if (t.id === 'enable-alerts') { try { await Notification.requestPermission(); } catch {} toast(Notification.permission === 'granted' ? 'Pop-up alerts are on for this browser' : 'Pop-up alerts are off'); render(true); return; }
+  if (t.id === 'review-all') { if (confirm('Mark every quote request as reviewed?')) { newLeads().forEach((l) => SEEN_LOCAL.add(Number(l.id))); saveSeen(); act({ action: 'leads_reviewed_all' }, 'All caught up'); } return; }
   if (d.t) { if (TAB !== d.t) location.hash = d.t; }
   else if (d.cf) { CF = d.cf; render(); }
   else if (d.qf) { QF = d.qf; render(); }
@@ -225,7 +366,24 @@ document.addEventListener('change', (e) => {
   else if (d.qnote) act({ action: 'lead_note', id: d.qnote, note: e.target.value }, 'Note saved');
 });
 document.addEventListener('input', (e) => { if (e.target.id !== 'owner-search') return; SEARCH = e.target.value; const pos = e.target.selectionStart; render(true); const box = document.getElementById('owner-search'); box.focus(); box.setSelectionRange(pos, pos); });
-window.addEventListener('hashchange', () => { TAB = currentTab(); SEARCH = ''; if (!document.getElementById('tabs').hidden) render(); });
+window.addEventListener('hashchange', () => {
+  if (TAB !== 'lead') BACK = TAB;
+  TAB = currentTab(); SEARCH = '';
+  if (document.getElementById('tabs').hidden) return;
+  if (TAB === 'lead') openLead(leadHash()); else render();
+});
+// Check for new quote requests every minute while the console is open, and right away when you come back to it.
+async function refresh() {
+  if (!PIN || document.getElementById('tabs').hidden || mutationPending || document.visibilityState !== 'visible') return;
+  try { D = await api('GET'); } catch { return; }
+  document.getElementById('n-cards').textContent = D.prospects.filter((p) => p.owner_status === 'new').length;
+  document.getElementById('n-quotes').textContent = D.leads.filter((l) => l.status === 'new').length;
+  announceNewLeads();
+  const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (!typing && TAB !== 'lead') render(true);
+}
+setInterval(refresh, 60000);
+document.addEventListener('visibilitychange', refresh);
 document.getElementById('go').onclick = async () => {
   const button = document.getElementById('go');
   if (button.disabled) return;
