@@ -1,8 +1,11 @@
 import { db, body, clean, rateLimit, clientIp, noStore, configuredVPerformanceBuyerId, VPERFORMANCE_BUYER_NAMES } from './_util.js';
 import { notify, buyerRow, siteUrl } from './_notify.js';
+import { shopBySlug, isVPerformance } from './_shops.js';
+import { shopInfo } from './_shopinfo.js';
 
 export default async function handler(req, res) {
   noStore(res);
+  if (req.method === 'GET') return shopInfo(req, res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!rateLimit(`lead:${clientIp(req)}`, 5, 60 * 60 * 1000)) return res.status(429).json({ error: 'Too many requests. Please try again in a bit.' });
   let b;
@@ -19,9 +22,15 @@ export default async function handler(req, res) {
     const sql = db();
     // Public callers choose a known business slug, never an arbitrary tenant id.
     const branded = b.business === 'vperformance' || b.site === 'vperformance' || clean(b.source, 120).startsWith('V Performance page / ');
-    if (b.business && b.business !== 'vperformance') return res.status(400).json({ error: 'Unknown business.' });
-    let buyerId = null;
-    if (branded) {
+    let buyerId = null, shopSource = '';
+    if (b.business && b.business !== 'vperformance') {
+      // Another shop's own website (/s/<slug>): the lead goes straight to that shop.
+      const shop = await shopBySlug(sql, clean(b.business, 60)).catch((e) => { if (e?.code === '42P01') return null; throw e; });
+      if (!shop) return res.status(400).json({ error: 'Unknown business.' });
+      if (isVPerformance(shop)) return res.status(400).json({ error: 'Unknown business.' });
+      buyerId = shop.id; shopSource = `${shop.business_name} website / `;
+    }
+    if (branded && !shopSource) {
       const configuredId = configuredVPerformanceBuyerId();
       const buyers = await sql`SELECT id FROM buyers WHERE regexp_replace(lower(business_name), '[^a-z0-9]', '', 'g') = ANY(${VPERFORMANCE_BUYER_NAMES}::text[]) AND active = true AND (${configuredId}::integer IS NULL OR id = ${configuredId})`;
       // Never lose a customer inquiry: if the shop can't be matched exactly, save it unassigned for the owner to route.
@@ -30,7 +39,7 @@ export default async function handler(req, res) {
     }
     const normalizedPhone = phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
     const vehicle = clean(b.vehicle, 160), service = clean(b.service, 80);
-    const source = branded ? 'V Performance page / ' + clean(clean(b.source, 120).replace(/^V Performance page \/ /, ''), 95) : clean(b.source, 120);
+    const source = branded && !shopSource ? 'V Performance page / ' + clean(clean(b.source, 120).replace(/^V Performance page \/ /, ''), 95) : shopSource ? clean(shopSource + clean(b.source, 80), 120) : clean(b.source, 120);
     // Serialize matching submissions across serverless instances; the second statement
     // takes a fresh READ COMMITTED snapshot after acquiring the transaction lock.
     const [, inserted] = await sql.transaction([

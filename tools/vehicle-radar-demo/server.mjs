@@ -85,21 +85,29 @@ if (process.env.VR_FAKE_SQUARE === '1') {
   process.env.SQUARE_SANDBOX_MERCHANTS_JSON = JSON.stringify({ [buyerId]: { access_token: 'fake', location_id: 'LOC1', merchant_id: 'MER1' } });
   process.env.SQUARE_SANDBOX_WEBHOOK_SIGNATURE_KEY = 'fake-signature-key';
   process.env.SQUARE_SANDBOX_WEBHOOK_URL = 'https://fixture.test/api/square-webhook';
+  // BookedUp's own (fake) Square account for shop bills.
+  process.env.BOOKEDUP_SQUARE_SANDBOX_JSON = JSON.stringify({ access_token: 'fake-platform', location_id: 'LOC2', merchant_id: 'MER2' });
   const orders = new Map(); let n = 0;
   const realFetch = globalThis.fetch;
   globalThis.fakeSquarePayments = new Map();
+  globalThis.fakeSquarePaid = new Set();
+  globalThis.fakeSquareOrders = orders;
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
     if (!u.startsWith('https://connect.squareupsandbox.com')) return realFetch(url, init);
     const path = u.slice('https://connect.squareupsandbox.com'.length);
-    if (path === '/v2/merchants/me') return Response.json({ merchant: { id: 'MER1' } });
-    if (path.startsWith('/v2/locations/')) return Response.json({ location: { merchant_id: 'MER1', status: 'ACTIVE', currency: 'USD' } });
-    if (path === '/v2/online-checkout/payment-links') { const b = JSON.parse(init.body); const order_id = 'ORD' + (++n); orders.set(order_id, b.quick_pay.price_money.amount); return Response.json({ payment_link: { url: 'https://sandbox.square.link/u/' + order_id, order_id } }); }
-    if (path.startsWith('/v2/payments/')) { const id = decodeURIComponent(path.slice(13)); const order_id = id.replace(/^PAY/, 'ORD'); return Response.json({ payment: { id, order_id, location_id: 'LOC1', status: 'COMPLETED', amount_money: { amount: orders.get(order_id), currency: 'USD' } } }); }
+    const platform = String(init.headers?.Authorization || '').endsWith('fake-platform');
+    const mer = platform ? 'MER2' : 'MER1', loc = platform ? 'LOC2' : 'LOC1';
+    if (path === '/v2/merchants/me') return Response.json({ merchant: { id: mer } });
+    if (path.startsWith('/v2/locations/')) return Response.json({ location: { merchant_id: mer, status: 'ACTIVE', currency: 'USD' } });
+    if (path === '/v2/online-checkout/payment-links') { const b = JSON.parse(init.body); const order_id = 'ORD' + (++n); orders.set(order_id, { amount: b.quick_pay.price_money.amount, loc: b.quick_pay.location_id, redirect: b.checkout_options?.redirect_url, name: b.quick_pay.name }); return Response.json({ payment_link: { url: 'https://sandbox.square.link/u/' + order_id, order_id } }); }
+    // Orders: a payment exists once the test "paid" the order (globalThis.fakeSquarePaid).
+    if (path.startsWith('/v2/orders/')) { const id = decodeURIComponent(path.slice(11)); const o = orders.get(id); if (!o) return Response.json({ errors: [{ code: 'NOT_FOUND' }] }, { status: 404 }); return Response.json({ order: { id, location_id: o.loc, state: globalThis.fakeSquarePaid?.has(id) ? 'COMPLETED' : 'OPEN', tenders: globalThis.fakeSquarePaid?.has(id) ? [{ payment_id: id.replace(/^ORD/, 'PAY') }] : [] } }); }
+    if (path.startsWith('/v2/payments/')) { const id = decodeURIComponent(path.slice(13)); const order_id = id.replace(/^PAY/, 'ORD'); const o = orders.get(order_id) || {}; return Response.json({ payment: { id, order_id, location_id: o.loc, status: 'COMPLETED', receipt_url: 'https://squareupsandbox.com/receipt/preview/' + id, amount_money: { amount: o.amount, currency: 'USD' } } }); }
     return Response.json({ errors: [{ code: 'NOT_FOUND' }] }, { status: 404 });
   };
 }
-for (const name of ['audit','onboarding','business','customer','payments','square-checkout','square-webhook']) {
+for (const name of ['audit','onboarding','business','customer','payments','square-checkout','square-webhook','shop','bill','daily','scan']) {
   try { actions[`/api/${name}`]=(await import(`../../sites/vehicle-radar/api/${name}.js`)).default; }
   catch (error) { if(error.code!=='ERR_MODULE_NOT_FOUND')throw error; }
 }
@@ -113,6 +121,7 @@ const server = createServer(async (req, res) => {
     const parsed = new URL(req.url, 'http://localhost');
     const { pathname } = parsed;
     req.query = Object.fromEntries(parsed.searchParams);
+    if (process.env.VR_FAKE_SQUARE === '1' && pathname === '/__fake-square/pay') { globalThis.fakeSquarePaid.add(parsed.searchParams.get('order')); res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ok: true, order: globalThis.fakeSquareOrders.get(parsed.searchParams.get('order')) || null })); return; }
     if (actions[pathname]) {
       let data = '';
       for await (const chunk of req) data += chunk;
@@ -131,10 +140,11 @@ const server = createServer(async (req, res) => {
     }
     // The public V Performance site lives in vperformance/ (Vercel cleanUrls serves /vperformance and /vperformance/quote).
     const file = /^\/p\/[^/]+$/.test(pathname) ? '/portal.html'
+      : /^\/s\/[a-z0-9-]+(?:\/quote)?$/.test(pathname) ? '/shop.html'
       : pathname === '/vperformance' ? '/vperformance/index.html'
       : /^\/vperformance\/[\w-]+$/.test(pathname) ? `${pathname}.html`
       : extname(pathname) ? pathname : `${pathname}.html`;
-    if (!/^(?:\/(?:vperformance|index|owner|portal|business|customer|audit|onboarding)\.html|\/vperformance\/[\w-]+\.(?:html|css|js)|\/img\/[\w.-]+|\/brand\/[\w./-]+|\/[\w-]+\.(?:css|js|webmanifest|png|webp))$/.test(file)) {
+    if (!/^(?:\/(?:vperformance|index|owner|portal|business|customer|audit|onboarding|shop|bill)\.html|\/vperformance\/[\w-]+\.(?:html|css|js)|\/img\/[\w.-]+|\/brand\/[\w./-]+|\/[\w-]+\.(?:css|js|webmanifest|png|webp))$/.test(file)) {
       res.writeHead(404).end();
       return;
     }

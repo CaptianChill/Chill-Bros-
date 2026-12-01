@@ -2,8 +2,9 @@
 // lead alerts to the owner, and the shop software from quote to paid invoice. Set 2026-12-01 from the pricing audit.
 // Plan ids stay stable (starter, pro, performance) so shops that already picked a plan keep it under its new name.
 // price_year_month = monthly price when billed yearly (2 months free). setup_fee_year = setup fee on a yearly plan.
-// Items marked "(coming soon)" are promised but not live yet; drop the tag when each one ships.
-// The plan picked during shop setup is recorded on the shop. Nothing bills automatically yet.
+// Items marked "(coming soon)" are built but need the owner's accounts switched on. plansWithStatus() drops the tag
+// by itself once that feature really works (see FEATURE_OF below), so the cards never promise something that is off.
+// Billing: the owner starts billing a shop in the console (api/_billing.js); bills are paid through BookedUp's Square.
 export const PLANS = Object.freeze([
   { id: 'software', name: 'Software only', price_month: 149, price_year_month: 124, setup_fee: 0, setup_fee_year: 0,
     blurb: 'For shops that keep their own website.',
@@ -23,3 +24,16 @@ export const PLANS = Object.freeze([
     includes: ['Everything in Growth', 'Google Ads and Local Services Ads managed (15% of ad spend)', 'Done-for-you outreach to dealers and fleets', 'Multi-bay scheduling', 'Priority phone support and a quarterly strategy call'] },
 ]);
 export const planById = (id) => PLANS.find((p) => p.id === id) || null;
+
+// Which live feature each "(coming soon)" item depends on.
+export const FEATURE_OF = Object.freeze({
+  'Card payments online (coming soon)': 'payments',
+  'Email updates to customers (coming soon)': 'email',
+  'Text updates to customers (coming soon)': 'sms',
+  'Review requests and service reminders (coming soon)': 'messages',
+});
+// features = { payments, email, sms } booleans (live right now). "messages" = email or texts live.
+export function plansWithStatus(features = {}) {
+  const live = { ...features, messages: Boolean(features.email || features.sms) };
+  return PLANS.map((p) => ({ ...p, includes: p.includes.map((item) => (FEATURE_OF[item] && live[FEATURE_OF[item]] ? item.replace(/ \(coming soon\)$/, '') : item)) }));
+}

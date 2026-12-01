@@ -3,6 +3,10 @@
     {
       "path": "/api/scan",
       "schedule": "17 12 * * *"
+    },
+    {
+      "path": "/api/daily",
+      "schedule": "7 13 * * *"
     }
   ],
   "cleanUrls": true,
@@ -10,6 +14,14 @@
     {
       "source": "/p/:token",
       "destination": "/portal"
+    },
+    {
+      "source": "/s/:slug",
+      "destination": "/shop"
+    },
+    {
+      "source": "/s/:slug/quote",
+      "destination": "/shop"
     }
   ],
   "redirects": [
@@ -82,7 +94,7 @@
       ]
     },
     {
-      "source": "/(owner|portal|business|customer|onboarding|audit|p/.*)",
+      "source": "/(owner|portal|business|customer|onboarding|audit|bill|shop|p/.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

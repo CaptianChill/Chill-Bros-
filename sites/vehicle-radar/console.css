@@ -63,3 +63,12 @@ body.console{background:var(--off)}
 .console .pagekey{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .console .pagekey div{background:var(--off);border-radius:10px;padding:12px}
 @media (max-width:560px){.console .tabs .in{flex-wrap:nowrap}.console .kv2{grid-template-columns:1fr}.console .kv2 dt{margin-top:6px}.console .tab{padding:10px 9px;font-size:14px}.console .top .in{padding:10px 14px}}
+/* Billing, status and prospect finder (Dec 2026) */
+.pill.paid{background:#DCFCE7;border-color:#86EFAC}.pill.open{background:#FEF3C7;border-color:#FCD34D}.pill.hot{background:#FEE2E2;border-color:#FCA5A5;color:#991B1B}
+details.panel>summary{cursor:pointer;list-style:none}details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::after{content:'Show';float:right;font-size:12px;color:#6B7280;font-weight:600}details.panel[open]>summary::after{content:'Hide'}
+.checklist{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}.checklist li{display:flex;gap:8px;align-items:baseline;font-size:14px}
+.checklist .ok{color:#15803D;font-weight:800}.checklist .todo{color:#9CA3AF;font-weight:800}
+.billform{margin-top:10px}.billform>summary{cursor:pointer;font-weight:700;font-size:14px;color:#1F2937}
+.billform form.inline{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.billform form.inline .f{display:flex;flex-direction:column;gap:4px;margin:0;font-size:13px}
+#scan-msg:empty{display:none}

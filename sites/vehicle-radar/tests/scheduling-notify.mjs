@@ -22,7 +22,10 @@ await test('busy windows are removed, capacity respected', () => {
 await test('bad settings fall back to defaults', () => { const b = bookingConfig({ slot_minutes: 7, capacity: -1, hours: { 1: [20, 3] }, tz: 'Mars/Base' }); assert.equal(b.slot_minutes, 60); assert.equal(b.capacity, 1); assert.deepEqual(b.hours[1], [9, 19]); assert.equal(b.tz, 'America/Chicago'); });
 await test('every event has copy and phones normalize', () => {
   assert.equal(e164('(210) 857-3456'), '+12108573456'); assert.equal(e164('1-210-857-3456'), '+12108573456'); assert.equal(e164('123'), '');
-  for (const ev of EVENTS) assert.ok(buildMessages(ev, { customer: { name: 'Ana', phone: '2105550100', email: 'a@example.com' }, shop: { id: 1, phone: '2105550111', email: 's@example.com' }, title: 'X', link: 'https://x', startsAt: '2026-12-08T15:00:00Z', totalCents: 100 }).length, ev);
+  // Owner-only events (bill paid, test) need an owner inbox.
+  const prevOwner = process.env.OWNER_NOTIFY_EMAIL; process.env.OWNER_NOTIFY_EMAIL = 'owner@example.com';
+  try { for (const ev of EVENTS) assert.ok(buildMessages(ev, { customer: { name: 'Ana', phone: '2105550100', email: 'a@example.com' }, shop: { id: 1, phone: '2105550111', email: 's@example.com' }, title: 'X', link: 'https://x', startsAt: '2026-12-08T15:00:00Z', totalCents: 100 }).length, ev); }
+  finally { if (prevOwner === undefined) delete process.env.OWNER_NOTIFY_EMAIL; else process.env.OWNER_NOTIFY_EMAIL = prevOwner; }
 });
 function fakeSql() { const calls = []; const f = async (strings, ...values) => { const q = strings.join('?'); calls.push({ q, values }); return /INSERT INTO vr_notifications/.test(q) ? [{ id: calls.length }] : []; }; f.calls = calls; return f; }
 const ctx = { customer: { name: 'Ana Diaz', phone: '210-555-0100', email: 'ana@example.com' }, shop: { id: 1, business_name: 'V Performance' }, skipShop: true, title: 'Front PPF', totalCents: 189900, link: 'https://example.test/customer?token=t' };

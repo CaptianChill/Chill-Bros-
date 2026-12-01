@@ -106,6 +106,20 @@ function openShopHash() {
 const buyerName = (id) => (D.buyers.find((b) => b.id === id) || {}).business_name || 'Unknown';
 const buyerOptions = (sel) => `<option value="">Choose shop…</option>` + D.buyers.filter((b) => b.active).map((b) => `<option value="${b.id}" ${b.id === sel ? 'selected' : ''}>${esc(b.business_name)}</option>`).join('');
 
+// What's switched on right now: customer texts and emails, card payments, the daily run.
+function statusPanel() {
+  const m = D.status?.messages || {}, p = D.status?.payments || {};
+  const on = (x, label) => `<li><span class="${x ? 'ok' : 'todo'}">${x ? '✓' : '○'}</span> ${label}</li>`;
+  const allOn = m.email && m.sms && p.env === 'production' && p.webhook && D.status?.cron;
+  return `<details class="panel status"${allOn ? '' : ' open'}><summary><b>What's switched on</b> <span class="meta">${allOn ? 'Everything is live' : 'Some features are waiting on your accounts'}</span></summary><ul class="checklist">
+    ${on(m.email, `Customer emails ${m.email ? 'are going out' : m.email_keys ? 'are ready: set NOTIFY_MODE=live to send' : 'need a Resend account (RESEND_API_KEY, NOTIFY_FROM_EMAIL)'}`)}
+    ${on(m.sms, `Customer texts ${m.sms ? 'are going out' : m.sms_keys ? 'are ready: set NOTIFY_MODE=live to send' : 'need a Twilio number (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM)'}`)}
+    ${on(p.env === 'production' && p.webhook, `Card payments ${p.env === 'production' ? (p.webhook ? 'are live (real money)' : 'need the Square webhook (SQUARE_WEBHOOK_SIGNATURE_KEY, SQUARE_WEBHOOK_URL)') : 'are in test mode (Square sandbox). Set SQUARE_ENV=production with live keys for real money'}. ${(p.shops || []).length} shop${(p.shops || []).length === 1 ? '' : 's'} connected.`)}
+    ${on(p.platform, `Shops paying you by card ${p.platform ? 'is connected' : 'needs your own Square account (BOOKEDUP_SQUARE_JSON)'}`)}
+    ${on(D.status?.cron, `Daily run (new bills, review requests, reminders) ${D.status?.cron ? 'is scheduled' : 'needs CRON_SECRET'}`)}
+    ${on(m.owner_email || m.owner_phone, `Your own alerts ${m.owner_email || m.owner_phone ? 'go to you' : 'need OWNER_NOTIFY_EMAIL or OWNER_NOTIFY_PHONE'}`)}
+  </ul><div class="actions"><button class="btn sm" id="test-msg">Send me a test message</button><span class="meta">Messages mode: <b>${esc(m.mode || 'preview')}</b>${m.mode === 'live' ? '' : ' (messages are logged, not sent)'}</span></div></details>`;
+}
 function overview() {
   const sentCards = D.assignments.length;
   const booked = D.assignments.filter((a) => a.buyer_status === 'booked').length + D.leads.filter((l) => l.buyer_status === 'booked').length;
@@ -117,7 +131,7 @@ function overview() {
   const unrouted = D.leads.filter((l) => !l.buyer_id && l.status === 'new' && /^V Performance page/.test(l.source || '')).length;
   const routing = D.websiteRoutingReady === false ? `<div class="panel alert"><b>Website quote requests are not reaching V Performance automatically.</b><p class="meta">The site could not match exactly one active shop named "V Performance" to the VPERFORMANCE_BUYER_ID setting, so new requests wait here unassigned${unrouted ? ` (${unrouted} waiting now)` : ''}. Send them from <a href="#quotes">Quote Requests</a>, and fix the setting so they route on their own.</p></div>` : '';
   const setup = D.setupError ? `<div class="panel alert"><b>Shop workspace setup did not finish.</b><p class="meta">Customers, quotes, jobs and invoices stay unavailable until it does. Send this to support: ${esc(D.setupError.code)} ${esc(D.setupError.message)}</p></div>` : (D.setupApplied ? '<div class="panel"><b>Shop workspace is ready.</b><p class="meta">Customers, quotes, scheduling, jobs, invoices and payments are switched on.</p></div>' : '');
-  return `<h2 class="sec">Overview</h2><p class="sub">Leads in, jobs booked, money collected.</p>${setup}${routing}
+  return `<h2 class="sec">Overview</h2><p class="sub">Leads in, jobs booked, money collected.</p>${setup}${routing}${statusPanel()}
   <div class="stats">
     <div class="stat"><div class="v">${D.prospects.filter((p) => p.owner_status === 'new').length}</div><div class="l">New lead cards</div></div>
     <div class="stat"><div class="v">${D.leads.filter((l) => l.status === 'new').length}</div><div class="l">Quote requests to send</div></div>
@@ -255,6 +269,8 @@ function cards() {
     return card(p, { kicker: 'Vehicle Radar · Researched lead', footer: foot });
   }).join('') : '<div class="empty">No cards here.</div>';
   return `<div class="row"><div><h2 class="sec">Prospects</h2><p class="sub">Businesses found by research or the lead scanner that could use a client's services. Work them yourself or send them to a client.</p></div><button class="btn navy" id="add-card">+ Add a card</button></div>
+  <div class="panel"><b>Find prospects near a shop</b><p class="meta" style="margin:4px 0 8px">Searches the map around the shop's address for dealers, fleets, rental lots and other businesses that buy its work. New cards go straight onto that shop's page. Nothing is sent to the businesses.</p>
+    <div class="actions" style="margin:0"><select id="scan-shop">${buyerOptions()}</select><select id="scan-radius"><option value="10">10 km</option><option value="25" selected>25 km</option><option value="40">40 km</option></select><select id="scan-limit"><option value="10">10 cards</option><option value="15" selected>15 cards</option><option value="25">25 cards</option></select><button class="btn gold" id="scan-go">Find prospects</button></div><p class="meta" id="scan-msg"></p></div>
   <div id="card-form"></div>${searchBox('Search business, need or phone')}<div class="filters">${chips}</div>${body}`;
 }
 
@@ -324,29 +340,62 @@ function setupBar(id) {
   const s = setupOf(id), step = s.done ? 6 : Math.min(Number(s.step) || 0, 6);
   return `<div class="meta">Setup ${s.done ? 'finished' : `${step} of 6 steps`}${planOf(id) ? ` · ${esc(planOf(id).name)} plan` : ' · no plan picked'}</div><div class="bar" aria-hidden="true"><i style="width:${Math.round(step / 6 * 100)}%"></i></div>`;
 }
+// What a shop pays BookedUp per month, from its billing settings (founding price when set).
+function billingAmounts(b) {
+  const bl = pipeFor(b.id).billing, p = (D.plans || []).find((x) => x.id === (bl?.plan || pipeFor(b.id).plan));
+  if (!p) return null;
+  if (bl?.cycle === 'year') return { plan: p, monthly: p.price_year_month, label: `$${p.price_year_month * 12}/year` };
+  if (bl?.founding) return { plan: p, monthly: D.founding?.price_month || 349, label: `$${D.founding?.price_month || 349}/month founding` };
+  return { plan: p, monthly: p.price_month, label: `$${p.price_month}/month` };
+}
+const billsFor = (id) => (D.bills || []).filter((x) => String(x.buyer_id) === String(id));
+const billLink = (t) => `${location.origin}/bill?b=${t}`;
+const today = () => new Date().toISOString().slice(0, 10);
+function billingForm(b) {
+  const bl = pipeFor(b.id).billing || {}, cur = bl.plan || pipeFor(b.id).plan || '';
+  return `<details class="billform"${bl.plan ? '' : ' open'}><summary>${bl.plan ? 'Change billing' : 'Start billing'}</summary><form class="inline" data-billing="${b.id}" style="margin-top:8px">
+    <label class="f">Plan<select name="plan">${(D.plans || []).map((p) => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)} · $${p.price_month}/mo</option>`).join('')}</select></label>
+    <label class="f">Billed<select name="cycle"><option value="month">Monthly</option><option value="year" ${bl.cycle === 'year' ? 'selected' : ''}>Yearly (2 months free)</option></select></label>
+    <label class="f">First bill date<input type="date" name="start" value="${esc(bl.start || today())}"></label>
+    <label class="f" style="flex-direction:row;gap:6px;align-items:center;display:flex"><input type="checkbox" name="founding" ${bl.founding ? 'checked' : ''}> Founding deal (Growth $${D.founding?.price_month || 349}/mo for 12 months, $${D.founding?.setup_fee || 499} setup)</label>
+    <label class="f" style="flex-direction:row;gap:6px;align-items:center;display:flex"><input type="checkbox" name="waive_setup" ${bl.waive_setup ? 'checked' : ''}> Waive setup fee</label>
+    <button class="btn sm gold">${bl.plan ? 'Save and bill anything due' : 'Start billing and send first bill'}</button></form></details>`;
+}
 function billing() {
   const plans = D.plans || [];
+  const st = D.status?.payments || {};
+  const active = D.buyers.filter((b) => b.active);
+  const billed = active.filter((b) => pipeFor(b.id).billing?.plan && !pipeFor(b.id).billing?.paused);
+  const mrr = billed.reduce((n, b) => n + (billingAmounts(b)?.monthly || 0), 0);
+  const open = (D.bills || []).filter((x) => x.status === 'open');
+  const overdue = open.filter((x) => new Date(x.due_at) < Date.now() - 7 * 86400000);
+  const month = new Date().toISOString().slice(0, 7);
+  const paidMonth = (D.bills || []).filter((x) => x.status === 'paid' && String(x.paid_at || '').slice(0, 7) === month).reduce((n, x) => n + Number(x.amount_cents), 0);
+  const foundingUsed = D.buyers.filter((b) => pipeFor(b.id).billing?.founding).length;
+  const cardNote = st.platform && st.webhook
+    ? `Shops pay their bills by card through your Square account${st.env === 'production' ? '' : ' <b>(test mode: no real money yet)</b>'}.`
+    : 'Card payment for bills is <b>not connected yet</b>: bills still go out, and you mark them paid when a shop pays you another way. Add your Square keys to switch on Pay by card.';
   const rows = D.buyers.map((b) => {
-    const p = planOf(b.id), s = setupOf(b.id);
-    return `<tr><td><b>${esc(b.business_name)}</b><div class="meta">${esc(b.contact_name || '')}</div></td><td>${p ? esc(p.name) : '<span class="meta">None yet</span>'}</td>
-      <td class="r">${p ? `$${p.price_month}` : '-'}</td><td class="r">${p && p.setup_fee ? `$${p.setup_fee}` : '-'}</td>
-      <td>${pill(b.active ? 'active' : 'paused')}</td><td>${s.done ? 'Finished' : s.step ? `Step ${Math.min(s.step, 6)} of 6` : 'Not started'}</td>
-      <td><a href="/onboarding?shop=${b.id}">${p ? 'Change plan' : 'Pick a plan'}</a></td></tr>`;
+    const a = billingAmounts(b), bl = pipeFor(b.id).billing, mine = billsFor(b.id).filter((x) => x.status === 'open');
+    const state = !bl?.plan ? '<span class="meta">Not billing yet</span>' : bl.paused ? pill('paused') : `${bl.cycle === 'year' ? 'Yearly' : 'Monthly'} since ${esc(bl.start)}`;
+    return `<div class="panel"><div class="row"><div><div class="name">${esc(b.business_name)}</div><div class="meta">${a ? `${esc(a.plan.name)} · ${esc(a.label)}` : 'No plan picked'} · ${state}${mine.length ? ` · <b>${money2(mine.reduce((n, x) => n + Number(x.amount_cents), 0))} open</b>` : ''}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${pill(b.active ? 'active' : 'paused')}${bl?.plan ? `<button class="btn sm" data-billpause="${b.id}:${bl.paused ? 0 : 1}">${bl.paused ? 'Resume billing' : 'Pause billing'}</button>` : ''}</div></div>
+      ${b.active ? billingForm(b) : '<p class="meta">Turn their access back on to bill them.</p>'}</div>`;
   }).join('');
-  const paying = D.buyers.filter((b) => b.active && planOf(b.id));
-  const mrr = paying.reduce((n, b) => n + planOf(b.id).price_month, 0);
-  const setupFees = D.buyers.reduce((n, b) => n + (planOf(b.id) ? planOf(b.id).setup_fee : 0), 0);
-  const noPlan = D.buyers.filter((b) => b.active && !planOf(b.id)).length;
-  const notDone = D.buyers.filter((b) => b.active && !setupOf(b.id).done).length;
-  return `<h2 class="sec">Plans &amp; billing</h2><p class="sub">What each client is on and what that's worth per month. Billing isn't automatic yet: collect payment the way you do today, and pause a client's access on <a href="#buyers">Clients</a> if they stop paying.</p>
+  const billRows = (D.bills || []).filter((x) => x.status !== 'void').slice(0, 60).map((x) => `<tr><td><b>${esc(buyerName(x.buyer_id))}</b><div class="meta">${esc(x.description)}</div></td><td class="r">${money2(x.amount_cents)}</td><td>${esc(String(x.due_at).slice(0, 10))}</td>
+    <td>${x.status === 'paid' ? pill('paid') + `<div class="meta">${esc(x.paid_method === 'card_online' ? 'card online' : x.paid_method || '')}</div>` : new Date(x.due_at) < Date.now() - 7 * 86400000 ? '<span class="pill hot">overdue</span>' : pill('open')}</td>
+    <td>${x.status === 'open' ? `<div class="actions" style="margin:0"><button class="btn sm" data-copy="${billLink(x.bill_token)}">Copy pay link</button><button class="btn sm" data-billsend="${x.id}">Send again</button>
+      <select data-billpaid="${x.id}" aria-label="Mark paid"><option value="">Mark paid…</option><option value="cash">Cash</option><option value="check">Check</option><option value="zelle">Zelle</option><option value="card">Card (in person)</option><option value="other">Other</option></select><button class="btn sm" data-billvoid="${x.id}">Cancel</button></div>` : x.receipt_url ? `<a href="${esc(x.receipt_url)}" target="_blank" rel="noopener">Receipt</a>` : ''}</td></tr>`).join('');
+  return `<h2 class="sec">Plans &amp; billing</h2><p class="sub">Start billing a client once and BookedUp sends them a pay-by-card bill every month (or year). Pause a client's access on <a href="#buyers">Clients</a> if they stop paying.</p>
   <div class="stats">
-    <div class="stat"><div class="v">$${mrr.toLocaleString()}</div><div class="l">Monthly, active clients on a plan</div></div>
-    <div class="stat"><div class="v">${paying.length}</div><div class="l">Active clients on a plan</div></div>
-    <div class="stat"><div class="v">${noPlan}</div><div class="l">Active clients with no plan</div></div>
-    <div class="stat"><div class="v">${notDone}</div><div class="l">Setups not finished</div></div>
+    <div class="stat"><div class="v">$${mrr.toLocaleString()}</div><div class="l">Monthly recurring, clients being billed</div></div>
+    <div class="stat"><div class="v">${money(paidMonth)}</div><div class="l">Collected this month</div></div>
+    <div class="stat"><div class="v">${money(open.reduce((n, x) => n + Number(x.amount_cents), 0))}</div><div class="l">Open bills${overdue.length ? ` · <b style="color:#b91c1c">${overdue.length} overdue</b>` : ''}</div></div>
+    <div class="stat"><div class="v">${foundingUsed} / ${D.founding?.limit || 10}</div><div class="l">Founding spots used</div></div>
   </div>
-  <div class="panel"><b>Clients</b><div class="scroll"><table class="items"><thead><tr><th>Client</th><th>Plan</th><th class="r">Monthly</th><th class="r">Setup fee</th><th>Access</th><th>Setup</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="meta">No clients yet.</td></tr>'}</tbody>
-    <tfoot><tr><td colspan="2">Total</td><td class="r">$${mrr.toLocaleString()}</td><td class="r">$${setupFees.toLocaleString()}</td><td colspan="3"></td></tr></tfoot></table></div></div>
+  <div class="panel"><b>How shops pay you</b><p class="meta" style="margin:6px 0 0">${cardNote} New bills go out on each client's billing date (daily run${D.status?.cron ? '' : ', <b>needs CRON_SECRET set to run on its own</b>'}). <button class="btn sm" id="run-daily">Run it now</button></p></div>
+  ${rows || '<div class="empty">No clients yet.</div>'}
+  <div class="panel"><b>Bills</b><div class="scroll"><table class="items"><thead><tr><th>Client</th><th class="r">Amount</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${billRows || '<tr><td colspan="5" class="meta">No bills yet. Start billing a client above.</td></tr>'}</tbody></table></div></div>
   <div class="panel"><b>Your plans</b> <span class="meta">(set Dec 1, 2026 · edit in api/_plans.js)</span><div class="plans">${plans.map((p) => `<div><b>${esc(p.name)}</b><div style="font-size:22px;font-weight:800;margin:4px 0">$${p.price_month}<span class="meta">/month</span></div><div class="meta">${p.price_year_month ? `or $${p.price_year_month}/month billed yearly · ` : ''}${p.setup_fee ? `$${p.setup_fee.toLocaleString()} setup${p.setup_fee_year && p.setup_fee_year !== p.setup_fee ? ` ($${p.setup_fee_year.toLocaleString()} on yearly)` : ''}` : 'No setup fee'} · ${esc(p.blurb)}</div></div>`).join('')}</div></div>`;
 }
 function pages() {
@@ -356,11 +405,11 @@ function pages() {
   <div class="pagekey">
     <div><b>1. Your owner console</b><p class="meta">This page. Plain BookedUp, not branded for any shop. All clients, leads to assign, plans and setup. Signed in with your PIN.</p><p class="meta">${esc(location.origin)}/owner</p></div>
     <div><b>2. Each client's shop page</b><p class="meta">The page you give the business owner. It shows only their own leads, quotes, schedule and their workspace (customers, estimates, jobs, invoices). Private link, no PIN.</p></div>
-    <div><b>3. The customer page</b><p class="meta">The shop's public website and quote form. Their customers fill it in, and the request lands on that shop's page and in your <a href="#quotes">Assign leads</a>.</p></div>
+    <div><b>3. The customer page</b><p class="meta">The shop's public website and quote form (every shop gets one at /s/their-name). Their customers fill it in, and the request goes straight to that shop's page. You see it in <a href="#quotes">Assign leads</a> too.</p></div>
   </div>
   <div class="panel" style="margin-top:12px"><b>Shop pages to hand out</b>${shops.length ? shops.map((b) => `<div class="alertmsg"><div class="row"><div><b>${esc(b.business_name)}</b><div class="meta" style="overflow-wrap:anywhere">${esc(PORTAL(b.token))}</div>
     <div class="meta" style="overflow-wrap:anywhere">Desktop shortcut that always opens it: ${esc(location.origin)}/owner#open/${esc(slug(b.business_name))}</div>
-    <div class="meta">Customer page: ${isVP(b) ? `<a href="/vperformance" target="_blank" rel="noreferrer">website</a> · <a href="/vperformance/quote" target="_blank" rel="noreferrer">quote page</a>` : 'not built yet. Their customers reach them through leads you assign.'}</div></div>
+    <div class="meta">Customer website and quote page: ${(D.links || {})[b.id]?.site ? `<a href="${esc(D.links[b.id].path)}" target="_blank" rel="noreferrer">${esc(D.links[b.id].site.replace(/^https?:\/\//, ''))}</a> · <a href="${esc(D.links[b.id].quotePath)}" target="_blank" rel="noreferrer">quote form</a> <button class="btn sm" data-copy="${esc(D.links[b.id].site)}">Copy</button>` : 'finish its setup to get one.'}</div></div>
     <div class="actions" style="margin:0"><button class="btn sm gold" data-copy="${PORTAL(b.token)}">Copy shop page link</button><a class="btn sm" href="/p/${b.token}" target="_blank" rel="noreferrer">Open</a></div></div></div>`).join('') : '<p class="meta">No active clients yet.</p>'}</div>`;
 }
 
@@ -388,6 +437,18 @@ document.addEventListener('click', async (e) => {
   else if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast('Link copied'); } catch { toast('Press and hold the link to copy'); } }
   else if (d.active) { const [id, on] = d.active.split(':'); act({ action: 'set_buyer_active', id, active: on === '1' }, on === '1' ? 'Access on' : 'Access paused'); }
   else if (d.relink) { if (confirm('Make a new link? The old link will stop working.')) act({ action: 'new_buyer_link', id: d.relink }, 'New link made'); }
+  else if (d.billpause) { const [id, on] = d.billpause.split(':'); act({ action: 'pause_billing', id, paused: on === '1' }, on === '1' ? 'Billing paused' : 'Billing resumed'); }
+  else if (d.billsend) act({ action: 'bill_resend', id: d.billsend }, 'Bill sent');
+  else if (d.billvoid) { if (confirm('Cancel this bill? The pay link stops working.')) act({ action: 'bill_void', id: d.billvoid }, 'Bill cancelled'); }
+  else if (t.id === 'test-msg') { try { const r = await api('POST', { action: 'test_message' }); const st = (r.results || []).map((x) => x.status); toast(!st.length ? 'No owner email or phone set (OWNER_NOTIFY_EMAIL / OWNER_NOTIFY_PHONE)' : st.includes('sent') ? 'Test sent. Check your phone and inbox.' : `Test logged (${st.join(', ')}). Messages are not live yet.`); } catch (err) { toast(err.message); } }
+  else if (t.id === 'run-daily') { t.disabled = true; try { const r = await fetch('/api/daily', { method: 'POST', headers: { 'x-admin-pin': PIN } }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Run failed'); toast(`Done: ${j.bills_created} new bills, ${j.followups_sent} follow-ups sent`); await load(true); } catch (err) { toast(err.message); } finally { t.disabled = false; } }
+  else if (t.id === 'scan-go') {
+    const shop = document.getElementById('scan-shop').value, msg = document.getElementById('scan-msg'); if (!shop) return toast('Choose a shop first');
+    t.disabled = true; t.textContent = 'Searching the map…'; msg.textContent = 'This can take up to 30 seconds.';
+    try { const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-pin': PIN }, body: JSON.stringify({ buyer_id: Number(shop), radius_km: Number(document.getElementById('scan-radius').value), limit: Number(document.getElementById('scan-limit').value), assign: true }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Search failed'); toast(`${j.added} new prospect${j.added === 1 ? '' : 's'} sent to ${j.shop}`); await load(true); }
+    catch (err) { msg.textContent = err.message; t.disabled = false; t.textContent = 'Find prospects'; }
+  }
   else if (t.id === 'add-card') { document.getElementById('card-form').innerHTML = cardForm(); }
   else if (t.id === 'cancel-card') { document.getElementById('card-form').innerHTML = ''; }
   else if (t.id === 'save-card') {
@@ -395,8 +456,14 @@ document.addEventListener('click', async (e) => {
     act({ action: 'create_card', name: v('c-name'), score: v('c-score'), need: v('c-need'), type: v('c-type'), contact: v('c-contact'), why: v('c-why'), pitch: v('c-pitch'), script: v('c-script'), value: v('c-value'), source_note: v('c-source') }, 'Card saved');
   }
 });
+document.addEventListener('submit', (e) => {
+  const f = e.target; if (!f.dataset.billing) return; e.preventDefault();
+  const v = new FormData(f);
+  act({ action: 'start_billing', id: Number(f.dataset.billing), plan: v.get('plan'), cycle: v.get('cycle'), start: v.get('start'), founding: v.get('founding') === 'on', waive_setup: v.get('waive_setup') === 'on' }, 'Billing saved');
+});
 document.addEventListener('change', (e) => {
   const d = e.target.dataset;
+  if (d.billpaid) { if (e.target.value && confirm('Mark this bill paid (' + e.target.value + ')?')) act({ action: 'bill_paid', id: d.billpaid, method: e.target.value }, 'Marked paid'); else e.target.value = ''; return; }
   if (d.cstatus) act({ action: 'card_status', id: d.cstatus, status: e.target.value }, 'Status saved');
   else if (d.qstatus) act({ action: 'lead_status', id: d.qstatus, status: e.target.value }, 'Status saved');
   else if (d.cnote) act({ action: 'card_note', id: d.cnote, note: e.target.value }, 'Note saved');

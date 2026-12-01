@@ -10,6 +10,20 @@ export const SCANNER_NAME = 'Vehicle Radar scanner';
 export const DEFAULT_ORIGIN = { name: 'V Performance', lat: 29.5678, lon: -98.3846 };
 export const DEFAULT_RADIUS_M = 25000;
 
+// Shop address -> map point, through OpenStreetMap's Nominatim (one lookup, saved on the shop afterwards).
+export async function geocode(address, { fetchImpl = fetch } = {}) {
+  const q = String(address || '').replace(/\s+/g, ' ').trim();
+  if (q.length < 6) return null;
+  const r = await fetchImpl('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&addressdetails=1&q=' + encodeURIComponent(q), {
+    headers: { 'user-agent': 'BookedUpProspectFinder/1.0 (shop address lookup)', accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) return null;
+  const [hit] = await r.json();
+  const lat = Number(hit?.lat), lon = Number(hit?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const a = hit.address || {};
+  return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, city: a.city || a.town || a.village || a.suburb || '' };
+}
+
 export const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
@@ -179,7 +193,9 @@ export function prospectFrom(element, origin = DEFAULT_ORIGIN) {
     contact,
     why: [...rule.why, ...(notes.length ? [`Signals: ${notes.join('; ')}.`] : [])],
     pitch: rule.pitch,
-    script: `Hi, this is [your name] with V Performance on O'Connor Road. I'm calling for ${who}. We do PPF, wraps, vinyl graphics and collision repair here in San Antonio, and we set up simple local programs for businesses like ${name}. Who would be the right person to send a one-page price sheet to?`,
+    script: origin === DEFAULT_ORIGIN || origin.name === DEFAULT_ORIGIN.name
+      ? `Hi, this is [your name] with V Performance on O'Connor Road. I'm calling for ${who}. We do PPF, wraps, vinyl graphics and collision repair here in San Antonio, and we set up simple local programs for businesses like ${name}. Who would be the right person to send a one-page price sheet to?`
+      : `Hi, this is [your name] with ${origin.name}${origin.city ? ` here in ${origin.city}` : ''}. I'm calling for ${who}. We do ${origin.services || 'vehicle repair and upgrades'} close by, and we set up simple local programs for businesses like ${name}. Who would be the right person to send a one-page price sheet to?`,
     value: rule.value,
     source_note: `Found by the Vehicle Radar scanner in OpenStreetMap (${source}, ODbL). Business type only; current need, decision maker and contact details are not verified. Review before outreach and honor any do-not-contact request.`,
     source_url: source,
