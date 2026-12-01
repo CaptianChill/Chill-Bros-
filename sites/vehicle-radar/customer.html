@@ -36,7 +36,7 @@ async function load(){
 }
 // Card payment through the shop's Square checkout. Square's own record decides when it's paid, never this page.
 function payBox(kind,cents,label){
-  if(!pay.ready)return '<p class="status">'+esc(money(cents))+' due. Pay at the shop (cash, card or check) or '+callLink('call')+' to pay by phone.</p>';
+  if(!pay.ready)return '<p class="status">'+esc(money(cents))+' due. Pay at the shop (cash, card or check)'+(shopInfo().tel?' or '+callLink('call')+' to pay by phone':'')+'.</p>';
   return '<div class="paybox"><button type="button" class="paybtn" data-pay="'+kind+'" data-cents="'+cents+'">'+esc(label)+'</button><p class="meta">Secure checkout by Square. Card details never touch this page.'+(pay.mode==='production'?'':' <b>Test mode: use a Square test card, no real charge.</b>')+'</p></div>';
 }
 // Back from Square checkout (?paid=1): ask the server to check with Square, a few times while it settles.
