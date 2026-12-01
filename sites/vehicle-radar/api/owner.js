@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 import { ensureSchema } from './_schema.js';
-import { PLANS } from './_plans.js';
+import { plansWithStatus, planById } from './_plans.js';
+import { liveStatus, features } from './_status.js';
+import { normalizeBilling, ensureBills, FOUNDING } from './_billing.js';
+import { notify, buyerRow, siteUrl, BOOKEDUP_BRAND } from './_notify.js';
+import { publicUrls } from './_shops.js';
 import { db, body, clean, OWNER_LEAD_STATUSES, noStore, rateLimit, clientIp, configuredVPerformanceBuyerId, VPERFORMANCE_BUYER_NAMES } from './_util.js';
 
 const CARD_STATUSES = ['new', 'working', 'sent', 'won', 'dead'];
@@ -94,6 +98,10 @@ export default async function handler(req, res) {
       try { pipeline = await sql`SELECT b.id AS buyer_id,
           (SELECT s.config->'setup' FROM vr_business_settings s WHERE s.buyer_id = b.id) AS setup,
           (SELECT s.config->>'plan' FROM vr_business_settings s WHERE s.buyer_id = b.id) AS plan,
+          (SELECT s.config->'billing' FROM vr_business_settings s WHERE s.buyer_id = b.id) AS billing,
+          (SELECT s.config->>'slug' FROM vr_business_settings s WHERE s.buyer_id = b.id) AS slug,
+          (SELECT s.config->'location' FROM vr_business_settings s WHERE s.buyer_id = b.id) AS location,
+          (SELECT s.config->'followups' FROM vr_business_settings s WHERE s.buyer_id = b.id) AS followups,
           (SELECT count(*)::int FROM vr_customers c WHERE c.buyer_id = b.id) AS customers,
           (SELECT count(*)::int FROM vr_estimates e WHERE e.buyer_id = b.id) AS estimates,
           (SELECT count(*)::int FROM vr_estimates e WHERE e.buyer_id = b.id AND e.status = 'approved') AS approved,
@@ -108,7 +116,13 @@ export default async function handler(req, res) {
       let reviewed = [], reviewsReady = true;
       try { reviewed = (await sql`SELECT lead_id FROM vr_lead_reviews`).map((r) => Number(r.lead_id)); }
       catch (e) { if (!missingTable(e)) throw e; reviewsReady = false; }
-      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, plans: PLANS, reviewed, reviewsReady, setupApplied, setupError, websiteRoutingReady: Boolean(websiteBuyer) });
+      // BookedUp bills to shops, and follow-ups waiting to go out. Missing tables just mean nothing yet.
+      const [bills, followups] = await Promise.all([
+        optional(sql`SELECT id, buyer_id, kind, period, description, amount_cents, status, bill_token, due_at, created_at, paid_at, paid_method, receipt_url FROM vr_shop_bills ORDER BY created_at DESC LIMIT 500`),
+        optional(sql`SELECT buyer_id, kind, status, count(*)::int AS n, min(due_at) FILTER (WHERE status = 'scheduled') AS next_due FROM vr_followups GROUP BY 1, 2, 3`),
+      ]);
+      const links = Object.fromEntries(buyers.map((b) => [b.id, publicUrls(b, { slug: pipeline.find((p) => Number(p.buyer_id) === Number(b.id))?.slug })]));
+      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, bills, followups, links, status: liveStatus(), founding: FOUNDING, plans: plansWithStatus(features()), reviewed, reviewsReady, setupApplied, setupError, websiteRoutingReady: Boolean(websiteBuyer) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     let b;
@@ -242,6 +256,57 @@ export default async function handler(req, res) {
         ], { isolationLevel: 'ReadCommitted' });
         if (!row) return res.status(409).json({ error: 'This prospect already exists. Use its existing record.' });
         return res.status(200).json({ ok: true, card: row });
+      }
+      case 'start_billing': {
+        // Turn on BookedUp billing for a shop: saves the plan and billing date, creates the setup and first plan bill, and sends the shop its bill link.
+        if (!positiveId(b.id)) return res.status(400).json({ error: 'Choose a client.' });
+        const [shop] = await sql`SELECT b.id, b.active, coalesce(s.config, '{}'::jsonb) AS config FROM buyers b LEFT JOIN vr_business_settings s ON s.buyer_id = b.id WHERE b.id = ${Number(b.id)}`;
+        if (!shop) return res.status(404).json({ error: 'Client not found.' });
+        if (!shop.active) return res.status(409).json({ error: 'Turn this client\'s access back on before billing them.' });
+        const billing = normalizeBilling(b, { ...(shop.config.billing || {}), plan: shop.config.billing?.plan || shop.config.plan });
+        if (billing.error) return res.status(400).json({ error: billing.error });
+        if (billing.founding && !shop.config.billing?.founding) {
+          const [{ n }] = await sql`SELECT count(*)::int AS n FROM vr_business_settings WHERE (config->'billing'->>'founding')::boolean IS TRUE`;
+          if (n >= FOUNDING.limit) return res.status(409).json({ error: `All ${FOUNDING.limit} founding spots are taken.` });
+        }
+        const planRow = planById(billing.plan);
+        await sql`INSERT INTO vr_business_settings (buyer_id, config) VALUES (${shop.id}, ${JSON.stringify({ billing, plan: billing.plan, subscription_plan: planRow.name })}::jsonb)
+          ON CONFLICT (buyer_id) DO UPDATE SET config = vr_business_settings.config || EXCLUDED.config, updated_at = now()`;
+        const created = await ensureBills(sql, shop.id, billing);
+        if (b.notify !== false) {
+          const row = await buyerRow(sql, shop.id);
+          for (const bill of created) await notify(sql, 'bill_sent', { brand: BOOKEDUP_BRAND, shop: row, description: bill.description, amountCents: bill.amount_cents, link: `${siteUrl()}/bill?b=${encodeURIComponent(bill.bill_token)}` }, `bill:${bill.id}`);
+        }
+        return res.status(200).json({ ok: true, billing, created: created.length });
+      }
+      case 'pause_billing': {
+        if (!positiveId(b.id) || typeof b.paused !== 'boolean') return res.status(400).json({ error: 'Choose a client.' });
+        const [row] = await sql`UPDATE vr_business_settings SET config = jsonb_set(config, '{billing,paused}', ${JSON.stringify(b.paused)}::jsonb), updated_at = now()
+          WHERE buyer_id = ${Number(b.id)} AND config ? 'billing' RETURNING buyer_id`;
+        return updated(row);
+      }
+      case 'bill_paid': {
+        // Paid outside BookedUp's card checkout (cash, check, Zelle...). Online card payments mark themselves paid.
+        if (!positiveId(b.id)) return res.status(400).json({ error: 'Choose a bill.' });
+        const method = ['cash', 'check', 'card', 'zelle', 'other'].includes(b.method) ? b.method : 'other';
+        const [row] = await sql`UPDATE vr_shop_bills SET status = 'paid', paid_at = now(), paid_method = ${method}, note = ${clean(b.note, 300)} WHERE id = ${Number(b.id)} AND status = 'open' RETURNING id`;
+        return row ? res.status(200).json({ ok: true }) : res.status(409).json({ error: 'This bill is already paid or cancelled.' });
+      }
+      case 'bill_void': {
+        if (!positiveId(b.id)) return res.status(400).json({ error: 'Choose a bill.' });
+        const [row] = await sql`UPDATE vr_shop_bills SET status = 'void', note = ${clean(b.note, 300) || 'Cancelled by owner'} WHERE id = ${Number(b.id)} AND status = 'open' RETURNING id`;
+        return row ? res.status(200).json({ ok: true }) : res.status(409).json({ error: 'Only open bills can be cancelled.' });
+      }
+      case 'bill_resend': {
+        if (!positiveId(b.id)) return res.status(400).json({ error: 'Choose a bill.' });
+        const [bill] = await sql`SELECT * FROM vr_shop_bills WHERE id = ${Number(b.id)} AND status = 'open'`;
+        if (!bill) return res.status(409).json({ error: 'Only open bills can be sent.' });
+        const sent = await notify(sql, 'bill_sent', { brand: BOOKEDUP_BRAND, shop: await buyerRow(sql, bill.buyer_id), description: bill.description, amountCents: bill.amount_cents, link: `${siteUrl()}/bill?b=${encodeURIComponent(bill.bill_token)}` }, `bill:${bill.id}:${Math.floor(Date.now() / 60000)}`);
+        return res.status(200).json({ ok: true, sent: sent.length, statuses: sent.map((r) => r.status) });
+      }
+      case 'test_message': {
+        const sent = await notify(sql, 'test_message', { brand: BOOKEDUP_BRAND, shop: null }, `test:${Date.now()}`);
+        return res.status(200).json({ ok: true, results: sent });
       }
       default:
         return res.status(400).json({ error: 'Unknown action' });

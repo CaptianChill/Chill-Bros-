@@ -86,6 +86,9 @@ function list() {
 }
 
 // ---------- the six steps ----------
+const slugify = (n) => String(n || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+const isVP = () => /^v\s*performance/i.test(shop?.business_name || '');
+const siteLink = () => isVP() ? location.origin + '/vperformance' : location.origin + '/s/' + (cfg().slug || slugify(shop?.business_name));
 const field = (name, label, value, attrs = '') => `<label>${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
 const area = (name, label, value, attrs = '') => `<label>${label}<textarea name="${name}" ${attrs}>${esc(value)}</textarea></label>`;
 function viewBasics() {
@@ -123,6 +126,8 @@ function viewLook() {
   const c = cfg();
   return `<h2>Their look</h2><p class="sub">Their logo and color show on their portal, their workspace and the estimates and invoices customers open.</p><div class="fields">
     <div class="full">${field('logo_url', 'Logo link (optional)', c.logo_url || '', 'maxlength="500" placeholder="https://… (a PNG or JPG of their logo)"')}<p class="meta">Paste a link to their logo, for example from their website. Leave it blank to show just the shop name.</p></div>
+    <div class="full">${field('tagline', 'One-line pitch for their website (optional)', c.tagline || '', 'maxlength="160" placeholder="e.g. Honest repairs, fast turnaround, Eastside since 2009"')}</div>
+    <div class="full">${isVP() ? `<p class="meta">Website: V Performance keeps its own site at <a href="/vperformance" target="_blank" rel="noreferrer">/vperformance</a>.</p>` : field('slug', `Website address: ${esc(location.origin)}/s/…`, c.slug || slugify(shop?.business_name || ''), 'maxlength="60" pattern="[a-z0-9-]+" placeholder="eastside-auto"') + '<p class="meta">Their public website and quote page. Letters, numbers and dashes. Keep it once you hand it out.</p>'}</div>
     <label>Brand color<input type="color" name="brand_color" value="${esc(c.brand_color || '#fdca02')}" style="width:80px;height:44px;padding:2px;margin-top:6px;border-radius:8px;border:1px solid #3f3f46;background:#191b1e"></label></div>
     <div class="preview" id="preview"><header><img id="pv-logo" alt="" hidden><div><small>BookedUp · Shop workspace</small><b id="pv-name"></b></div></header><span class="pbtn">New estimate</span></div>`;
 }
@@ -133,7 +138,10 @@ function viewPlan() {
     <div class="plans">${cards}</div>
     <h3 style="margin:22px 0 8px;font-size:16px">Tools switched on</h3>
     <div class="checks">${DATA.available_modules.map((m) => `<label><input type="checkbox" name="module" value="${m}" ${mods.includes(m) ? 'checked' : ''}> ${esc(MODULE_INFO[m] || m)}</label>`).join('')}</div>
-    <p class="meta" style="margin-top:10px">The plan is recorded on the shop. Billing isn't automatic yet, so collect payment the way you do today. Pause their access on the Shops page if they stop paying.</p>
+    <p class="meta" style="margin-top:10px">The plan is recorded on the shop. Start their billing in your console on <a href="/owner#billing">Plans &amp; billing</a>: BookedUp then sends them a pay-by-card bill each month.</p>
+    <h3 style="margin:22px 0 8px;font-size:16px">Reviews and reminders</h3><p class="meta">Sent on their own after a job is paid in full: a review request the next day, and a check-in reminder months later.</p>
+    <div class="fields"><div class="full">${field('review_url', 'Their Google review link', c.followups?.review_url || '', 'type="url" maxlength="500" placeholder="https://g.page/r/…/review"')}<p class="meta">From their Google Business Profile: Ask for reviews, then copy the link. No link, no review requests.</p></div>
+      <label>Service reminder<select name="reminder_months">${[[0, 'Off'], [3, '3 months after'], [4, '4 months after'], [6, '6 months after'], [9, '9 months after'], [12, '12 months after']].map(([v, l]) => `<option value="${v}" ${Number(c.followups?.reminder_months ?? 6) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <div class="fields" style="margin-top:12px"><label>Card payments they prefer<select name="processor"><option value="none">Not chosen yet</option><option value="square" ${c.processor === 'square' ? 'selected' : ''}>Square</option><option value="stripe" ${c.processor === 'stripe' ? 'selected' : ''}>Stripe</option></select></label></div>`;
 }
 function viewLive() {
@@ -149,6 +157,8 @@ function viewLive() {
       ${item(true, c.logo_url ? 'Logo and brand color set' : 'No logo, so the shop name shows instead')}
       ${item(plan, plan ? `Plan: ${esc(plan.name)}, $${plan.price_month}/month` : 'No plan picked yet')}
     </ul>
+    ${isVP() || c.slug ? `<h3 style="margin:22px 0 4px;font-size:16px">Their website and quote page</h3><p class="meta">Public. Put it on their Google profile, social pages and business cards. Quote requests from it go straight to their shop page.</p>
+    <div class="linkbox"><input readonly value="${esc(siteLink())}"><button class="btn sm gold" type="button" data-copy="${esc(siteLink())}">Copy website link</button><a class="btn sm" href="${esc(siteLink())}" target="_blank" rel="noreferrer">Open their website</a></div>` : ''}
     <h3 style="margin:22px 0 4px;font-size:16px">Their private link</h3><p class="meta">Anyone with this link can open the shop's portal. Send it only to the owner.</p>
     <div class="linkbox"><input readonly value="${esc(url)}" id="link"><button class="btn sm gold" type="button" id="copy">Copy link</button>
       <a class="btn sm" href="sms:${esc(String(shop.phone || '').replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(msg)}">Text it</a>
@@ -190,8 +200,8 @@ function payload(form) {
     out.booking = { ...b, hours, tz: f.tz.value, slot_minutes: Number(f.slot_minutes.value), capacity: Number(f.capacity.value), min_notice_hours: Number(f.min_notice_hours.value), horizon_days: Number(f.horizon_days.value) };
     out.business_hours = hoursText(out.booking);
   }
-  if (step === 4) { out.logo_url = f.logo_url.value.trim(); out.brand_color = f.brand_color.value; }
-  if (step === 5) { out.plan = f.plan.value || ''; out.modules = [...form.querySelectorAll('[name=module]:checked')].map((x) => x.value); out.processor = f.processor.value; }
+  if (step === 4) { out.logo_url = f.logo_url.value.trim(); out.brand_color = f.brand_color.value; out.tagline = f.tagline.value.trim(); if (f.slug) out.slug = slugify(f.slug.value); }
+  if (step === 5) { out.plan = f.plan.value || ''; out.modules = [...form.querySelectorAll('[name=module]:checked')].map((x) => x.value); out.processor = f.processor.value; out.followups = { review_url: f.review_url.value.trim(), reminder_months: Number(f.reminder_months.value) }; }
   if (!out.booking) delete out.booking;
   if (!out.services.length) throw Error('Pick at least one service in step 2.');
   out.setup_step = Math.min(Math.max(c.setup?.step || 1, step + 1), STEPS.length);
@@ -224,6 +234,7 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.step) { step = Number(t.dataset.step); render(); say(''); }
   if (t.id === 'back') { step -= 1; render(); say(''); }
+  if (t.dataset.copy) { try { await navigator.clipboard.writeText(t.dataset.copy); say('Link copied.', 'good'); } catch { say('Press and hold the link to copy.'); } }
   if (t.id === 'copy') { try { await navigator.clipboard.writeText($('link').value); say('Link copied.', 'good'); } catch { $('link').select(); say('Press Ctrl+C to copy.'); } }
 });
 // Plan picks switch on that plan's tools; a tool that needs another switches that one on too (and off in reverse).

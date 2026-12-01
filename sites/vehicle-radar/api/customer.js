@@ -1,6 +1,7 @@
 import { db,body,clean,noStore,rateLimit,clientIp, setupPending, SETUP_PENDING_MSG } from './_util.js';
 import { bookingConfig, openSlots, loadBusy, isOpenSlot } from './_slots.js';
 import { notify, buyerRow, siteUrl } from './_notify.js';
+import { shopPaymentsReady, squareEnv } from './_square.js';
 export default async function handler(req,res) {
   noStore(res);
   res.setHeader('Referrer-Policy','no-referrer');
@@ -13,7 +14,7 @@ export default async function handler(req,res) {
     const vpId=Number(process.env.VPERFORMANCE_BUYER_ID)||0;
     const kind=req.query?.kind==='invoice'?'invoice':'estimate';
     const [record]=kind==='invoice'
-      ? await sql`SELECT i.id,i.total_cents,i.paid_cents,i.status,i.created_at,e.title,e.items,e.deposit_cents,c.name AS customer_name,c.vehicle,b.business_name,(SELECT s.config->>'logo_url' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS logo_url,(SELECT s.config->>'brand_color' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS brand_color,b.phone AS shop_phone,(SELECT s.config->>'address' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS shop_address,(SELECT s.config->'booking'->>'tz' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS shop_tz,(b.id=${vpId}) AS is_vp FROM vr_invoices i JOIN vr_jobs j ON j.id=i.job_id AND j.buyer_id=i.buyer_id JOIN vr_estimates e ON e.id=j.estimate_id AND e.buyer_id=j.buyer_id JOIN vr_customers c ON c.id=e.customer_id AND c.buyer_id=e.buyer_id JOIN buyers b ON b.id=i.buyer_id WHERE i.invoice_token=${access} AND b.active=true`
+      ? await sql`SELECT i.id,i.buyer_id,i.total_cents,i.paid_cents,i.status,i.created_at,e.title,e.items,e.deposit_cents,c.name AS customer_name,c.vehicle,b.business_name,(SELECT s.config->>'logo_url' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS logo_url,(SELECT s.config->>'brand_color' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS brand_color,b.phone AS shop_phone,(SELECT s.config->>'address' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS shop_address,(SELECT s.config->'booking'->>'tz' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS shop_tz,(b.id=${vpId}) AS is_vp FROM vr_invoices i JOIN vr_jobs j ON j.id=i.job_id AND j.buyer_id=i.buyer_id JOIN vr_estimates e ON e.id=j.estimate_id AND e.buyer_id=j.buyer_id JOIN vr_customers c ON c.id=e.customer_id AND c.buyer_id=e.buyer_id JOIN buyers b ON b.id=i.buyer_id WHERE i.invoice_token=${access} AND b.active=true`
       : await sql`SELECT e.id,e.title,e.items,e.total_cents,e.deposit_cents,e.deposit_paid_cents,e.status,e.created_at,e.approved_at,e.approved_name,e.scheduling,e.buyer_id,e.customer_id,c.name AS customer_name,c.vehicle,b.business_name,(SELECT s.config->>'logo_url' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS logo_url,(SELECT s.config->>'brand_color' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS brand_color,b.phone AS shop_phone,(SELECT s.config->>'address' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS shop_address,(SELECT s.config->'booking'->>'tz' FROM vr_business_settings s WHERE s.buyer_id=b.id) AS shop_tz,(b.id=${vpId}) AS is_vp FROM vr_estimates e JOIN vr_customers c ON c.id=e.customer_id AND c.buyer_id=e.buyer_id JOIN buyers b ON b.id=e.buyer_id WHERE e.approval_token=${access} AND b.active=true`;
     if (!record) return res.status(404).json({error:'This customer link is not available.'});
     // Scheduling state for an approved estimate: booked time, or open slots when the customer picks.
@@ -24,7 +25,8 @@ export default async function handler(req,res) {
       if (!job && booking.mode==='customer') { const config=await shopConfig(sql,record.buyer_id); booking.tz=config.tz; booking.slots=openSlots({busy:await loadBusy(sql,record.buyer_id,config),config}); }
     }
     const { buyer_id:_b, customer_id:_c, ...publicRecord } = record;
-    if (req.method==='GET') return res.status(200).json({kind,record:publicRecord,booking});
+    const pay={ready:shopPaymentsReady(record.buyer_id),mode:squareEnv()};
+    if (req.method==='GET') return res.status(200).json({kind,record:publicRecord,booking,pay});
     if (kind!=='estimate') return res.status(405).json({error:'Invoice status is updated only by verified payment processing.'});
     let b; try { b=body(req); } catch { return res.status(400).json({error:'Invalid request body.'}); }
     if (b?.action==='book') return book(sql,record,access,b,res);

@@ -31,6 +31,14 @@ function finish(S) {
   return { ...S, addr: S.address ? S.address + '. ' : '', contact: [S.address, S.phone].filter(Boolean).join(' · '), when: whenIn(S.tz) };
 }
 export const notifyMode = () => (['live', 'preview', 'off'].includes(process.env.NOTIFY_MODE) ? process.env.NOTIFY_MODE : 'preview');
+// Which channels can actually deliver right now (live mode plus provider keys).
+export function channels() {
+  const live = notifyMode() === 'live';
+  const email = Boolean(process.env.RESEND_API_KEY && process.env.NOTIFY_FROM_EMAIL);
+  const sms = Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && (process.env.TWILIO_FROM || process.env.TWILIO_MESSAGING_SERVICE_SID));
+  return { mode: notifyMode(), email_keys: email, sms_keys: sms, email: live && email, sms: live && sms,
+    owner_email: validEmail(process.env.OWNER_NOTIFY_EMAIL), owner_phone: Boolean(e164(process.env.OWNER_NOTIFY_PHONE)) };
+}
 export const siteUrl = () => String(process.env.PUBLIC_SITE_URL || 'https://sa-ppf-wrap-quotes.vercel.app').replace(/\/+$/, '');
 
 const TZ = 'America/Chicago';
@@ -109,8 +117,38 @@ const COPY = {
     shop: { subject: `Paid: ${c.customer.name} · ${money(c.totalCents)}`, eyebrow: 'Invoice paid', heading: c.customer.name, lines: [`${c.title} · ${money(c.totalCents)} paid in full.`], sms: `Paid in full: ${c.customer.name}, ${money(c.totalCents)}.` },
     owner: { subject: `Paid: ${c.customer.name} · ${money(c.totalCents)}`, eyebrow: 'Invoice paid', heading: c.customer.name, lines: [`${c.title} · ${money(c.totalCents)}`], sms: `Paid: ${c.customer.name}, ${money(c.totalCents)}.` },
   }),
+  // Sent by the daily run the day after a job is paid in full (needs the shop's review link).
+  review_request: (c, S) => ({
+    customer: { subject: `How did we do, ${first(c.customer.name)}?`, eyebrow: 'Thank you', heading: 'Got a minute?',
+      lines: [`Thanks for trusting ${S.name} with your ${t(c.title || 'car')}.`, 'If we earned it, a quick review helps a local shop more than you know. It takes about 30 seconds.', `Anything not right? Call or text ${S.phone} and we'll make it right.`],
+      cta: ['Leave a review', c.link], sms: `${S.name}: thanks again for coming in! If we earned it, a quick review means a lot: ${c.link} Reply STOP to opt out.` },
+  }),
+  // Sent by the daily run months after a job (the shop sets how many).
+  service_reminder: (c, S) => ({
+    customer: { subject: `Time to check in on your ${c.vehicle || 'vehicle'}`, eyebrow: 'Service reminder', heading: 'Due for a check-in.',
+      lines: [`Hi ${t(first(c.customer.name))}, it's been about ${c.months} months since your ${t(c.title || 'visit')} at ${S.name}.`, c.note || 'Book a quick check-in and we\u2019ll make sure everything still looks and runs right.'],
+      cta: c.link ? ['Book a visit', c.link] : null,
+      sms: `${S.name}: hi ${first(c.customer.name)}, it's been ~${c.months} months since your ${c.title || 'visit'}. Time for a check-in? ${c.link ? 'Book: ' + c.link + ' ' : ''}Or call ${S.phone}. Reply STOP to opt out.` },
+  }),
+  // BookedUp bill to a shop owner (from BookedUp, not from the shop).
+  bill_sent: (c) => ({
+    shop: { subject: `BookedUp bill: ${money(c.amountCents)} due`, eyebrow: 'BookedUp bill', heading: `${money(c.amountCents)} due`,
+      lines: [t(c.description || 'Your BookedUp plan'), 'Pay by card online in a minute. Thank you for running your shop on BookedUp.'],
+      cta: ['View and pay', c.link], sms: `BookedUp: your bill for ${c.description} (${money(c.amountCents)}) is ready. Pay online: ${c.link}` },
+  }),
+  // A shop paid its BookedUp bill online: heads-up to the owner.
+  bill_paid: (c) => ({
+    owner: { subject: `Paid: ${c.shopName} · ${money(c.amountCents)}`, eyebrow: 'BookedUp bill paid', heading: c.shopName, lines: [`${t(c.description || 'BookedUp bill')} · ${money(c.amountCents)} paid by card.`],
+      cta: ['Open billing', siteUrl() + '/owner#billing'], sms: `BookedUp bill paid: ${c.shopName}, ${money(c.amountCents)}.` },
+  }),
+  // Owner-only check that email and texts reach the owner's inbox and phone.
+  test_message: () => ({
+    owner: { subject: 'BookedUp test message', eyebrow: 'Test', heading: 'Messages work.', lines: ['This is a test from your BookedUp owner console. If you can read it, this channel is on.'], sms: 'BookedUp test: texts are working.' },
+  }),
 };
 export const EVENTS = Object.keys(COPY);
+// BookedUp itself as the sender (bills to shops, owner tests). Never a shop's name or V Performance's.
+export const BOOKEDUP_BRAND = finish({ isVP: false, name: 'BookedUp', address: '', phone: '', phoneRaw: '', hours: 'Powered by Chill Pros', logo: '', maps: '', tz: 'America/Chicago' });
 
 // Brand-kit email layout (dark header + V10 logo, violet-to-gold rule, white body, dark footer).
 export function emailHtml(m, S = shopBrand(null)) {
@@ -133,7 +171,7 @@ const plain = (m, S = shopBrand(null)) => [m.heading && m.heading !== m.subject 
 
 // Who gets what. ctx.customer / ctx.shop are rows with name, phone, email. Owner comes from env.
 export function buildMessages(event, ctx) {
-  const S = shopBrand(ctx.shop);
+  const S = ctx.brand || shopBrand(ctx.shop);
   const copy = COPY[event]?.(ctx, S);
   if (!copy) return [];
   const targets = {

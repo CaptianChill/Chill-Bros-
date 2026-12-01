@@ -2,6 +2,8 @@ import { randomBytes, createHash } from 'node:crypto';
 import { db, body, clean, noStore, rateLimit, clientIp, setupPending, SETUP_PENDING_MSG } from './_util.js';
 import { bookingConfig, openSlots, loadBusy } from './_slots.js';
 import { notify, notifyMode, siteUrl } from './_notify.js';
+import { shopPaymentsReady, squareEnv } from './_square.js';
+import { scheduleFollowups } from './_followups.js';
 
 const ID = value => { if (typeof value!=='number' && !(typeof value==='string' && /^\d+$/.test(value))) return null; const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : null; };
 const defaults = ['customers','estimates','jobs','invoices','reports'];
@@ -70,7 +72,7 @@ export default async function handler(req,res) {
       try { const config = bookingConfig(settings.booking); slots = openSlots({ busy: await loadBusy(sql, buyer.id, config), config, notice: false }).slice(0, 200); }
       catch (e) { if (!setupPending(e)) throw e; }
       const { token: _t, phone: _p, email: _e, ...publicBuyer } = buyer;
-      return res.status(200).json({buyer:publicBuyer,settings,customers,estimates,jobs,invoices,slots,notify_mode:notifyMode()});
+      return res.status(200).json({buyer:publicBuyer,settings,customers,estimates,jobs,invoices,slots,notify_mode:notifyMode(),card_payments:{ready:shopPaymentsReady(buyer.id),mode:squareEnv()}});
     }
     let b; try { b=body(req); } catch { return res.status(400).json({error:'Invalid request body.'}); }
     if (!b || typeof b!=='object' || Array.isArray(b)) return res.status(400).json({error:'Invalid request body.'});
@@ -205,6 +207,7 @@ export default async function handler(req,res) {
         ON CONFLICT(buyer_id,job_id) DO UPDATE SET job_id=EXCLUDED.job_id RETURNING *, (xmax=0) AS created`;
       if (!invoice) return res.status(409).json({error:'Complete the job before creating its invoice.'});
       if (invoice.created && b.notify!==false) { const ctx=await jobContext(sql,buyer.id,id); if (ctx) await notify(sql,invoice.status==='paid'?'invoice_paid':'invoice_sent',{customer:ctx.customer,shop:buyer,title:ctx.title,totalCents:invoice.total_cents,paidCents:invoice.paid_cents,balanceCents:invoice.total_cents-invoice.paid_cents,link:docUrl('invoice',invoice.invoice_token)},`invoice:${invoice.id}`); }
+      if (invoice.created && invoice.status==='paid') { const ctx=await jobContext(sql,buyer.id,id); if (ctx) await scheduleFollowups(sql,buyer.id,ctx.estimate_id); }
       return res.status(200).json({ok:true,invoice});
     }
     if (b.action==='record_payment') {
@@ -222,7 +225,7 @@ export default async function handler(req,res) {
           SELECT * FROM upd`,
       ]);
       if (!invoice) return res.status(409).json({error:'Payment not recorded. The amount is more than the balance due, or the invoice was not found.'});
-      if (invoice.status==='paid') { const ctx=await jobContext(sql,buyer.id,invoice.job_id); if (ctx) await notify(sql,'invoice_paid',{customer:ctx.customer,shop:buyer,title:ctx.title,totalCents:invoice.total_cents,link:docUrl('invoice',invoice.invoice_token)},`paid:${invoice.id}`); }
+      if (invoice.status==='paid') { const ctx=await jobContext(sql,buyer.id,invoice.job_id); if (ctx) { await notify(sql,'invoice_paid',{customer:ctx.customer,shop:buyer,title:ctx.title,totalCents:invoice.total_cents,link:docUrl('invoice',invoice.invoice_token)},`paid:${invoice.id}`); await scheduleFollowups(sql,buyer.id,ctx.estimate_id); } }
       return res.status(200).json({ok:true,invoice});
     }
   } catch(e) { if (setupPending(e)) return res.status(503).json({ error: SETUP_PENDING_MSG }); console.error('[business] request failed',e.code||e.name); return res.status(500).json({error:'Unable to save business data. Please try again.'}); }

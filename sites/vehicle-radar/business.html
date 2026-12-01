@@ -234,12 +234,12 @@ function jobs(){
 
 // ---- Invoices
 function invoices(){
-  return `<h2 class="sec">Invoices</h2><p class="sub">Send the invoice link, then record payment when you're paid at the counter (cash, card, check, Zelle).</p>
+  return `<h2 class="sec">Invoices</h2><p class="sub">Send the invoice link${D.card_payments?.ready ? ' (customers can pay it by card)' : ''}, and record payments you take at the counter (cash, card, check, Zelle).</p>
   ${D.invoices.length ? D.invoices.map(i => { const j=D.jobs.find(x=>String(x.id)===String(i.job_id)), c=j&&jobCustomer(j), e=j&&estimate(j.estimate_id); const due=Number(i.total_cents)-Number(i.paid_cents);
     return `<article class="panel rec"><div class="row"><div><h3>Invoice #${esc(i.id)} · ${esc(c?.name||'Customer')}</h3><div class="meta">${esc(e?.title||'Job #'+i.job_id)} · total <b class="amount">${money(i.total_cents)}</b> · paid ${money(i.paid_cents)} · <b>${money(due)} due</b></div></div>${pill(i.status, i.status==='paid'?'booked':i.status==='partial'?'quoted':'new')}</div>
       <div class="actions"><button class="btn sm" type="button" data-copy="${esc(docLink('invoice', i.invoice_token))}">Copy invoice link</button>${smsDoc(c, `Hi ${c?.name?.split(/\s+/)[0]||''}, here is your invoice from ${D.buyer.business_name}: ${docLink('invoice', i.invoice_token)}`)}<a class="btn sm" href="/customer?invoice=${encodeURIComponent(i.invoice_token)}" target="_blank" rel="noreferrer">Preview</a></div>
       ${due>0 ? `<form class="inline" data-pay="${esc(i.id)}"><label class="f">Payment received ($)<input name="amount" inputmode="decimal" value="${dollars(due)}"></label><label class="f">How<select name="method"><option value="cash">Cash</option><option value="card">Card</option><option value="check">Check</option><option value="zelle">Zelle</option><option value="other">Other</option></select></label><button class="btn sm gold">Record payment</button></form>` : '<p class="meta">Paid in full.</p>'}</article>`; }).join('') : '<div class="empty">No invoices yet. Complete a job, then tap <b>Create invoice</b>.</div>'}
-  <p class="meta">Online card payments through Square are not switched on yet. Payments you record here are marked as recorded by the shop.</p>`;
+  <p class="meta">${D.card_payments?.ready ? `Customers can pay by card from the invoice link (secure Square checkout${D.card_payments.mode==='production'?'':', test mode right now'}). Card payments mark the invoice paid on their own.` : 'Online card payments are not connected for your shop yet, so the invoice link shows how to pay at the shop. Ask BookedUp to connect your Square account.'} Payments you record here are marked as recorded by the shop.</p>`;
 }
 
 // ---- Money

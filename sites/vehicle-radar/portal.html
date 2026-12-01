@@ -46,6 +46,7 @@
   <a class="tab" href="/business#today">Shop workspace →</a>
 </div></nav>
 <section id="welcome" class="welcome-card" hidden><div><p class="eyebrow">Welcome to BookedUp</p><b>Your shop is set up. Here's how it runs.</b><ol><li><b>Leads</b> land here. Call, text or quote them.</li><li><b>Shop workspace</b> turns a lead into an estimate, a booked job and an invoice.</li><li>A short <b>Get rolling</b> checklist there walks you through your first job.</li></ol></div><div class="welcome-actions"><a class="btn gold" href="/business#today">Open Get rolling</a><button class="btn" type="button" id="welcome-hide">Got it</button></div></section>
+<section id="bu-bills" class="welcome-card" hidden></section><section id="bu-site" class="welcome-card" hidden></section>
 <main id="app"><div class="empty">Loading your leads…</div></main><div class="powered"><div class="bu-lockup" data-bookedup-lockup></div></div>
 <script src="/shop-brand.js?v=1"></script><script src="/app.js"></script>
 <script>
@@ -102,6 +103,16 @@ async function load() {
   { const key = 'vp_portal_welcome_hidden:' + String(TOKEN || '').slice(0, 8); let seen = false; try { seen = localStorage.getItem(key) === '1'; } catch {}
     const card = document.getElementById('welcome'); card.hidden = seen || (D.leads.length + D.cards.length) > 0;
     document.getElementById('welcome-hide').onclick = () => { card.hidden = true; try { localStorage.setItem(key, '1'); } catch {} }; }
+  { // BookedUp bill due: one tap to pay. Their public website + quote link to hand out.
+    const bills = D.buyer.bills || [], box = document.getElementById('bu-bills');
+    const money2 = (c) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(c || 0) / 100);
+    box.hidden = !bills.length;
+    box.innerHTML = bills.length ? `<div><p class="eyebrow">BookedUp bill</p><b>${money2(bills.reduce((n, b) => n + Number(b.amount_cents), 0))} due</b><div class="meta">${bills.map((b) => esc(b.description)).join(' · ')}</div></div><div class="welcome-actions">${bills.map((b) => `<a class="btn gold" href="/bill?b=${encodeURIComponent(b.bill_token)}">Pay ${money2(b.amount_cents)}</a>`).join('')}</div>` : '';
+    const site = D.buyer.site || {}, sbox = document.getElementById('bu-site'); let hideSite = false; try { hideSite = localStorage.getItem('bu_site_tip:' + String(TOKEN || '').slice(0, 8)) === '1'; } catch {}
+    sbox.hidden = !site.site || hideSite;
+    if (site.site) sbox.innerHTML = `<div><p class="eyebrow">Your website and quote page</p><b style="overflow-wrap:anywhere">${esc(site.site.replace(/^https?:\/\//, ''))}</b><div class="meta">Put it on your Google profile, Facebook and business cards. Quote requests from it land right here.</div></div><div class="welcome-actions"><a class="btn gold" href="${esc(site.site)}" target="_blank" rel="noreferrer">Open</a><button class="btn" type="button" data-copysite="${esc(site.site)}">Copy link</button><button class="btn" type="button" id="site-hide">Hide</button></div>`;
+    sbox.onclick = async (e) => { if (e.target.dataset.copysite) { try { await navigator.clipboard.writeText(e.target.dataset.copysite); toast('Link copied'); } catch { toast('Press and hold to copy'); } } if (e.target.id === 'site-hide') { sbox.hidden = true; try { localStorage.setItem('bu_site_tip:' + String(TOKEN || '').slice(0, 8), '1'); } catch {} } };
+  }
   document.getElementById('pit-banner').hidden = !/v\s*performance/i.test(D.buyer.business_name);
   document.getElementById('shopName').textContent = D.buyer.business_name;
   window.applyShopBrand({ name: D.buyer.business_name, logo_url: D.buyer.logo_url, brand_color: D.buyer.brand_color }, document.getElementById('shopLogo'));

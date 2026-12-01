@@ -1,6 +1,7 @@
 import { db, body, clean, BUYER_STATUSES, noStore, setupPending } from './_util.js';
 import { bookingConfig, openSlots, loadBusy } from './_slots.js';
 import { notify, notifyMode } from './_notify.js';
+import { publicUrls } from './_shops.js';
 
 const toId = v => (typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v);
 const validId = v => Number.isSafeInteger(v) && v > 0;
@@ -31,7 +32,9 @@ export default async function handler(req, res) {
       try {
         const [setting] = await sql`SELECT config FROM vr_business_settings WHERE buyer_id = ${buyer.id}`;
         const config = bookingConfig(setting?.config?.booking);
-        brand = { logo_url: setting?.config?.logo_url || '', brand_color: setting?.config?.brand_color || '', setup_done: Boolean(setting?.config?.setup?.done) };
+        brand = { logo_url: setting?.config?.logo_url || '', brand_color: setting?.config?.brand_color || '', setup_done: Boolean(setting?.config?.setup?.done), site: publicUrls(buyer, setting?.config) };
+        // Open BookedUp bills for this shop, shown as a pay banner on its page.
+        brand.bills = await sql`SELECT description, amount_cents, due_at, bill_token FROM vr_shop_bills WHERE buyer_id = ${buyer.id} AND status = 'open' ORDER BY due_at`.catch((e) => { if (e?.code === '42P01') return []; throw e; });
         const [visits, jobs, messages, busy] = await Promise.all([
           sql`SELECT a.id, a.lead_id, a.customer_id, a.starts_at, a.duration_minutes, a.purpose, a.status, coalesce(l.name, c.name) AS name, coalesce(l.phone, c.phone) AS phone, coalesce(l.vehicle, c.vehicle) AS vehicle, l.service
               FROM vr_appointments a LEFT JOIN leads l ON l.id = a.lead_id AND l.buyer_id = a.buyer_id LEFT JOIN vr_customers c ON c.id = a.customer_id AND c.buyer_id = a.buyer_id
