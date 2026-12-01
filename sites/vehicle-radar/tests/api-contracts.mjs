@@ -11,7 +11,7 @@ const util = (await fs.readFile(path.join(site, 'api/_util.js'), 'utf8'))
 const utilUrl = asModule(util);
 // Shared helpers with no relative imports of their own are inlined the same way.
 const helperUrls = { './_util.js': utilUrl };
-for (const helper of ['_slots', '_notify', '_schema-sql', '_schema']) {
+for (const helper of ['_slots', '_notify', '_schema-sql', '_schema', '_plans']) {
   try {
     let source = await fs.readFile(path.join(site, `api/${helper}.js`), 'utf8');
     for (const [spec, url] of Object.entries(helperUrls)) source = source.replaceAll(`'${spec}'`, JSON.stringify(url));

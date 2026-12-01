@@ -1,0 +1,65 @@
+/* BookedUp owner console: plain, neutral look on purpose (no shop branding).
+   Loads after app.css and only swaps its colors. To brand the console later, change these tokens. */
+:root{--navy:#1F2937;--panel:#111827;--ice:#9CA3AF;--gold:#2563EB;--pink:#2563EB;--off:#F3F4F6;--ink:#111827;--muted:#4B5563;--line:#E5E7EB;--soft:#D1D5DB;--green:#15803D;--accent:#2563EB}
+body.console{background:var(--off)}
+.console a{color:var(--accent)}
+.console .top{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.console .top .in{padding:12px 18px}
+.console .brand small{color:var(--muted);letter-spacing:.12em}
+.console .brand b{font-size:19px;text-transform:none;letter-spacing:0}
+.console .top .who{color:var(--muted)}
+.console .tabs{background:#fff;border-bottom:1px solid var(--line);top:calc(61px + env(safe-area-inset-top))}
+.console .tabs .in{flex-wrap:wrap;row-gap:0}
+.console .tab{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;padding:12px 12px}
+.console .tab:hover{color:var(--ink)}
+.console .tab.on{color:var(--ink);border-bottom-color:var(--accent)}
+.console .tab .n{background:var(--off);color:var(--ink)}
+.console .tab .n.hot{background:var(--accent);color:#fff}
+.console .stat{border-top:3px solid var(--line)}
+.console .stat:nth-child(n){border-top-color:var(--line)}
+.console .btn.gold,.console .btn.pink,.console .btn.navy{background:var(--accent);border-color:var(--accent);color:#fff}
+.console .btn:disabled{opacity:.55;cursor:wait}
+.console .chip.on{background:var(--ink);border-color:var(--ink)}
+.console .login{border-top:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.console .login input#pin{letter-spacing:.2em}
+.console .remember{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin:0 0 14px}
+.console .remember input{min-height:0;width:auto;margin:0}
+.console .toast{background:var(--ink);border-left-color:var(--accent)}
+.console .lc-head{background:var(--ink);border-bottom-color:var(--accent)}
+.console .lc-body h4{border-left-color:var(--accent)}
+.console .score{background:#fff;color:var(--ink)}
+.console .pill.assigned{background:#EFF6FF;border-color:#93C5FD}
+.console .pill.paused{background:#F3F4F6;color:#6B7280}
+.console .pill.active{background:#DCFCE7;border-color:#86EFAC}
+.console .search{width:100%;margin:0 0 12px}
+.console .alert{border-left:3px solid #DC2626}
+.console .pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.console .pipe div{background:var(--off);border-radius:8px;padding:8px 10px}
+.console .pipe span{color:var(--muted);font-size:12px}
+.console .pipe b{display:block;font-size:18px}
+.console .newpill{display:inline-block;background:var(--accent);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;border-radius:4px;padding:2px 6px;vertical-align:middle;margin-left:6px}
+.console .leadbar{border:1px solid #93C5FD;background:#EFF6FF}
+.console .qrow{cursor:pointer}
+.console .qrow:hover{border-color:#93C5FD}
+.console .qrow.unseen{border-left:3px solid var(--accent)}
+.console .open-link{font-weight:700;white-space:nowrap;color:var(--accent)}
+.console .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.console .kv2{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:6px 14px;margin:8px 0 0}
+.console .kv2 dt{color:var(--muted);font-size:13px}
+.console .kv2 dd{margin:0;overflow-wrap:anywhere}
+.console .msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--off);border-radius:8px;padding:10px 12px;margin:6px 0 0;line-height:1.5}
+.console .items{width:100%;border-collapse:collapse;margin:10px 0 0;font-size:14px}
+.console .items th,.console .items td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.console .items th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.console .items .r{text-align:right;white-space:nowrap}
+.console .items tfoot td{border-bottom:0;font-weight:700}
+.console .bl{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #BFDBFE;color:inherit;text-decoration:none}
+.console .alertmsg{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.console .scroll{overflow-x:auto}
+.console .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 0}
+.console .plans div{border:1px solid var(--line);border-radius:10px;padding:12px}
+.console .bar{height:8px;background:var(--off);border-radius:99px;overflow:hidden;margin-top:6px}
+.console .bar i{display:block;height:100%;background:var(--accent)}
+.console .pagekey{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.console .pagekey div{background:var(--off);border-radius:10px;padding:12px}
+@media (max-width:560px){.console .tabs .in{flex-wrap:nowrap}.console .kv2{grid-template-columns:1fr}.console .kv2 dt{margin-top:6px}.console .tab{padding:10px 9px;font-size:14px}.console .top .in{padding:10px 14px}}

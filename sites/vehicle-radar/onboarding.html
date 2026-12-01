@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/brand/brand.css"><link rel="icon" href="/brand/favicon.ico?v=10" sizes="any"><link rel="icon" href="/brand/favicon-32.png?v=10" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=10"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Launch a shop · BookedUp</title><link rel="stylesheet" href="/premium.css">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="/pin.js?v=1"></script><link rel="stylesheet" href="/brand/brand.css"><link rel="icon" href="/brand/favicon.ico?v=10" sizes="any"><link rel="icon" href="/brand/favicon-32.png?v=10" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=10"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Launch a shop · BookedUp</title><link rel="stylesheet" href="/premium.css">
 <style>
 body{margin:0;background:#101113;color:#f2f2f2;font:16px var(--vp-font-body,system-ui)}main{max-width:940px;margin:auto;padding:24px}a{color:var(--vp-gold)}
 h1{font-size:30px;margin:12px 0 4px}h2{font-size:22px;margin:0 0 4px}.sub{color:#A1A1AA;margin:0 0 20px}.meta{color:#A1A1AA;font-size:13px}
@@ -28,7 +28,7 @@ textarea{min-height:76px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:
 @media(max-width:720px){.open-word{display:none}.hours td{padding-right:4px}.hours select{padding:8px 4px!important}main{padding:16px}.fields,.plans{grid-template-columns:1fr}.stepper{grid-template-columns:repeat(3,1fr)}.card{padding:16px}}
 </style><link rel="stylesheet" href="/brand/platform.css"><meta name="theme-color" content="#08080B"><link rel="stylesheet" href="/bookedup.css?v=1"></head>
 <body><main>
-<div class="topbar"><a href="/owner#buyers">← Back to Shops</a><div class="bu-lockup" data-bookedup-lockup></div></div>
+<div class="topbar"><a href="/owner#buyers">← Back to Clients</a><div class="bu-lockup" data-bookedup-lockup></div></div>
 <h1 id="title">Launch a shop</h1>
 <p class="sub" id="lede">Six short steps. Everything saves as you go, so you can stop and pick it back up later.</p>
 <p id="status" role="status" aria-live="polite">Loading…</p>
@@ -53,6 +53,7 @@ function say(text, kind = '') { const s = $('status'); s.textContent = text || '
 async function call(url, payload) {
   const r = await fetch(url, { method: payload ? 'POST' : 'GET', headers: { 'x-admin-pin': PIN || '', 'Content-Type': 'application/json' }, body: payload ? JSON.stringify(payload) : undefined });
   const body = await r.json().catch(() => ({}));
+  if (r.status === 401 && window.BU_PIN) BU_PIN.forget();
   if (!r.ok || (payload && !body.ok)) throw Error(body.error || 'Something went wrong. Try again.');
   return body;
 }
@@ -237,7 +238,7 @@ document.addEventListener('change', (e) => {
 });
 
 (async () => {
-  if (!PIN) { say(''); $('app').innerHTML = '<div class="card">Sign in on the <a href="/owner">owner console</a> first, then come back here.</div>'; return; }
+  if (!PIN) { say(''); $('app').innerHTML = '<div class="card">Sign in on the <a href="/owner">BookedUp owner console</a> first (tick "Keep me signed in"), then come back here.</div>'; return; }
   try {
     DATA = await call('/api/onboarding');
     const id = q.get('shop');
