@@ -16,7 +16,7 @@ textarea{min-height:76px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.checks label,.radio-card{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #2c2c34;border-radius:8px;font-weight:500;cursor:pointer}
 .checks input,.radio-card input{margin-top:3px;accent-color:var(--vp-gold)}
 .hours{width:100%;border-collapse:collapse}.hours td{padding:6px 8px 6px 0;vertical-align:middle}.hours select{margin:0!important;padding:8px!important}.hours td:first-child{width:70px;font-weight:600}
-.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.radio-card{flex-direction:column;gap:6px}.radio-card:has(input:checked){border-color:var(--vp-gold);background:#1f1d16}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.radio-card{flex-direction:column;gap:6px}.radio-card:has(input:checked){border-color:var(--vp-gold);background:#1f1d16}
 .radio-card .price{font-size:24px;font-weight:800}.radio-card ul{margin:4px 0 0;padding-left:18px;color:#D4D4D8;font-size:13px;line-height:1.5}
 .preview{margin-top:16px;border:1px solid #2c2c34;border-radius:10px;overflow:hidden}.preview header{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#0e0e11;border-bottom:3px solid var(--pv,#FDCA02)}
 .preview img{height:44px;width:auto}.preview small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--pv,#FDCA02)}.preview .pbtn{margin:14px 18px;display:inline-block;padding:9px 14px;border-radius:6px;background:var(--pv,#FDCA02);color:#111;font-weight:700;font-size:13px}
@@ -128,7 +128,7 @@ function viewLook() {
 }
 function viewPlan() {
   const c = cfg(), mods = c.modules || DATA.available_modules, plan = c.plan || '';
-  const cards = DATA.plans.map((p) => `<label class="radio-card"><span style="display:flex;gap:8px;align-items:center"><input type="radio" name="plan" value="${p.id}" ${plan === p.id ? 'checked' : ''}><b>${esc(p.name)}</b></span><span class="price">$${p.price_month}<span class="meta">/month</span></span><span class="meta">${p.setup_fee ? `$${p.setup_fee} setup` : 'No setup fee'} · ${esc(p.blurb)}</span><ul>${p.includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></label>`).join('');
+  const cards = DATA.plans.map((p) => `<label class="radio-card"><span style="display:flex;gap:8px;align-items:center"><input type="radio" name="plan" value="${p.id}" ${plan === p.id ? 'checked' : ''}><b>${esc(p.name)}</b></span><span class="price">$${p.price_month}<span class="meta">/month</span></span><span class="meta">${p.price_year_month ? `or $${p.price_year_month}/month billed yearly · ` : ''}${p.setup_fee ? `$${p.setup_fee.toLocaleString()} setup${p.setup_fee_year && p.setup_fee_year !== p.setup_fee ? ` ($${p.setup_fee_year.toLocaleString()} on yearly)` : ''}` : 'No setup fee'} · ${esc(p.blurb)}</span><ul>${p.includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></label>`).join('');
   return `<h2>BookedUp plan and tools</h2><p class="sub">Picking a plan switches on its tools. You can still turn tools on or off by hand.</p>
     <div class="plans">${cards}</div>
     <h3 style="margin:22px 0 8px;font-size:16px">Tools switched on</h3>

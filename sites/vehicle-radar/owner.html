@@ -347,7 +347,7 @@ function billing() {
   </div>
   <div class="panel"><b>Clients</b><div class="scroll"><table class="items"><thead><tr><th>Client</th><th>Plan</th><th class="r">Monthly</th><th class="r">Setup fee</th><th>Access</th><th>Setup</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="meta">No clients yet.</td></tr>'}</tbody>
     <tfoot><tr><td colspan="2">Total</td><td class="r">$${mrr.toLocaleString()}</td><td class="r">$${setupFees.toLocaleString()}</td><td colspan="3"></td></tr></tfoot></table></div></div>
-  <div class="panel"><b>Your plans</b> <span class="meta">(draft prices)</span><div class="plans">${plans.map((p) => `<div><b>${esc(p.name)}</b><div style="font-size:22px;font-weight:800;margin:4px 0">$${p.price_month}<span class="meta">/month</span></div><div class="meta">${p.setup_fee ? `$${p.setup_fee} setup` : 'No setup fee'} · ${esc(p.blurb)}</div></div>`).join('')}</div></div>`;
+  <div class="panel"><b>Your plans</b> <span class="meta">(set Dec 1, 2026 · edit in api/_plans.js)</span><div class="plans">${plans.map((p) => `<div><b>${esc(p.name)}</b><div style="font-size:22px;font-weight:800;margin:4px 0">$${p.price_month}<span class="meta">/month</span></div><div class="meta">${p.price_year_month ? `or $${p.price_year_month}/month billed yearly · ` : ''}${p.setup_fee ? `$${p.setup_fee.toLocaleString()} setup${p.setup_fee_year && p.setup_fee_year !== p.setup_fee ? ` ($${p.setup_fee_year.toLocaleString()} on yearly)` : ''}` : 'No setup fee'} · ${esc(p.blurb)}</div></div>`).join('')}</div></div>`;
 }
 function pages() {
   const shops = D.buyers.filter((b) => b.active);

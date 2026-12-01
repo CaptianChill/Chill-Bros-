@@ -8,7 +8,7 @@ const good = (r) => { assert.equal(r.status, 200, JSON.stringify(r)); return r.d
 const name = 'Synthetic Launch Garage ' + Date.now();
 const { buyer } = good(await api('owner', admin, { action: 'create_buyer', business_name: name, services: ['Repair & maintenance'] }));
 let list = good(await api('onboarding', admin));
-assert.equal(list.plans.length, 3); assert.equal(list.setup_steps, 6);
+assert.equal(list.plans.length, 4); assert.deepEqual(list.plans.map((p) => p.price_month), [149, 297, 499, 997]); assert.equal(list.setup_steps, 6);
 const row = () => list.businesses.find((b) => b.id === buyer.id);
 assert.ok(row().token, 'owner sees the portal token to send it');
 const base = { buyer_id: buyer.id, business_name: name, services: ['Repair & maintenance', 'Diagnostics'], email: 'launch@example.test', modules: ['customers', 'estimates', 'jobs', 'invoices'] };
@@ -21,7 +21,7 @@ assert.deepEqual(row().config.booking.hours['2'], [8, 12]); assert.equal(row().c
 good(await api('onboarding', admin, { ...base, setup_step: 5, booking: { tz: 'Not/AZone', hours: { 2: [8, 12] }, slot_minutes: 7, capacity: 99 }, logo_url: '/brand/vp-logo-full-480.webp?v=10', brand_color: '#3ddcff', plan: 'pro' }));
 list = good(await api('onboarding', admin));
 assert.equal(row().config.booking.tz, 'America/Chicago'); assert.equal(row().config.booking.slot_minutes, 60); assert.equal(row().config.booking.capacity, 1);
-assert.equal(row().config.plan, 'pro'); assert.equal(row().config.subscription_plan, 'Pro');
+assert.equal(row().config.plan, 'pro'); assert.equal(row().config.subscription_plan, 'Growth');
 // Re-save the good calendar, then go live.
 good(await api('onboarding', admin, { ...base, setup_step: 6, setup_done: true, booking: { tz: 'America/Denver', hours, slot_minutes: 60, capacity: 2, min_notice_hours: 0, horizon_days: 14 }, logo_url: '/brand/vp-logo-full-480.webp?v=10', brand_color: '#3ddcff', plan: 'pro' }));
 list = good(await api('onboarding', admin));
