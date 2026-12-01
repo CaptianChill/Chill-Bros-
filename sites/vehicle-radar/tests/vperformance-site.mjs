@@ -37,9 +37,20 @@ for(const f of ['vp-logo-full.png','vp-logo-full.webp','vp-logo-v.png','vp-logo-
 const png=async f=>{const b=await fs.readFile(path.join(site,f));return [b.readUInt32BE(16),b.readUInt32BE(20),b[25]];};
 for(const [f,w] of [['brand/apple-touch-icon.png',180],['brand/icon-192.png',192],['brand/icon-512.png',512]]){const [W,H]=await png(f);ok(W===w&&H===w,`${f} is ${w}x${w}`);}
 for(const f of ['brand/vp-logo-full.png','brand/vp-logo-v.png']){const [,,ct]=await png(f);ok(ct===6,`${f} has an alpha channel (transparent)`);}
-for(const f of ['owner.html','portal.html','business.html','customer.html','onboarding.html','audit.html']){
+for(const f of ['portal.html','business.html','customer.html','onboarding.html','audit.html']){
   const h=await read(f);
   ok(h.includes('/brand/brand.css')&&h.includes('/brand/platform.css')&&h.includes('/brand/favicon.ico'),`${f}: brand tokens, platform layer and favicon`);
+  ok(!h.includes('/img/official-logo.png'),`${f}: no superseded logo`);
+}
+{ // The BookedUp owner console is the platform owner's own page: plain, never shop-branded.
+  const h=await read('owner.html');
+  ok(h.includes('/console.css')&&!h.includes('/brand/')&&!/V Performance ·|vp-logo/.test(h),'owner.html: neutral BookedUp console, no shop logo or brand kit');
+  ok(h.includes('/pin.js')&&!/maxlength="12"/.test(h),'owner.html: remembered sign-in, PIN not cut at 12 characters');
+  for(const t of ['overview','new','quotes','buyers','billing','cards','pages'])ok(h.includes(`data-t="${t}"`)&&h.includes(`'${t}'`),`owner.html: tab ${t} has a button and a view`);
+}
+for(const f of ['onboarding.html','audit.html']) ok((await read(f)).includes('/pin.js'),`${f}: uses the remembered owner sign-in`);
+for(const f of []){
+  const h=await read(f);
   ok(!h.includes('/img/official-logo.png'),`${f}: no superseded logo`);
 }
 const v=JSON.parse(await read('vercel.json'));

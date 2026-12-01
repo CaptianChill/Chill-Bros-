@@ -2,45 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="stylesheet" href="/brand/brand.css"><link rel="icon" href="/brand/favicon.ico?v=10" sizes="any"><link rel="icon" href="/brand/favicon-32.png?v=10" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=10">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F2937'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='17' font-weight='700' fill='white' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#08080B">
+<meta name="theme-color" content="#F3F4F6">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="V Performance">
-<title>V Performance · Owner Console</title>
+<meta name="apple-mobile-web-app-title" content="BookedUp">
+<title>BookedUp · Owner console</title>
+<script src="/pin.js?v=1"></script>
 <link rel="stylesheet" href="/app.css">
-<link rel="stylesheet" href="/race.css">
-<link rel="stylesheet" href="/interface.css?v=2">
-<link rel="stylesheet" href="/premium.css?v=1">
-<link rel="stylesheet" href="/brand/platform.css"><style>.owner-workspace .tabs .in{flex-wrap:wrap;row-gap:4px}.search{width:100%;margin:0 0 12px}.alert{border-left:3px solid #ef4444!important}.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}.pipe div{background:#ffffff0a;border-radius:6px;padding:8px 10px}.pipe b{display:block;font-size:18px}.pipe span{font-size:11px;color:#A1A1AA;text-transform:uppercase;letter-spacing:.04em}
-.newpill{display:inline-block;background:#f5c518;color:#111;font-size:11px;font-weight:800;letter-spacing:.06em;border-radius:4px;padding:2px 6px;vertical-align:middle;margin-left:6px}
-.leadbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid #f5c518!important;background:#f5c5180f!important}
-.qrow{cursor:pointer}.qrow:hover{border-color:#f5c51888!important}.qrow.unseen{border-left:3px solid #f5c518!important}
-.open-link{font-weight:700;white-space:nowrap}
-.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.kv2{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:6px 14px;margin:8px 0 0}.kv2 dt{color:#A1A1AA;font-size:13px}.kv2 dd{margin:0;overflow-wrap:anywhere}
-.msg{white-space:pre-wrap;overflow-wrap:anywhere;background:#ffffff08;border-radius:6px;padding:10px 12px;margin:6px 0 0;line-height:1.5}
-.items{width:100%;border-collapse:collapse;margin:10px 0 0;font-size:14px}.items th,.items td{padding:7px 6px;border-bottom:1px solid #ffffff14;text-align:left;vertical-align:top}.items th{color:#A1A1AA;font-size:11px;text-transform:uppercase;letter-spacing:.05em}.items .r{text-align:right;white-space:nowrap}.items tfoot td{border-bottom:0;font-weight:700}
-.bl{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #ffffff14;color:inherit;text-decoration:none}.bl:hover b{color:#f5c518}
-.alertmsg{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
-@media (max-width:560px){.kv2{grid-template-columns:1fr}.kv2 dt{margin-top:6px}}</style></head>
-<body class="race workspace owner-workspace">
+<link rel="stylesheet" href="/console.css?v=1">
+</head>
+<body class="console">
 <header class="top"><div class="in">
-  <div style="display:flex;align-items:center;gap:12px"><img src="/brand/vp-logo-full-480.webp?v=10" alt="V Performance" style="height:48px;width:auto"><div class="brand"><small>V Performance</small><b>Administration</b></div></div>
+  <div class="brand"><small>BookedUp</small><b>Owner console</b></div>
   <div class="who" id="who"></div>
 </div></header>
-<nav class="tabs" id="tabs" hidden><div class="in">
+<nav class="tabs" id="tabs" hidden aria-label="Owner console sections"><div class="in">
   <button class="tab on" data-t="overview">Overview</button>
-  <button class="tab" data-t="new">New Leads <span class="n" id="n-new">0</span></button>
-  <button class="tab" data-t="cards">Lead Cards <span class="n" id="n-cards">0</span></button>
-  <button class="tab" data-t="quotes">Quote Requests <span class="n" id="n-quotes">0</span></button>
-  <button class="tab" data-t="buyers">Shops <span class="n" id="n-buyers">0</span></button>
+  <button class="tab" data-t="new">New leads <span class="n" id="n-new">0</span></button>
+  <button class="tab" data-t="quotes">Assign leads <span class="n" id="n-quotes">0</span></button>
+  <button class="tab" data-t="buyers">Clients <span class="n" id="n-buyers">0</span></button>
+  <button class="tab" data-t="billing">Plans &amp; billing</button>
+  <button class="tab" data-t="cards">Prospects <span class="n" id="n-cards">0</span></button>
+  <button class="tab" data-t="pages">Pages &amp; links</button>
+  <a class="tab" href="/audit">Change history</a>
 </div></nav>
 <main id="app">
   <div class="login">
-    <img src="/brand/vp-logo-v-256.webp?v=10" alt="" width="96" height="57" style="width:96px;height:auto;margin:0 0 14px"><p class="eyebrow">V PERFORMANCE / ADMINISTRATION</p><h1 style="font-size:28px;margin:10px 0">Welcome back.</h1>
-    <p class="meta">Your leads, shops and results in one place.</p><label class="f" for="pin">Administrator PIN</label>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12">
+    <p class="meta" style="margin:0;letter-spacing:.12em;text-transform:uppercase;font-weight:700">BookedUp</p><h1 style="font-size:26px;margin:6px 0 4px">Owner console</h1>
+    <p class="meta">Your clients, the leads you hand out, plans and setup. Only you use this page.</p><label class="f" for="pin">Owner PIN</label>
+    <input id="pin" type="password" autocomplete="current-password" maxlength="128">
+    <label class="remember"><input type="checkbox" id="remember" checked> Keep me signed in on this computer</label>
     <button class="btn gold" id="go" style="width:100%">Open console</button>
     <p class="err" id="lerr" role="alert"></p>
   </div>
@@ -51,10 +44,10 @@
 const { esc, tel, when, pill, toast, card } = VR;
 let PIN = sessionStorage.getItem('vr_pin') || '';
 let D = { leads: [], prospects: [], buyers: [], assignments: [] };
-const TABS = ['overview', 'new', 'cards', 'quotes', 'buyers'];
+const TABS = ['overview', 'new', 'cards', 'quotes', 'buyers', 'billing', 'pages'];
 const leadHash = () => { const m = location.hash.match(/^#lead\/(\d+)$/); return m ? Number(m[1]) : null; };
 const currentTab = () => leadHash() ? 'lead' : TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
-let TAB = currentTab(), CF = 'new', QF = 'all', KF = 'all', SEARCH = '';
+let TAB = currentTab(), CF = 'new', QF = 'unassigned', KF = 'all', SEARCH = '';
 let DETAIL = null, DETAIL_ERR = '', SEEN_LOCAL = new Set();
 try { SEEN_LOCAL = new Set(JSON.parse(localStorage.getItem('vp_seen_leads') || '[]').map(Number)); } catch {}
 const saveSeen = () => { try { localStorage.setItem('vp_seen_leads', JSON.stringify([...SEEN_LOCAL].slice(-2000))); } catch {} };
@@ -72,7 +65,7 @@ const PORTAL = (t) => `${location.origin}/p/${t}`;
 async function api(method, payload, query) {
   const r = await fetch('/api/owner' + (query || ''), { method, headers: { 'Content-Type': 'application/json', 'x-admin-pin': PIN }, body: payload ? JSON.stringify(payload) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) { const had = sessionStorage.getItem('vr_pin'); sessionStorage.removeItem('vr_pin'); if (had) location.reload(); throw new Error('Wrong PIN'); }
+  if (r.status === 401) { const had = sessionStorage.getItem('vr_pin'); BU_PIN.forget(); if (had) location.reload(); throw new Error('Wrong PIN'); }
   if (!r.ok) throw new Error(j.error || 'Something went wrong');
   return j;
 }
@@ -88,15 +81,27 @@ async function act(payload, msg) {
 async function load(keepScroll) {
   D = await api('GET');
   sessionStorage.setItem('vr_pin', PIN);
+  const rem = document.getElementById('remember'); if (!rem || rem.checked) BU_PIN.remember(PIN);
+  if (openShopHash()) return;
   document.getElementById('tabs').hidden = false;
   document.getElementById('who').innerHTML = 'Signed in <button class="btn sm" id="signout" type="button">Sign out</button>';
   document.getElementById('n-cards').textContent = D.prospects.filter((p) => p.owner_status === 'new').length;
-  document.getElementById('n-quotes').textContent = D.leads.filter((l) => l.status === 'new').length;
+  setUnassignedCount();
   announceNewLeads();
   VPAlerts.start();
   if (TAB === 'lead') openLead(leadHash(), true);
   document.getElementById('n-buyers').textContent = D.buyers.filter((b) => b.active).length;
   render(keepScroll);
+}
+const unassigned = () => D.leads.filter((l) => !l.buyer_id && !['sold', 'junk'].includes(l.status));
+function setUnassignedCount() { const n = unassigned().length, el = document.getElementById('n-quotes'); el.textContent = n; el.classList.toggle('hot', n > 0); }
+const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Desktop shortcut: /owner#open/<shop-name> opens that client's own page (their private lead portal).
+function openShopHash() {
+  const m = location.hash.match(/^#open\/([\w-]+)$/); if (!m) return false;
+  const b = D.buyers.find((x) => slug(x.business_name) === m[1] || String(x.id) === m[1]);
+  if (!b) { history.replaceState(null, '', '#buyers'); TAB = 'buyers'; return false; }
+  location.replace('/p/' + b.token); return true;
 }
 const buyerName = (id) => (D.buyers.find((b) => b.id === id) || {}).business_name || 'Unknown';
 const buyerOptions = (sel) => `<option value="">Choose shop…</option>` + D.buyers.filter((b) => b.active).map((b) => `<option value="${b.id}" ${b.id === sel ? 'selected' : ''}>${esc(b.business_name)}</option>`).join('');
@@ -126,10 +131,11 @@ function overview() {
     <div class="stat"><div class="v">${money(sum('collected_cents'))}</div><div class="l">Collected</div></div>
   </div>
   <div class="panel"><b>How it works</b><ol class="meta" style="margin:8px 0 0;padding-left:18px">
-    <li><b>Lead Cards</b>: dealers, fleets and builders found by the scanner or added by you. Review, then <b>Send to shop</b>.</li>
-    <li><b>Quote Requests</b>: people who filled out the V Performance quote page. These go straight to V Performance when routing is on.</li>
-    <li><b>The shop</b> works each lead in its portal: <b>Start estimate</b> → approval → scheduled job → invoice → paid.</li>
-    <li><b>You see the results</b> here and on the Shops tab: quoted, booked and collected.</li></ol></div>
+    <li><b>Leads come in</b> from your clients' quote pages, or you add business prospects yourself.</li>
+    <li><b>Assign leads</b>: anything that isn't already with a shop waits there. Pick a client and tap <b>Send to shop</b>.</li>
+    <li><b>Your client works the lead</b> on their own shop page: estimate, customer approval, job, invoice, paid.</li>
+    <li><b>You see the results</b> here and on <b>Clients</b>; plans and setup are on <b>Plans &amp; billing</b>.</li></ol>
+    <p class="meta" style="margin-top:10px">Three pages: this console is yours only. Each client gets their own shop page. Their customers use the shop's public website and quote page. See <a href="#pages">Pages &amp; links</a>.</p></div>
   <div class="panel"><b>Latest shop activity</b>${recent.length ? recent.map((r) => `<div class="row" style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><div><b>${esc(r.n)}</b><div class="meta">${r.k} · ${esc(r.b)} · sent ${when(r.t)}</div></div>${pill(r.s)}</div>`).join('') : '<p class="meta">Nothing sent yet. Add a shop, then send it lead cards.</p>'}</div>`;
 }
 
@@ -156,7 +162,7 @@ function leadRow(l) {
       <div class="meta">${leadSummary(l)}</div>
       <div class="meta">${esc(l.phone)}${l.email ? ' · ' + esc(l.email) : ''} · came in ${when(l.created_at)}</div>
       ${preview ? `<div class="meta">"${esc(preview)}"</div>` : ''}
-      <div class="meta">${l.buyer_id ? `Sent to <b>${esc(buyerName(l.buyer_id))}</b>` : '<b style="color:#f5c518">Not sent to a shop yet</b>'}</div></div>
+      <div class="meta">${l.buyer_id ? `Sent to <b>${esc(buyerName(l.buyer_id))}</b>` : '<b style="color:#B45309">Not sent to a shop yet</b>'}</div></div>
       <span class="open-link">Open full request →</span></div></a>`;
 }
 function newTab() {
@@ -227,7 +233,7 @@ function leadView() {
   </div>
   <div class="panel"><b>What the customer wrote</b>${l.notes ? `<div class="msg">${esc(l.notes)}</div>` : '<p class="meta">No message.</p>'}</div>
   <div class="panel"><b>Shop &amp; follow-up</b>
-    <div class="meta" style="margin-top:6px">${l.buyer_id ? `Sent to <b>${esc(buyerName(l.buyer_id))}</b> ${when(l.assigned_at)} · shop status ${pill(l.buyer_status)}` : '<b style="color:#f5c518">Not sent to a shop yet.</b>'}</div>
+    <div class="meta" style="margin-top:6px">${l.buyer_id ? `Sent to <b>${esc(buyerName(l.buyer_id))}</b> ${when(l.assigned_at)} · shop status ${pill(l.buyer_status)}` : '<b style="color:#B45309">Not sent to a shop yet.</b>'}</div>
     ${l.buyer_notes ? `<div class="meta">Shop notes: "${esc(l.buyer_notes)}"</div>` : ''}
     <div class="actions"><select id="qb-${l.id}">${buyerOptions(l.buyer_id)}</select><button class="btn pink" data-qsend="${l.id}">${l.buyer_id ? 'Change shop' : 'Send to shop'}</button>
       <select data-qstatus="${l.id}" aria-label="Request status">${['new', 'assigned', 'sold', 'junk'].map((st) => `<option ${st === l.status ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
@@ -248,7 +254,7 @@ function cards() {
       <label class="f">Your notes (only you see these)</label><textarea data-cnote="${p.id}" placeholder="Called, left voicemail…">${esc(p.owner_notes || '')}</textarea>`;
     return card(p, { kicker: 'Vehicle Radar · Researched lead', footer: foot });
   }).join('') : '<div class="empty">No cards here.</div>';
-  return `<div class="row"><div><h2 class="sec">Lead Cards</h2><p class="sub">Businesses that need PPF or vinyl work, added from research. Work them yourself or send them to a shop.</p></div><button class="btn navy" id="add-card">+ Add a card</button></div>
+  return `<div class="row"><div><h2 class="sec">Prospects</h2><p class="sub">Businesses found by research or the lead scanner that could use a client's services. Work them yourself or send them to a client.</p></div><button class="btn navy" id="add-card">+ Add a card</button></div>
   <div id="card-form"></div>${searchBox('Search business, need or phone')}<div class="filters">${chips}</div>${body}`;
 }
 
@@ -267,9 +273,10 @@ function cardForm() {
 }
 
 function quotes() {
-  const list = D.leads.filter((l) => (QF === 'all' || l.status === QF) && (KF === 'all' || (l.kind || 'local') === KF) && matches(l.name, l.company, l.phone, l.email, l.vehicle, l.service, l.zip));
+  const inQF = (l) => QF === 'all' || (QF === 'unassigned' ? !l.buyer_id && !['sold', 'junk'].includes(l.status) : l.status === QF);
+  const list = D.leads.filter((l) => inQF(l) && (KF === 'all' || (l.kind || 'local') === KF) && matches(l.name, l.company, l.phone, l.email, l.vehicle, l.service, l.zip));
   const kchips = ['all', 'local', 'commercial'].map((k) => `<button class="chip ${KF === k ? 'on' : ''}" data-kf="${k}">${k === 'all' ? 'Local + Commercial' : k === 'local' ? 'Local shoppers' : 'Commercial'} (${k === 'all' ? D.leads.length : D.leads.filter((l) => (l.kind || 'local') === k).length})</button>`).join('');
-  const chips = ['new', 'assigned', 'sold', 'junk', 'all'].map((s) => `<button class="chip ${QF === s ? 'on' : ''}" data-qf="${s}">${s[0].toUpperCase() + s.slice(1)} (${s === 'all' ? D.leads.length : D.leads.filter((l) => l.status === s).length})</button>`).join('');
+  const chips = ['unassigned', 'new', 'assigned', 'sold', 'junk', 'all'].map((s) => `<button class="chip ${QF === s ? 'on' : ''}" data-qf="${s}">${s === 'unassigned' ? 'Needs a shop' : s[0].toUpperCase() + s.slice(1)} (${s === 'all' ? D.leads.length : s === 'unassigned' ? unassigned().length : D.leads.filter((l) => l.status === s).length})</button>`).join('');
   const body = list.length ? list.map((l) => `<div class="panel ${isNew(l) ? 'qrow unseen' : ''}" style="cursor:auto">
     <div class="row"><div><div class="name"><a href="#lead/${l.id}" style="color:inherit">${esc(leadTitle(l))}</a>${isNew(l) ? '<span class="newpill">NEW</span>' : ''} ${l.kind === 'commercial' ? '<span class="pill assigned">Commercial</span>' : '<span class="pill contacted">Local</span>'}</div>
       ${l.kind === 'commercial' ? `<div class="meta">Contact: ${esc(l.name)} · ${esc(l.fleet_size)} vehicle(s)${l.vehicle_types ? ' · ' + esc(l.vehicle_types) : ''}</div>` : ''}
@@ -283,7 +290,7 @@ function quotes() {
       <select data-qstatus="${l.id}" aria-label="Request status">${['new', 'assigned', 'sold', 'junk'].map((s) => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     <label class="f">Your notes (only you see these)</label><textarea data-qnote="${l.id}" placeholder="Called, left voicemail…">${esc(l.owner_notes || '')}</textarea>
   </div>`).join('') : '<div class="empty">No quote requests here yet. Share your quote page to start collecting them.</div>';
-  return `<h2 class="sec">Quote Requests</h2><p class="sub">People and businesses who asked for a quote on <a href="/vperformance/quote" target="_blank">the quote page</a>. V Performance requests route to the shop automatically; send any unassigned ones yourself.</p>${searchBox('Search name, phone, vehicle or ZIP')}<div class="filters">${kchips}</div><div class="filters">${chips}</div>${body}`;
+  return `<h2 class="sec">Assign leads</h2><p class="sub">Every quote request from your clients' quote pages. <b>Needs a shop</b> shows the ones no client has yet: pick a client and tap <b>Send to shop</b>. Requests from a shop's own quote page go to that shop automatically.</p>${searchBox('Search name, phone, vehicle or ZIP')}<div class="filters">${kchips}</div><div class="filters">${chips}</div>${body}`;
 }
 
 const setupOf = (id) => pipeFor(id).setup || {};
@@ -298,24 +305,69 @@ function buyers() {
       <div class="meta">${(b.services || []).map(esc).join(', ')} · ${nCards} cards · ${nQ} quote requests · ${booked} booked</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${setupPill(b.id)}${pill(b.active ? 'active' : 'paused')}</div></div>
       <div class="pipe"><div><span>Customers</span><b>${Number(pipeFor(b.id).customers || 0)}</b></div><div><span>Estimates</span><b>${Number(pipeFor(b.id).approved || 0)} / ${Number(pipeFor(b.id).estimates || 0)}</b></div><div><span>Quoted</span><b>${money(pipeFor(b.id).quoted_cents)}</b></div><div><span>Open jobs</span><b>${Number(pipeFor(b.id).open_jobs || 0)}</b></div><div><span>Invoiced</span><b>${money(pipeFor(b.id).invoiced_cents)}</b></div><div><span>Collected</span><b>${money(pipeFor(b.id).collected_cents)}</b></div></div>
-      <label class="f">Their private portal link</label>
+      ${setupBar(b.id)}<label class="f">Their shop page (private link, give it only to this client)</label>
       <div class="actions" style="margin-top:0"><input readonly value="${PORTAL(b.token)}" style="flex:1;min-width:220px">
         <button class="btn gold" data-copy="${PORTAL(b.token)}">Copy link</button>
-        <a class="btn" href="sms:${tel(b.phone)}?&body=${encodeURIComponent(`${b.business_name} lead portal (private, don't share): ` + PORTAL(b.token))}">Text it</a>
-        <a class="btn" href="/p/${b.token}" target="_blank" rel="noreferrer">Open their portal</a>
+        <a class="btn" href="sms:${tel(b.phone)}?&body=${encodeURIComponent(`${b.business_name} shop page (private, don't share): ` + PORTAL(b.token))}">Text it</a>
+        <a class="btn" href="/p/${b.token}" target="_blank" rel="noreferrer">Open their shop page</a>
         <a class="btn" href="/onboarding?shop=${b.id}">${setupLabel(b.id)}</a></div>
       <div class="actions"><button class="btn sm" data-active="${b.id}:${b.active ? 0 : 1}">${b.active ? 'Pause access' : 'Turn access back on'}</button>
         <button class="btn sm" data-relink="${b.id}">Make a new link (old one stops working)</button></div></div>`;
   }).join('');
-  return `<h2 class="sec">Shops</h2><p class="sub">The shops you send leads to, and what they turned them into. Each shop gets a private portal link. Pause it any time, for example if they stop paying.</p><p><a class="btn gold" href="/onboarding?new=1">+ Launch a shop</a> <a class="btn" href="/onboarding">Setup progress</a> <a class="btn" href="/audit">Change history</a></p>
-  ${list || '<div class="empty">No shops yet.</div>'}
+  return `<h2 class="sec">Clients</h2><p class="sub">The businesses using BookedUp, the leads you sent them and what they turned them into. Each one gets its own private shop page. Pause access any time, for example if they stop paying.</p><p><a class="btn gold" href="/onboarding?new=1">+ Launch a shop</a> <a class="btn" href="/onboarding">Setup progress</a> <a class="btn" href="#billing">Plans &amp; billing</a></p>
+  ${list || '<div class="empty">No clients yet. Tap <b>+ Launch a shop</b> to add your first one.</div>'}
   `;
+}
+
+const planOf = (id) => (D.plans || []).find((p) => p.id === pipeFor(id).plan) || null;
+function setupBar(id) {
+  const s = setupOf(id), step = s.done ? 6 : Math.min(Number(s.step) || 0, 6);
+  return `<div class="meta">Setup ${s.done ? 'finished' : `${step} of 6 steps`}${planOf(id) ? ` · ${esc(planOf(id).name)} plan` : ' · no plan picked'}</div><div class="bar" aria-hidden="true"><i style="width:${Math.round(step / 6 * 100)}%"></i></div>`;
+}
+function billing() {
+  const plans = D.plans || [];
+  const rows = D.buyers.map((b) => {
+    const p = planOf(b.id), s = setupOf(b.id);
+    return `<tr><td><b>${esc(b.business_name)}</b><div class="meta">${esc(b.contact_name || '')}</div></td><td>${p ? esc(p.name) : '<span class="meta">None yet</span>'}</td>
+      <td class="r">${p ? `$${p.price_month}` : '-'}</td><td class="r">${p && p.setup_fee ? `$${p.setup_fee}` : '-'}</td>
+      <td>${pill(b.active ? 'active' : 'paused')}</td><td>${s.done ? 'Finished' : s.step ? `Step ${Math.min(s.step, 6)} of 6` : 'Not started'}</td>
+      <td><a href="/onboarding?shop=${b.id}">${p ? 'Change plan' : 'Pick a plan'}</a></td></tr>`;
+  }).join('');
+  const paying = D.buyers.filter((b) => b.active && planOf(b.id));
+  const mrr = paying.reduce((n, b) => n + planOf(b.id).price_month, 0);
+  const setupFees = D.buyers.reduce((n, b) => n + (planOf(b.id) ? planOf(b.id).setup_fee : 0), 0);
+  const noPlan = D.buyers.filter((b) => b.active && !planOf(b.id)).length;
+  const notDone = D.buyers.filter((b) => b.active && !setupOf(b.id).done).length;
+  return `<h2 class="sec">Plans &amp; billing</h2><p class="sub">What each client is on and what that's worth per month. Billing isn't automatic yet: collect payment the way you do today, and pause a client's access on <a href="#buyers">Clients</a> if they stop paying.</p>
+  <div class="stats">
+    <div class="stat"><div class="v">$${mrr.toLocaleString()}</div><div class="l">Monthly, active clients on a plan</div></div>
+    <div class="stat"><div class="v">${paying.length}</div><div class="l">Active clients on a plan</div></div>
+    <div class="stat"><div class="v">${noPlan}</div><div class="l">Active clients with no plan</div></div>
+    <div class="stat"><div class="v">${notDone}</div><div class="l">Setups not finished</div></div>
+  </div>
+  <div class="panel"><b>Clients</b><div class="scroll"><table class="items"><thead><tr><th>Client</th><th>Plan</th><th class="r">Monthly</th><th class="r">Setup fee</th><th>Access</th><th>Setup</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="meta">No clients yet.</td></tr>'}</tbody>
+    <tfoot><tr><td colspan="2">Total</td><td class="r">$${mrr.toLocaleString()}</td><td class="r">$${setupFees.toLocaleString()}</td><td colspan="3"></td></tr></tfoot></table></div></div>
+  <div class="panel"><b>Your plans</b> <span class="meta">(draft prices)</span><div class="plans">${plans.map((p) => `<div><b>${esc(p.name)}</b><div style="font-size:22px;font-weight:800;margin:4px 0">$${p.price_month}<span class="meta">/month</span></div><div class="meta">${p.setup_fee ? `$${p.setup_fee} setup` : 'No setup fee'} · ${esc(p.blurb)}</div></div>`).join('')}</div></div>`;
+}
+function pages() {
+  const shops = D.buyers.filter((b) => b.active);
+  const isVP = (b) => slug(b.business_name) === 'v-performance';
+  return `<h2 class="sec">Pages &amp; links</h2><p class="sub">There are three different pages. Only the first one is yours.</p>
+  <div class="pagekey">
+    <div><b>1. Your owner console</b><p class="meta">This page. Plain BookedUp, not branded for any shop. All clients, leads to assign, plans and setup. Signed in with your PIN.</p><p class="meta">${esc(location.origin)}/owner</p></div>
+    <div><b>2. Each client's shop page</b><p class="meta">The page you give the business owner. It shows only their own leads, quotes, schedule and their workspace (customers, estimates, jobs, invoices). Private link, no PIN.</p></div>
+    <div><b>3. The customer page</b><p class="meta">The shop's public website and quote form. Their customers fill it in, and the request lands on that shop's page and in your <a href="#quotes">Assign leads</a>.</p></div>
+  </div>
+  <div class="panel" style="margin-top:12px"><b>Shop pages to hand out</b>${shops.length ? shops.map((b) => `<div class="alertmsg"><div class="row"><div><b>${esc(b.business_name)}</b><div class="meta" style="overflow-wrap:anywhere">${esc(PORTAL(b.token))}</div>
+    <div class="meta" style="overflow-wrap:anywhere">Desktop shortcut that always opens it: ${esc(location.origin)}/owner#open/${esc(slug(b.business_name))}</div>
+    <div class="meta">Customer page: ${isVP(b) ? `<a href="/vperformance" target="_blank" rel="noreferrer">website</a> · <a href="/vperformance/quote" target="_blank" rel="noreferrer">quote page</a>` : 'not built yet. Their customers reach them through leads you assign.'}</div></div>
+    <div class="actions" style="margin:0"><button class="btn sm gold" data-copy="${PORTAL(b.token)}">Copy shop page link</button><a class="btn sm" href="/p/${b.token}" target="_blank" rel="noreferrer">Open</a></div></div></div>`).join('') : '<p class="meta">No active clients yet.</p>'}</div>`;
 }
 
 function render(keepScroll) {
   document.querySelectorAll('.tab').forEach((t) => { const active = t.dataset.t === TAB; t.classList.toggle('on', active); t.setAttribute('aria-current', active ? 'page' : 'false'); });
   document.querySelectorAll('.tab').forEach((t) => { if (TAB === 'lead' && t.dataset.t === BACK) t.classList.add('on'); });
-  const html = { overview, new: newTab, cards, quotes, buyers, lead: leadView }[TAB]();
+  const html = { overview, new: newTab, cards, quotes, buyers, billing, pages, lead: leadView }[TAB]();
   document.getElementById('app').innerHTML = (TAB === 'new' || TAB === 'lead' ? '' : newBanner()) + html;
   if (!keepScroll) window.scrollTo(0, 0);
 }
@@ -323,7 +375,7 @@ function render(keepScroll) {
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('button, a'); if (!t) return;
   const d = t.dataset;
-  if (t.id === 'signout') { sessionStorage.removeItem('vr_pin'); location.reload(); return; }
+  if (t.id === 'signout') { BU_PIN.forget(); location.replace('/owner'); return; }
   if (t.id === 'enable-alerts') { try { await Notification.requestPermission(); } catch {} toast(Notification.permission === 'granted' ? 'Pop-up alerts are on for this browser' : 'Pop-up alerts are off'); render(true); return; }
   if (t.id === 'review-all') { if (confirm('Mark every quote request as reviewed?')) { newLeads().forEach((l) => SEEN_LOCAL.add(Number(l.id))); saveSeen(); act({ action: 'leads_reviewed_all' }, 'All caught up').then(() => window.dispatchEvent(new Event('vp-leads-reviewed'))); } return; }
   if (d.t) { if (TAB !== d.t) location.hash = d.t; }
@@ -362,7 +414,7 @@ async function refresh() {
   if (!PIN || document.getElementById('tabs').hidden || mutationPending || document.visibilityState !== 'visible') return;
   try { D = await api('GET'); } catch { return; }
   document.getElementById('n-cards').textContent = D.prospects.filter((p) => p.owner_status === 'new').length;
-  document.getElementById('n-quotes').textContent = D.leads.filter((l) => l.status === 'new').length;
+  setUnassignedCount();
   announceNewLeads();
   const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if (!typing && TAB !== 'lead') render(true);

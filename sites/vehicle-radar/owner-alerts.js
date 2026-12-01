@@ -57,7 +57,7 @@
     document.body.appendChild(a);
     setTimeout(() => a.remove(), 15000);
     if ('Notification' in window && Notification.permission === 'granted') {
-      try { const note = new Notification(n > 1 ? `${n} new V Performance leads` : `New lead: ${title(l)}`, { body: n > 1 ? 'Tap to review them.' : detail(l), tag: 'vp-lead-' + l.id }); note.onclick = () => { window.focus(); location.href = a.href; }; } catch {}
+      try { const note = new Notification(n > 1 ? `${n} new BookedUp leads` : `New lead: ${title(l)}`, { body: n > 1 ? 'Tap to review them.' : detail(l), tag: 'vp-lead-' + l.id }); note.onclick = () => { window.focus(); location.href = a.href; }; } catch {}
     }
   }
   async function check() {

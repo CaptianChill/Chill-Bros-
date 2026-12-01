@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { ensureSchema } from './_schema.js';
+import { PLANS } from './_plans.js';
 import { db, body, clean, OWNER_LEAD_STATUSES, noStore, rateLimit, clientIp, configuredVPerformanceBuyerId, VPERFORMANCE_BUYER_NAMES } from './_util.js';
 
 const CARD_STATUSES = ['new', 'working', 'sent', 'won', 'dead'];
@@ -92,6 +93,7 @@ export default async function handler(req, res) {
       let pipeline = [];
       try { pipeline = await sql`SELECT b.id AS buyer_id,
           (SELECT s.config->'setup' FROM vr_business_settings s WHERE s.buyer_id = b.id) AS setup,
+          (SELECT s.config->>'plan' FROM vr_business_settings s WHERE s.buyer_id = b.id) AS plan,
           (SELECT count(*)::int FROM vr_customers c WHERE c.buyer_id = b.id) AS customers,
           (SELECT count(*)::int FROM vr_estimates e WHERE e.buyer_id = b.id) AS estimates,
           (SELECT count(*)::int FROM vr_estimates e WHERE e.buyer_id = b.id AND e.status = 'approved') AS approved,
@@ -106,7 +108,7 @@ export default async function handler(req, res) {
       let reviewed = [], reviewsReady = true;
       try { reviewed = (await sql`SELECT lead_id FROM vr_lead_reviews`).map((r) => Number(r.lead_id)); }
       catch (e) { if (!missingTable(e)) throw e; reviewsReady = false; }
-      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, reviewed, reviewsReady, setupApplied, setupError, websiteRoutingReady: Boolean(websiteBuyer) });
+      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, plans: PLANS, reviewed, reviewsReady, setupApplied, setupError, websiteRoutingReady: Boolean(websiteBuyer) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     let b;
