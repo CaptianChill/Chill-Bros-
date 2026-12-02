@@ -11,7 +11,7 @@ const util = (await fs.readFile(path.join(site, 'api/_util.js'), 'utf8'))
 const utilUrl = asModule(util);
 // Shared helpers with no relative imports of their own are inlined the same way.
 const helperUrls = { './_util.js': utilUrl };
-for (const helper of ['_slots', '_notify', '_schema-sql', '_schema', '_plans', '_square', '_shops', '_followups', '_payments', '_status', '_billing', '_scanner', '_shopinfo']) {
+for (const helper of ['_slots', '_notify', '_schema-sql', '_schema', '_plans', '_square', '_shops', '_followups', '_payments', '_status', '_billing', '_scanner', '_shopinfo', '_pricelist']) {
   try {
     let source = await fs.readFile(path.join(site, `api/${helper}.js`), 'utf8');
     for (const [spec, url] of Object.entries(helperUrls)) source = source.replaceAll(`'${spec}'`, JSON.stringify(url));
@@ -23,7 +23,7 @@ async function handler(name) {
   for (const [spec, url] of Object.entries(helperUrls)) source = source.replaceAll(`'${spec}'`, JSON.stringify(url));
   return (await import(asModule(source))).default;
 }
-const handlers = Object.fromEntries(await Promise.all(['lead', 'owner', 'portal'].map(async name => [name, await handler(name)])));
+const handlers = Object.fromEntries(await Promise.all(['lead', 'owner', 'portal', 'business'].map(async name => [name, await handler(name)])));
 let seq = 0;
 async function invoke(name, options = {}) {
   const calls = [];
@@ -63,5 +63,10 @@ const { MIGRATIONS } = await import(helperUrls['./_schema-sql.js']);
 await test('every migration names the table that marks it applied',async()=>{for(const [file] of MIGRATIONS)assert.ok(schema.MIGRATION_TABLES[file],`${file} missing from MIGRATION_TABLES`);});
 await test('schema setup runs only the migrations that are missing',async()=>{const ran=[];const sql=Object.assign(async(strings,...values)=>{if(typeof strings==='string'){ran.push(strings);return [];}const q=strings.join('?');if(q.includes('unnest'))return values[0].map(n=>({name:n,ready:!n.endsWith('vr_lead_reviews')}));return [];},{transaction:async qs=>Promise.all(qs)});assert.equal(await schema.ensureSchema(sql),true);assert.ok(ran.length>0);assert.ok(ran.every(s=>!/vr_manual_payments|vr_notifications|vr_invoices/.test(s)),'older migrations must not re-run');assert.ok(ran.some(s=>/vr_lead_reviews/.test(s)));const none=Object.assign(async(strings,...values)=>strings.join('?').includes('unnest')?values[0].map(n=>({name:n,ready:true})):[],{transaction:async()=>{throw new Error('must not run');}});assert.equal(await schema.ensureSchema(none),false);});
 await test('owner lead detail rejects bad ids before the database',async()=>{const r=await invoke('owner',{method:'GET',headers:{'x-admin-pin':'qa-only-pin'}});assert.equal(r.statusCode,200);const calls=[];globalThis.__qaSql=Object.assign(async(st,...v)=>{calls.push(st);return [];},{transaction:async q=>Promise.all(q)});const req={method:'GET',query:{lead:'1;drop'},url:'/api/owner?lead=1;drop',body:{},headers:{'x-admin-pin':'qa-only-pin','x-forwarded-for':'192.0.2.250'}};const res={statusCode:200,setHeader(){},status(n){this.statusCode=n;return this;},json(v){this.value=v;return this;}};await handlers.owner(req,res);assert.equal(res.statusCode,400);assert.equal(calls.length,0);});
-console.log(`RESULT ${18-failures}/18 contracts passed`);
+const bizSql=(extra)=>(q,v)=>{ if(q.includes('FROM buyers WHERE token')) return [{id:7,business_name:'QA Plumbing',token:'qa-token-only-1234567890'}]; if(q.includes('FROM vr_business_settings')) return [{config:{}}]; return extra?extra(q,v):[]; };
+const bizReq=(body,extra)=>invoke('business',{body,headers:{'x-portal-token':'qa-token-only-1234567890'},sql:bizSql(extra)});
+await test('price list saves to this business only, with clean names and prices',async()=>{const r=await bizReq({action:'save_price_list',items:[{name:'  Drain cleaning ',price_cents:15000},{name:'',price_cents:''},{name:'drain cleaning',price_cents:1}]});assert.equal(r.statusCode,200);assert.deepEqual(r.value.price_list,[{name:'Drain cleaning',price_cents:15000}]);const w=r.calls.find(c=>/INSERT INTO vr_business_settings/.test(c.query));assert.ok(w,'saved');assert.equal(w.values[0],7);});
+await test('price list rejects a bad price before writing',async()=>{const r=await bizReq({action:'save_price_list',items:[{name:'Labor',price_cents:-5}]});assert.equal(r.statusCode,400);assert.ok(r.calls.every(c=>!/INSERT INTO vr_business_settings/.test(c.query)));});
+await test('complete and invoice in one tap creates the invoice for this business only',async()=>{const r=await bizReq({action:'job_status',id:'5',status:'completed',invoice:true,notify:false},q=>/UPDATE vr_jobs/.test(q)?[{id:5,status:'completed'}]:/INSERT INTO vr_invoices/.test(q)?[{id:9,status:'unpaid',created:true,total_cents:1000,paid_cents:0}]:[]);assert.equal(r.statusCode,200);assert.equal(r.value.invoice.id,9);const ins=r.calls.find(c=>/INSERT INTO vr_invoices/.test(c.query));assert.match(ins.query,/j\.buyer_id=\?/);assert.ok(ins.values.includes(7)&&ins.values.includes(5));});
+console.log(`RESULT ${21-failures}/21 contracts passed`);
 process.exitCode=failures?1:0;
