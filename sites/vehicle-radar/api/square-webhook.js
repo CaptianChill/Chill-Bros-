@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { db, noStore } from './_util.js';
-import { merchantFor, platformMerchant, squareRequest, webhookConfig, webhookKeys } from './_square.js';
+import { merchantFor, resolvePlatformMerchant, squareRequest, webhookConfig, webhookKeys } from './_square.js';
 import { applyShopPayment, applyBillPayment, paymentMatches } from './_payments.js';
 export const config = { api: { bodyParser: false } };
 
@@ -44,7 +44,7 @@ export default async function handler(req,res) {
     // A shop paying its BookedUp bill.
     const [bill]=await sql`SELECT * FROM vr_shop_bills WHERE square_order_id=${orderId}`.catch(e=>{if(e?.code==='42P01')return [];throw e;});
     if(!bill) return res.status(200).json({ok:true,ignored:true});
-    const merchant=platformMerchant();
+    const merchant=await resolvePlatformMerchant();
     if(!merchant||merchant.merchant_id!==event.merchant_id||merchant.merchant_id!==bill.merchant_id) return res.status(409).json({error:'Merchant mismatch'});
     const {payment}=await squareRequest(merchant,'/v2/payments/'+encodeURIComponent(paymentId));
     if(!paymentMatches(payment,bill)) return res.status(409).json({error:'Payment does not match bill'});

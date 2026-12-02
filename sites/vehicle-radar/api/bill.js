@@ -3,7 +3,7 @@
 // whether the payment went through (back from checkout). Square's record decides; this page never marks paid by itself.
 import crypto from 'node:crypto';
 import { db, body, clean, noStore, rateLimit, clientIp, setupPending } from './_util.js';
-import { platformMerchant, platformPaymentsReady, verifyMerchant, createPaymentLink, completedPaymentForOrder, squareEnv } from './_square.js';
+import { resolvePlatformMerchant, platformPaymentsReady, verifyMerchant, createPaymentLink, completedPaymentForOrder, squareEnv } from './_square.js';
 import { applyBillPayment, paymentMatches } from './_payments.js';
 import { siteUrl } from './_notify.js';
 
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
     let b; try { b = body(req); } catch { return res.status(400).json({ error: 'Invalid request.' }); }
     if (b?.action === 'check') {
       if (bill.status === 'paid') return res.status(200).json({ ok: true, paid: true });
-      const merchant = platformMerchant();
+      const merchant = await resolvePlatformMerchant();
       if (!bill.square_order_id || !merchant || merchant.merchant_id !== bill.merchant_id) return res.status(200).json({ ok: true, paid: false });
       const payment = await completedPaymentForOrder(merchant, bill.square_order_id);
       if (!payment || !paymentMatches(payment, bill)) return res.status(200).json({ ok: true, paid: false });
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     }
     if (b?.action !== 'pay') return res.status(400).json({ error: 'Unknown action.' });
     if (bill.status !== 'open') return res.status(409).json({ error: 'This bill is already paid.' });
-    const merchant = platformMerchant();
+    const merchant = await resolvePlatformMerchant();
     if (!merchant || !platformPaymentsReady()) return res.status(503).json({ error: 'Card payments for BookedUp bills are not switched on yet. No charge was made. Contact BookedUp to pay another way.' });
     if (bill.checkout_url && bill.merchant_id === merchant.merchant_id) return res.status(200).json({ ok: true, url: bill.checkout_url, mode: squareEnv() });
     if (!await verifyMerchant(merchant)) return res.status(503).json({ error: 'BookedUp\'s card account could not be verified. No charge was made.' });
