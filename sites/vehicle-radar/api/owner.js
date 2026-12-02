@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { ensureSchema } from './_schema.js';
+import { adminGate } from './_auth.js';
 import { plansWithStatus, planById } from './_plans.js';
 import { liveStatus, features } from './_status.js';
 import { normalizeBilling, ensureBills, FOUNDING } from './_billing.js';
@@ -43,17 +44,7 @@ const lines = (v) => clean(v, 4000).split('\n').map((s) => s.trim()).filter(Bool
 
 export default async function handler(req, res) {
   noStore(res);
-  const expected = process.env.ADMIN_PIN;
-  if (!expected) return res.status(503).json({ error: 'Administrator access is unavailable.' });
-  const supplied = req.headers['x-admin-pin'];
-  const correct = typeof supplied === 'string' && crypto.timingSafeEqual(
-    crypto.createHash('sha256').update(supplied).digest(),
-    crypto.createHash('sha256').update(expected).digest(),
-  );
-  if (!correct) {
-    if (!rateLimit(`owner:${clientIp(req)}`, 10, 10 * 60 * 1000)) return res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
-    return res.status(401).json({ error: 'Wrong PIN' });
-  }
+  if (!(await adminGate(req, res, 'owner'))) return;
   try {
     const sql = db();
     if (req.method === 'GET') {

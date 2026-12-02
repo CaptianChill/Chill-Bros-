@@ -121,13 +121,13 @@ const COPY = {
   review_request: (c, S) => ({
     customer: { subject: `How did we do, ${first(c.customer.name)}?`, eyebrow: 'Thank you', heading: 'Got a minute?',
       lines: [`Thanks for trusting ${S.name} with your ${t(c.title || 'car')}.`, 'If we earned it, a quick review helps a local shop more than you know. It takes about 30 seconds.', `Anything not right? Call or text ${S.phone} and we'll make it right.`],
-      cta: ['Leave a review', c.link], sms: `${S.name}: thanks again for coming in! If we earned it, a quick review means a lot: ${c.link} Reply STOP to opt out.` },
+      cta: ['Leave a review', c.link], unsubscribe: c.unsubscribe, sms: `${S.name}: thanks again for coming in! If we earned it, a quick review means a lot: ${c.link} Reply STOP to opt out.` },
   }),
   // Sent by the daily run months after a job (the shop sets how many).
   service_reminder: (c, S) => ({
     customer: { subject: `Time to check in on your ${c.vehicle || 'vehicle'}`, eyebrow: 'Service reminder', heading: 'Due for a check-in.',
       lines: [`Hi ${t(first(c.customer.name))}, it's been about ${c.months} months since your ${t(c.title || 'visit')} at ${S.name}.`, c.note || 'Book a quick check-in and we\u2019ll make sure everything still looks and runs right.'],
-      cta: c.link ? ['Book a visit', c.link] : null,
+      cta: c.link ? ['Book a visit', c.link] : null, unsubscribe: c.unsubscribe,
       sms: `${S.name}: hi ${first(c.customer.name)}, it's been ~${c.months} months since your ${c.title || 'visit'}. Time for a check-in? ${c.link ? 'Book: ' + c.link + ' ' : ''}Or call ${S.phone}. Reply STOP to opt out.` },
   }),
   // BookedUp bill to a shop owner (from BookedUp, not from the shop).
@@ -164,10 +164,10 @@ export function emailHtml(m, S = shopBrand(null)) {
 <tr><td style="background:#ffffff;padding:34px 32px;font:16px/1.55 'Segoe UI',Arial,sans-serif;color:#2a2a31">
 <div style="font:700 11px Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#7a4fd0;margin:0 0 8px">${esc(m.eyebrow || '')}</div>
 <h1 style="margin:0 0 16px;font:900 30px/1.05 'Arial Narrow',Arial,sans-serif;text-transform:uppercase;color:#0b0b0e">${esc(m.heading || m.subject)}</h1>${lines}${cta}</td></tr>
-<tr><td style="background:#0d0d10;padding:22px 32px;border-radius:0 0 12px 12px;font:13px/1.6 'Segoe UI',Arial,sans-serif;color:#a9adb8"><b style="color:#e9ebf0;letter-spacing:.06em;text-transform:uppercase">${esc(S.name)}</b>${S.isVP ? ' · Every repair. Every upgrade. One shop.' : ''}<br>${[esc(S.address), S.phoneRaw ? `<a href="tel:${S.phoneRaw}" style="color:#f4ec2a;text-decoration:none">${esc(S.phone)}</a>` : ''].filter(Boolean).join(' · ')}${S.hours ? '<br>' + esc(S.hours) : ''}</td></tr>
+<tr><td style="background:#0d0d10;padding:22px 32px;border-radius:0 0 12px 12px;font:13px/1.6 'Segoe UI',Arial,sans-serif;color:#a9adb8"><b style="color:#e9ebf0;letter-spacing:.06em;text-transform:uppercase">${esc(S.name)}</b>${S.isVP ? ' · Every repair. Every upgrade. One shop.' : ''}<br>${[esc(S.address), S.phoneRaw ? `<a href="tel:${S.phoneRaw}" style="color:#f4ec2a;text-decoration:none">${esc(S.phone)}</a>` : ''].filter(Boolean).join(' · ')}${S.hours ? '<br>' + esc(S.hours) : ''}${m.unsubscribe ? `<br><a href="${esc(m.unsubscribe)}" style="color:#a9adb8">Unsubscribe</a> from review requests and reminders.` : ''}</td></tr>
 </table></td></tr></table></body></html>`;
 }
-const plain = (m, S = shopBrand(null)) => [m.heading && m.heading !== m.subject ? m.heading : '', ...m.lines.map(l => l.replace(/<\/?b>/g, '')), m.cta ? `${m.cta[0]}: ${m.cta[1]}` : '', '', [S.name, S.address, S.phoneRaw ? S.phone : ''].filter(Boolean).join(' · ')].filter((x, i) => x || i > 0).join('\n');
+const plain = (m, S = shopBrand(null)) => [m.heading && m.heading !== m.subject ? m.heading : '', ...m.lines.map(l => l.replace(/<\/?b>/g, '')), m.cta ? `${m.cta[0]}: ${m.cta[1]}` : '', '', [S.name, S.address, S.phoneRaw ? S.phone : ''].filter(Boolean).join(' · '), m.unsubscribe ? `Unsubscribe: ${m.unsubscribe}` : ''].filter((x, i) => x || i > 0).join('\n');
 
 // Who gets what. ctx.customer / ctx.shop are rows with name, phone, email. Owner comes from env.
 export function buildMessages(event, ctx) {

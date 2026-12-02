@@ -54,7 +54,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 <body>
 <header class="top"><div class="wrap"><a class="logo" href="#" id="brand"><span>Loading…</span></a><span style="display:flex;gap:8px"><a class="btn hide-sm" id="callTop" href="#" hidden>Call</a><a class="btn go" href="#quote">Get a quote</a></span></div></header>
 <main id="main"></main>
-<footer><div class="wrap"><span id="foot"></span><span>Website and booking by <b>BookedUp</b> · powered by Chill Pros</span></div></footer>
+<footer><div class="wrap"><span id="foot"></span><span>Website and booking by <b>BookedUp</b> · powered by Chill Pros · <a href="/privacy" style="color:inherit">Privacy</a> · <a href="/terms" style="color:inherit">Terms</a></span></div></footer>
 <div class="callbar" id="callbar" hidden></div>
 <script>
 const slug = (location.pathname.match(/^\/s\/([a-z0-9-]+)/) || [])[1] || new URLSearchParams(location.search).get('slug') || '';
@@ -103,7 +103,7 @@ function formHtml(services) {
       <div><label for="service">What do you need?</label><select id="service" name="service"><option value="">Pick one</option>${services.map((s) => `<option>${esc(s)}</option>`).join('')}<option>Something else</option></select></div></div>
     <label for="notes">Tell us more (optional)</label><textarea id="notes" name="notes" maxlength="1000" placeholder="What's going on, or what you want done"></textarea>
     <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
-    <label class="consent"><input type="checkbox" name="consent" required> <span>${esc(S.name)} can call, text or email me about this request. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
+    <label class="consent"><input type="checkbox" name="consent" required> <span id="consent-text">I agree that ${esc(S.name)} may call, text and email me at the contact info above about this request, including appointment updates, reminders and review requests, by automated means. Consent is not a condition of purchase. Msg frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</span></label>
     <button class="btn go" type="submit" style="width:100%;margin-top:16px" id="sendBtn">Send my quote request</button><p id="msg" role="status" aria-live="polite"></p></form>`;
 }
 async function send(e) {
@@ -115,7 +115,7 @@ async function send(e) {
   if (!f.elements.consent.checked) { msg.className = 'bad'; msg.textContent = 'Please check the box so we can reach you.'; return; }
   btn.disabled = true; btn.textContent = 'Sending…'; msg.textContent = ''; msg.className = '';
   try {
-    const r = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ business: slug, kind: 'local', name: v('name'), phone: v('phone'), email: v('email'), vehicle: v('vehicle'), service: v('service'), notes: v('notes'), website: f.elements.website.value, consent: true, source: 'quote form' }) });
+    const r = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ business: slug, kind: 'local', name: v('name'), phone: v('phone'), email: v('email'), vehicle: v('vehicle'), service: v('service'), notes: v('notes'), website: f.elements.website.value, consent: true, consent_text: $('consent-text').textContent.trim(), page: location.pathname, source: 'quote form' }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.ok) throw new Error(d.error || 'Something went wrong. Please call us instead.');
     $('qbox').innerHTML = `<div class="done"><h2>Got it, ${esc(v('name').split(/\s+/)[0])}!</h2><p>Your request is with ${esc(S.name)}. We'll text you a price and open times shortly.${tel(S.phone) ? ` Need it sooner? Call <a href="tel:${tel(S.phone)}">${esc(S.phone)}</a>.` : ''}</p></div>`;

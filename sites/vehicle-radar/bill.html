@@ -47,7 +47,9 @@ function render(note) {
     <div class="amt">${money(b.amount_cents)}</div><div>${esc(b.description)}</div>
     <dl><dt>Bill</dt><dd>#${esc(b.id)}</dd><dt>Due</dt><dd>${esc(day(b.due_at))}</dd>${paid ? `<dt>Paid</dt><dd>${esc(day(b.paid_at))}${b.paid_method === 'card_online' ? ' by card' : ''}</dd>` : ''}</dl>
     ${paid ? (b.receipt_url ? `<p style="margin-top:16px"><a href="${esc(b.receipt_url)}" target="_blank" rel="noopener">Card receipt</a></p>` : '<p class="meta" style="margin-top:16px">Thank you!</p>')
-      : D.pay.ready ? `<button id="pay">Pay ${money(b.amount_cents)} by card</button><p class="meta" style="margin-top:8px">Secure checkout by Square.${D.pay.mode === 'production' ? '' : ' <b>Test mode: use a Square test card, no real charge.</b>'}</p>`
+      : D.pay.ready ? `<label for="signer" style="display:block;margin-top:16px;font-weight:600">Your name</label><input id="signer" autocomplete="name" maxlength="120" style="width:100%;min-height:48px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit">
+        <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="agree" style="width:22px;height:22px;flex:none;margin-top:2px"><span>I agree to the BookedUp <a href="/terms#businesses" target="_blank" rel="noopener">Terms of Service and business service agreement</a> for ${esc(b.business_name)}, including the billing and cancellation terms. I'm authorized to accept them for this business.</span></label>
+        <button id="pay">Pay ${money(b.amount_cents)} by card</button><p class="meta" style="margin-top:8px">Secure checkout by Square.${D.pay.mode === 'production' ? '' : ' <b>Test mode: use a Square test card, no real charge.</b>'}</p>`
       : '<p class="meta" style="margin-top:16px">Online card payment isn\'t switched on yet. Your account manager will tell you how to pay.</p>'}
     <p id="msg" role="status" aria-live="polite">${note || ''}</p>`;
 }
@@ -63,7 +65,9 @@ function watch() {
 card.addEventListener('click', async (e) => {
   if (e.target.id !== 'pay') return;
   const btn = e.target, msg = document.getElementById('msg'); btn.disabled = true; btn.textContent = 'Opening secure checkout…'; msg.textContent = ''; msg.className = '';
-  try { const d = await call('POST', { action: 'pay' }); location.href = d.url; }
+  const name = (document.getElementById('signer')?.value || '').trim(), agree = document.getElementById('agree')?.checked === true;
+  if (!name || !agree) { msg.className = 'bad'; msg.textContent = 'Type your name and check the box to accept the terms.'; btn.disabled = false; btn.textContent = `Pay ${money(D.bill.amount_cents)} by card`; return; }
+  try { const d = await call('POST', { action: 'pay', name, agree }); location.href = d.url; }
   catch (err) { msg.className = 'bad'; msg.textContent = err.message; btn.disabled = false; btn.textContent = `Pay ${money(D.bill.amount_cents)} by card`; }
 });
 if (!/^[A-Za-z0-9_-]{24,100}$/.test(token)) card.innerHTML = '<p id="msg" class="bad">This bill link is incomplete. Use the link BookedUp sent you.</p>';

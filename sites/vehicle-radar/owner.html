@@ -117,6 +117,7 @@ function statusPanel() {
     ${on(p.env === 'production' && p.webhook, `Card payments ${p.env === 'production' ? (p.webhook ? 'are live (real money)' : 'need the Square webhook (SQUARE_WEBHOOK_SIGNATURE_KEY, SQUARE_WEBHOOK_URL)') : 'are in test mode (Square sandbox). Set SQUARE_ENV=production with live keys for real money'}. ${(p.shops || []).length} shop${(p.shops || []).length === 1 ? '' : 's'} connected.`)}
     ${on(p.platform, `Shops paying you by card ${p.platform ? 'is connected' : 'needs your own Square account (BOOKEDUP_SQUARE_JSON)'}`)}
     ${on(D.status?.cron, `Daily run (new bills, review requests, reminders) ${D.status?.cron ? 'is scheduled' : 'needs CRON_SECRET'}`)}
+    ${on(D.status?.admin_pin_strong !== false, D.status?.admin_pin_strong === false ? 'Owner PIN is short: change ADMIN_PIN in Vercel to 12+ characters' : 'Owner PIN is strong')}
     ${on(m.owner_email || m.owner_phone, `Your own alerts ${m.owner_email || m.owner_phone ? 'go to you' : 'need OWNER_NOTIFY_EMAIL or OWNER_NOTIFY_PHONE'}`)}
   </ul><div class="actions"><button class="btn sm" id="test-msg">Send me a test message</button><span class="meta">Messages mode: <b>${esc(m.mode || 'preview')}</b>${m.mode === 'live' ? '' : ' (messages are logged, not sent)'}</span></div></details>`;
 }

@@ -7,6 +7,9 @@ import { resolvePlatformMerchant, platformPaymentsReady, verifyMerchant, createP
 import { applyBillPayment, paymentMatches } from './_payments.js';
 import { siteUrl } from './_notify.js';
 
+// The Terms of Service version a shop accepts before paying (terms.html carries the same version).
+export const TERMS_VERSION = '2026-12-02';
+
 export default async function handler(req, res) {
   noStore(res);
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -33,6 +36,10 @@ export default async function handler(req, res) {
     }
     if (b?.action !== 'pay') return res.status(400).json({ error: 'Unknown action.' });
     if (bill.status !== 'open') return res.status(409).json({ error: 'This bill is already paid.' });
+    const signer = clean(b.name, 120);
+    if (b.agree !== true || !signer) return res.status(400).json({ error: 'Type your name and check the box to accept the BookedUp Terms of Service.' });
+    await sql`UPDATE vr_shop_bills SET terms_version=${TERMS_VERSION},terms_accepted_at=now(),terms_accepted_name=${signer},terms_accepted_ip=${clientIp(req).slice(0, 64)} WHERE id=${bill.id}`
+      .catch((e) => { if (e?.code === '42703') console.error('[bill] terms columns missing; run migration 008'); else throw e; });
     const merchant = await resolvePlatformMerchant();
     if (!merchant || !platformPaymentsReady()) return res.status(503).json({ error: 'Card payments for BookedUp bills are not switched on yet. No charge was made. Contact BookedUp to pay another way.' });
     if (bill.checkout_url && bill.merchant_id === merchant.merchant_id) return res.status(200).json({ ok: true, url: bill.checkout_url, mode: squareEnv() });

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Unsubscribe</title>
+<link rel="icon" href="/brand/favicon.ico?v=10" sizes="any">
+<link rel="stylesheet" href="/legal.css?v=1">
+</head><body><main>
+<h1>Unsubscribe</h1>
+<div class="box" role="status" aria-live="polite" id="out"><p>Loading…</p></div>
+<p>This stops review requests and service reminders. Messages about a job you asked for, like a booking confirmation or receipt, may still be sent. To stop texts, you can also reply STOP to any text.</p>
+<footer><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a></footer>
+</main>
+<script>
+(function(){
+  const out=document.getElementById('out');
+  const t=new URLSearchParams(location.search).get('t')||'';
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const show=h=>{out.innerHTML=h;};
+  fetch('/api/unsubscribe?t='+encodeURIComponent(t)).then(r=>r.json().then(j=>[r.ok,j])).then(([ok,j])=>{
+    if(!ok)return show('<p>'+esc(j.error||'This link is not valid.')+'</p>');
+    if(j.unsubscribed)return show('<p>You are already unsubscribed from '+esc(j.business_name)+'’s reminders.</p>');
+    show('<p>Stop review requests and service reminders from <b>'+esc(j.business_name)+'</b>?</p><button id="go" type="button">Unsubscribe</button>');
+    document.getElementById('go').onclick=async e=>{e.target.disabled=true;
+      try{const r=await fetch('/api/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t})});const k=await r.json().catch(()=>({}));
+        show(r.ok?'<p>Done. You won’t get review requests or reminders from '+esc(k.business_name)+' anymore.</p>':'<p>'+esc(k.error||'Something went wrong.')+'</p>');}
+      catch{show('<p>Something went wrong. Please try again, or call the business and ask to stop messages.</p>');}};
+  }).catch(()=>show('<p>Something went wrong. Please try again, or call the business and ask to stop messages.</p>'));
+})();
+</script>
+</body></html>

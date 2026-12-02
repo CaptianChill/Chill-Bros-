@@ -4,7 +4,7 @@
 //   reminder - N months later (settings.followups.reminder_months, default 6; 0 turns reminders off)
 // The daily run (api/daily.js) sends whatever is due through the normal message outbox (notify), so it
 // follows NOTIFY_MODE, the customer's text opt-out, and is recorded on the shop's message log.
-import { notify, buyerRow } from './_notify.js';
+import { notify, buyerRow, siteUrl } from './_notify.js';
 import { publicUrls } from './_shops.js';
 
 export const followupSettings = (config) => {
@@ -36,18 +36,19 @@ export async function runFollowups(sql, { limit = 200 } = {}) {
     let skip = '';
     try {
       const [[ctx], [setting], shop] = await Promise.all([
-        sql`SELECT e.title,c.name,c.phone,c.email,c.vehicle,b.active FROM vr_estimates e JOIN vr_customers c ON c.id=e.customer_id AND c.buyer_id=e.buyer_id JOIN buyers b ON b.id=e.buyer_id WHERE e.id=${row.estimate_id} AND e.buyer_id=${row.buyer_id}`,
+        sql`SELECT e.title,e.approval_token,c.name,c.phone,c.email,c.vehicle,c.marketing_opt_out_at,b.active FROM vr_estimates e JOIN vr_customers c ON c.id=e.customer_id AND c.buyer_id=e.buyer_id JOIN buyers b ON b.id=e.buyer_id WHERE e.id=${row.estimate_id} AND e.buyer_id=${row.buyer_id}`,
         sql`SELECT config FROM vr_business_settings WHERE buyer_id=${row.buyer_id}`,
         buyerRow(sql, row.buyer_id),
       ]);
       const f = followupSettings(setting?.config);
       if (!ctx || !ctx.active) skip = 'Shop paused or job removed.';
+      else if (ctx.marketing_opt_out_at) skip = 'Customer unsubscribed.';
       else if (row.kind === 'review' && !f.review_url) skip = 'No review link saved for this shop.';
       if (!skip) {
         const customer = { name: ctx.name, phone: ctx.phone, email: ctx.email };
         const link = row.kind === 'review' ? f.review_url : publicUrls(shop, setting?.config).quote;
         const sent = await notify(sql, row.kind === 'review' ? 'review_request' : 'service_reminder',
-          { customer, shop, skipShop: true, title: ctx.title, vehicle: ctx.vehicle, months: f.reminder_months, note: f.reminder_note, link }, `followup:${row.id}`);
+          { customer, shop, skipShop: true, unsubscribe: `${siteUrl()}/unsubscribe?t=${encodeURIComponent(ctx.approval_token)}`, title: ctx.title, vehicle: ctx.vehicle, months: f.reminder_months, note: f.reminder_note, link }, `followup:${row.id}`);
         if (!sent.length) skip = 'No email or phone on file.';
       }
     } catch (e) { skip = 'Error: ' + (e?.code || e?.name || 'unknown'); }

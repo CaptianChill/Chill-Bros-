@@ -127,6 +127,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
 <section id="pricing">
   <h2>Simple monthly pricing</h2>
   <p class="sub">Month to month. Pay yearly and get 2 months free. Items marked "coming soon" are built and switching on shortly; you aren't charged extra for them.</p>
+  <p class="sub" style="font-size:14px">Setup fees are billed once and are non-refundable after setup starts. The founding price is locked for 12 monthly bills, then moves to the regular Growth price. Prices are before any applicable sales tax; ad spend on Dominate is paid separately. Cancel any time before your next billing date. See the <a href="/terms#billing">full terms</a>.</p>
   <div class="plans">
     <div class="card plan"><h3>Software only</h3><div class="price">$149<small>/mo</small></div><div class="setup">No setup fee</div><p>For businesses that keep their own website.</p>
       <ul><li>Private lead page</li><li>Estimates with online approval</li><li>Calendar and customer self-booking</li><li>Jobs and invoices</li><li>Card payments online <span class="soon">(coming soon)</span></li></ul></div>
@@ -161,7 +162,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
     <label class="full">Best time to reach you<input name="timeline" placeholder="e.g. today after 4 PM"></label>
     <label class="full">Anything else? (optional)<textarea name="notes" placeholder="Website you have now, how you get leads today, what's not working"></textarea></label>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <label class="check full"><input type="checkbox" name="consent"> OK for BookedUp to call or text me about a demo.</label>
+    <label class="check full"><input type="checkbox" name="consent"> <span id="consent-text">I agree that BookedUp (Chill Professionals LLC) may call and text me at the number above about a demo and my account, including by automated means. Consent is not a condition of purchase. Msg frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</span></label>
     <div class="full"><button class="btn go" type="submit" id="go">Request my demo</button></div>
     <p id="msg" class="full" role="status" aria-live="polite"></p>
   </form>
@@ -169,7 +170,8 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
 
 <footer>
   <div class="bu-lockup" data-bookedup-lockup></div>
-  <p>BookedUp is a service of Chill Professionals LLC, San Antonio, TX · <a href="tel:+12109049306">(210) 904-9306</a></p>
+  <p>BookedUp is a service of Chill Professionals LLC, San Antonio, TX · <a href="tel:+12109049306">(210) 904-9306</a> · <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
+  <p><a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms#sms">Text message terms</a></p>
 </footer>
 </main>
 <div class="sticky"><a class="btn" href="tel:+12109049306">Call</a><a class="btn go" href="#demo">Book a demo</a></div>
@@ -187,7 +189,8 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
     const payload={kind:'commercial',name:d.name,company:d.company,phone:d.phone,email:d.email||'',
       service:'BookedUp demo',vehicle_types:d.service,timeline:d.timeline||'',
       notes:('Plan: '+d.plan+(d.notes?' | '+d.notes:'')).slice(0,1000),
-      source:'BookedUp shops page / demo',website:d.website||'',consent:true};
+      source:'BookedUp shops page / demo',website:d.website||'',consent:true,
+      consent_text:document.getElementById('consent-text').textContent.trim(),page:location.pathname};
     try{
       const r=await fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const j=await r.json().catch(()=>({}));
