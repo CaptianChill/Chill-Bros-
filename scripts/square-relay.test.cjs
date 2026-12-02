@@ -62,3 +62,8 @@ test('a valid call reaches Square with this app\'s token and returns Square\'s a
   assert.equal(seen.init.headers.Authorization, 'Bearer tok');
   assert.ok(!JSON.stringify(res.body).includes('tok"'), 'token never in the answer');
 });
+
+test('the relay route is reachable without a staff session (it checks its own secret)', () => {
+  const proxy = fs.readFileSync(path.join(ROOT, 'proxy.ts'), 'utf8');
+  assert.match(proxy, /"\/api\/square-relay"/, 'proxy.ts must list /api/square-relay as public, or every call is redirected to /sign-in');
+});
