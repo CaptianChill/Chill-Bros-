@@ -1,0 +1,6 @@
+<!-- PLACEHOLDER app mark / favicon source. TODO(codex): replace with the final symbol the owner picks. Must read at 16px. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BookedUp mark">
+  <rect width="512" height="512" rx="112" fill="#000000"/>
+  <text x="200" y="350" text-anchor="middle" font-family="'Exo 2','Arial Narrow',sans-serif" font-style="italic" font-weight="900" font-size="300" fill="#FFFFFF">B</text>
+  <path d="M370 360V170M370 170l-62 62M370 170l62 62" stroke="#39FF14" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
