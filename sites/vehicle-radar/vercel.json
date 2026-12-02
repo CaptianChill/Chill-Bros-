@@ -61,6 +61,11 @@
       "permanent": true
     },
     {
+      "source": "/bookedup",
+      "destination": "/shops",
+      "permanent": false
+    },
+    {
       "source": "/quote",
       "destination": "/vperformance/quote",
       "permanent": false

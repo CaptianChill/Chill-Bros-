@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BookedUp for Auto Shops · San Antonio</title>
+<meta name="description" content="BookedUp gives San Antonio PPF, wrap, tint and detail shops a website that books quotes, a lead page, and shop software from estimate to paid invoice. Founding price for the first 10 shops.">
+<link rel="icon" href="/brand/favicon.ico?v=10" sizes="any"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=10">
+<meta property="og:title" content="BookedUp: more quote requests, more booked jobs">
+<meta property="og:description" content="Website, quote page, lead alerts and shop software for San Antonio auto shops. Founding price: $349/mo for the first 10 shops.">
+<meta property="og:image" content="https://sa-ppf-wrap-quotes.vercel.app/img/pro-wrap-installation.webp">
+<meta property="og:url" content="https://sa-ppf-wrap-quotes.vercel.app/shops">
+<meta name="theme-color" content="#08080B">
+<link rel="stylesheet" href="/bookedup.css?v=1">
+<style>
+:root{--bg:#0B0B0E;--card:#15151A;--line:#26262E;--ink:#F4F4F5;--mute:#A1A1AA;--go:#3DDC84;--go-ink:#06150D;--warn:#F5B942}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--go)}main{max-width:1060px;margin:0 auto;padding:0 16px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:10px;border:1px solid var(--line);background:#1B1B21;color:var(--ink);font-weight:700;text-decoration:none;cursor:pointer;font-size:16px}
+.btn.go{background:var(--go);border-color:var(--go);color:var(--go-ink)}.btn.sm{min-height:40px;padding:8px 14px;font-size:14px}
+.btn:disabled{opacity:.6;cursor:wait}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:32px;align-items:center;padding:28px 0 40px}
+.eyebrow{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--go);font-weight:700}
+h1{font-size:clamp(32px,5.2vw,52px);line-height:1.05;margin:10px 0 14px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3.4vw,34px);line-height:1.15;margin:0 0 10px;letter-spacing:-.01em}
+.lede{font-size:18px;color:#D4D4D8;margin:0 0 22px;max-width:560px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero figure{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;background:#111}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.deal{margin:0 0 8px;padding:12px 14px;border:1px solid #3DDC8455;border-radius:10px;background:#3DDC8412;font-size:15px}
+section{padding:44px 0;border-top:1px solid var(--line)}
+.sub{color:var(--mute);margin:0 0 24px;max-width:640px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:#D4D4D8}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#3DDC8422;color:var(--go);font-weight:800;margin-bottom:10px}
+.proof{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+.proof ul{margin:0;padding-left:20px;color:#D4D4D8}.proof li{margin:6px 0}
+.plans{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.plan{display:flex;flex-direction:column;gap:8px}.plan .price{font-size:30px;font-weight:800}.plan .price small{font-size:14px;color:var(--mute);font-weight:500}
+.plan .setup{color:var(--mute);font-size:14px}.plan ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:#D4D4D8}.plan li{margin:4px 0}
+.plan.best{border-color:var(--go);box-shadow:0 0 0 1px var(--go) inset}
+.tag{align-self:flex-start;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--go);color:var(--go-ink)}
+.soon{color:var(--warn);font-size:12px}
+.faq details{border-bottom:1px solid var(--line);padding:14px 0}.faq summary{cursor:pointer;font-weight:700}.faq p{margin:8px 0 0;color:#D4D4D8}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{font-size:14px;font-weight:600;display:block}
+input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px;border-radius:8px;border:1px solid #3F3F46;background:#18181D;color:var(--ink);font:inherit}
+textarea{min-height:80px}.full{grid-column:1/-1}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}.check input{width:auto;margin-top:4px;accent-color:var(--go)}
+.hp{position:absolute;left:-9999px}
+#msg{min-height:24px;margin:0}#msg.bad{color:#FF6B7A}#msg.good{color:var(--go)}
+footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+.sticky{display:none}
+@media(max-width:860px){.hero,.proof{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.plans{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.plans,form{grid-template-columns:1fr}.hero{padding-top:8px}
+ .sticky{display:flex;position:fixed;left:0;right:0;bottom:0;gap:8px;padding:10px 16px;background:#0B0B0Ef2;border-top:1px solid var(--line);z-index:5}.sticky .btn{flex:1}
+ footer{padding-bottom:96px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <div class="bu-lockup" data-bookedup-lockup></div>
+  <a class="btn sm go" href="#demo">Book a demo</a>
+</header>
+
+<div class="hero">
+  <div>
+    <span class="eyebrow">For PPF, wrap, tint &amp; detail shops in San Antonio</span>
+    <h1>Turn more calls and clicks into booked, paid jobs.</h1>
+    <p class="lede">BookedUp builds your shop a website with an online quote form, puts every new lead on one private page you can open from your phone, and runs the job from estimate to paid invoice. Done for you, live in about a week.</p>
+    <p class="deal"><b>Founding shop price:</b> Growth plan for <b>$349/mo</b> (normally $499) and <b>$499 setup</b> (normally $999), locked for 12 months. First 10 shops only.</p>
+    <div class="ctas">
+      <a class="btn go" href="#demo">Book a 15-minute demo</a>
+      <a class="btn" href="tel:+12109049306">Call or text (210) 904-9306</a>
+    </div>
+  </div>
+  <figure><img src="/img/pro-wrap-installation.webp" alt="Installer applying vinyl wrap in a San Antonio shop" width="800" height="600" fetchpriority="high"></figure>
+</div>
+
+<section>
+  <h2>Where shops lose money today</h2>
+  <p class="sub">Most shops don't have a lead problem. They have a follow-up problem.</p>
+  <div class="grid3">
+    <div class="card"><h3>Missed calls go to the next shop</h3><p>You're in a bay with film in your hands. The customer hangs up and calls the shop down the road.</p></div>
+    <div class="card"><h3>"Call for pricing" scares people off</h3><p>Buyers want a quote at 10 PM from their couch. No quote form means no lead.</p></div>
+    <div class="card"><h3>Quotes die in text threads</h3><p>No reminder, no deposit link, no record. Half your estimates never turn into jobs.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>How BookedUp fixes it</h2>
+  <p class="sub">One system, set up for you. No software to learn on day one.</p>
+  <div class="grid3">
+    <div class="card"><span class="num">1</span><h3>Your own quote website</h3><p>A fast, branded site with your work, your services and a quote form that asks for vehicle, service and timeline.</p></div>
+    <div class="card"><span class="num">2</span><h3>Every lead in one place</h3><p>New requests land on your private lead page with the customer's details, ready to call back.</p></div>
+    <div class="card"><span class="num">3</span><h3>Estimate to paid</h3><p>Send an estimate the customer approves online, book the bay on your calendar, then invoice when the job's done.</p></div>
+  </div>
+</section>
+
+<section class="proof">
+  <div>
+    <span class="eyebrow">Live now</span>
+    <h2>See a real shop running on BookedUp</h2>
+    <p class="sub">V Performance in San Antonio (PPF, wraps, collision) is our launch shop. Their site, quote page and lead page run on BookedUp today.</p>
+    <ul>
+      <li>Branded website and online quote form</li>
+      <li>Private lead page and shop workspace for the owner</li>
+      <li>A researched list of 34 local dealers, fleets and partners for them to pitch, with contacts and talking points</li>
+    </ul>
+    <p style="margin-top:18px" class="ctas"><a class="btn" href="/vperformance" target="_blank" rel="noopener">View the V Performance site</a><a class="btn" href="/vperformance/quote" target="_blank" rel="noopener">Try their quote form</a></p>
+  </div>
+  <figure style="margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line)"><img src="/img/vp-showroom.webp" alt="V Performance showroom in San Antonio" width="800" height="600" loading="lazy" style="width:100%;height:auto;display:block"></figure>
+</section>
+
+<section id="pricing">
+  <h2>Simple monthly pricing</h2>
+  <p class="sub">Month to month. Pay yearly and get 2 months free. Items marked "coming soon" are built and switching on shortly; you aren't charged extra for them.</p>
+  <div class="plans">
+    <div class="card plan"><h3>Software only</h3><div class="price">$149<small>/mo</small></div><div class="setup">No setup fee</div><p>For shops that keep their own website.</p>
+      <ul><li>Private lead page</li><li>Estimates with online approval</li><li>Calendar and customer self-booking</li><li>Jobs and invoices</li><li>Card payments online <span class="soon">(coming soon)</span></li></ul></div>
+    <div class="card plan"><h3>Launch</h3><div class="price">$297<small>/mo</small></div><div class="setup">$599 setup</div><p>Website, quote page and the full loop from lead to paid.</p>
+      <ul><li>Branded website and quote page, built for you</li><li>New-lead alerts</li><li>Everything in Software only</li><li>Email updates to customers <span class="soon">(coming soon)</span></li></ul></div>
+    <div class="card plan best"><span class="tag">Founding deal</span><h3>Growth</h3><div class="price">$349<small>/mo</small></div><div class="setup"><s>$499/mo</s> · $499 setup <s>$999</s> · first 10 shops, 12 months</div><p>More leads, more reviews, more repeat customers.</p>
+      <ul><li>Everything in Launch</li><li>Google Business Profile and local SEO upkeep monthly</li><li>Local prospect list: dealers and fleets near you</li><li>Reports: quotes, jobs and money collected</li><li>Text updates, review requests and reminders <span class="soon">(coming soon)</span></li></ul></div>
+    <div class="card plan"><h3>Dominate</h3><div class="price">$997<small>/mo</small></div><div class="setup">$1,499 setup + 15% of ad spend</div><p>Paid ads and outreach run for you.</p>
+      <ul><li>Everything in Growth</li><li>Google Ads and Local Services Ads managed</li><li>Done-for-you outreach to dealers and fleets</li><li>Multi-bay scheduling</li><li>Priority support and quarterly strategy call</li></ul></div>
+  </div>
+</section>
+
+<section class="faq">
+  <h2>Questions shops ask</h2>
+  <details><summary>How fast can I be live?</summary><p>About a week after a 30-minute setup call. We need your logo, services, hours and a few photos of your work.</p></details>
+  <details><summary>Do I have to change my phone number or my current website?</summary><p>No. Keep your number. On Software only you keep your site and add your BookedUp quote link to it. On Launch and up we build the site for you.</p></details>
+  <details><summary>Is there a contract?</summary><p>Month to month. The founding price holds for 12 months as long as you stay on.</p></details>
+  <details><summary>How do I pay?</summary><p>You get a secure Square payment link for the setup fee and then each month.</p></details>
+  <details><summary>Who is behind BookedUp?</summary><p>BookedUp is built and run by Chill Pros in San Antonio. You talk to a local person, not a call center.</p></details>
+</section>
+
+<section id="demo">
+  <h2>Book a 15-minute demo</h2>
+  <p class="sub">Tell us about your shop. We'll call or text you today to set a time, and show you what your site would look like.</p>
+  <form id="f" novalidate>
+    <label>Your name<input name="name" autocomplete="name" required></label>
+    <label>Shop name<input name="company" autocomplete="organization" required></label>
+    <label>Mobile phone<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label>
+    <label>Email (optional)<input name="email" type="email" autocomplete="email"></label>
+    <label>What does your shop do?<select name="service"><option>PPF and ceramic</option><option>Wraps and graphics</option><option>Window tint</option><option>Detailing</option><option>Collision and paint</option><option>Mechanical / performance</option><option>A mix of these</option></select></label>
+    <label>Plan you're curious about<select name="plan"><option>Growth founding deal ($349/mo)</option><option>Launch ($297/mo)</option><option>Software only ($149/mo)</option><option>Dominate ($997/mo)</option><option>Not sure yet</option></select></label>
+    <label class="full">Best time to reach you<input name="timeline" placeholder="e.g. today after 4 PM"></label>
+    <label class="full">Anything else? (optional)<textarea name="notes" placeholder="Website you have now, how you get leads today, what's not working"></textarea></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="check full"><input type="checkbox" name="consent"> OK for BookedUp to call or text me about a demo.</label>
+    <div class="full"><button class="btn go" type="submit" id="go">Request my demo</button></div>
+    <p id="msg" class="full" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<footer>
+  <div class="bu-lockup" data-bookedup-lockup></div>
+  <p>BookedUp is a service of Chill Professionals LLC, San Antonio, TX · <a href="tel:+12109049306">(210) 904-9306</a></p>
+</footer>
+</main>
+<div class="sticky"><a class="btn" href="tel:+12109049306">Call</a><a class="btn go" href="#demo">Book a demo</a></div>
+<script src="/bookedup.js?v=1"></script>
+<script>
+(function(){
+  const f=document.getElementById('f'),msg=document.getElementById('msg'),go=document.getElementById('go');
+  const say=(t,c)=>{msg.textContent=t;msg.className='full '+(c||'');};
+  f.addEventListener('submit',async function(e){
+    e.preventDefault();
+    const d=Object.fromEntries(new FormData(f));
+    if(!d.name||!d.company||!d.phone)return say('Please add your name, shop name and phone.','bad');
+    if(!f.consent.checked)return say('Please check the box so we can reach you.','bad');
+    go.disabled=true;say('Sending…');
+    const payload={kind:'commercial',name:d.name,company:d.company,phone:d.phone,email:d.email||'',
+      service:'BookedUp demo',vehicle_types:d.service,timeline:d.timeline||'',
+      notes:('Plan: '+d.plan+(d.notes?' | '+d.notes:'')).slice(0,1000),
+      source:'BookedUp shops page / demo',website:d.website||'',consent:true};
+    try{
+      const r=await fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||'Something went wrong.');
+      f.reset();say('Got it. We’ll call or text you today to set up your demo.','good');
+    }catch(err){say((err.message||'Something went wrong.')+' You can also call or text (210) 904-9306.','bad');}
+    finally{go.disabled=false;}
+  });
+})();
+</script>
+</body></html>
