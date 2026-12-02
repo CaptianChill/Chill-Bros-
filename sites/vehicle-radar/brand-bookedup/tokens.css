@@ -1,0 +1,40 @@
+/* BookedUp brand tokens: SHELL. Electric green, black, white.
+   Source of truth is tokens.json; keep the two in sync.
+   Not wired into live pages yet. When final, bookedup.css (--bu-accent etc.) should read from these. */
+:root{
+  --bu-electric:#39FF14;      /* the pop: "Up", buttons, highlights */
+  --bu-electric-deep:#1FCC00; /* hover / pressed, accents on light backgrounds */
+  --bu-electric-ink:#041A00;  /* text ON green */
+  --bu-black:#000000;
+  --bu-carbon:#0B0B0B;        /* page background */
+  --bu-panel:#141414;         /* cards */
+  --bu-line:#262626;
+  --bu-white:#FFFFFF;
+  --bu-off-white:#F4F4F4;
+  --bu-mute:#9A9A9A;
+  --bu-warn:#FFC233;
+  --bu-danger:#FF4D4D;
+
+  /* TODO(codex): swap once the owner picks a display face. */
+  --bu-font-display:'Exo 2','Arial Narrow',system-ui,sans-serif;
+  --bu-font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+
+  --bu-r-sm:8px;
+  --bu-r-md:14px;
+  --bu-r-pill:999px;
+  --bu-glow:0 0 24px rgba(57,255,20,.35);
+}
+@font-face{font-family:'Exo 2';src:url('/brand/fonts/Exo2-italic.woff2') format('woff2');font-style:italic;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Inter';src:url('/brand/fonts/Inter-normal.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+
+/* Building blocks (draft) */
+.bu-wordmark{font-family:var(--bu-font-display);font-style:italic;font-weight:800;letter-spacing:-.01em;color:var(--bu-white)}
+.bu-wordmark span{color:var(--bu-electric)}
+.bu-on-light .bu-wordmark{color:var(--bu-black)}
+.bu-on-light .bu-wordmark span{color:var(--bu-black);background:var(--bu-electric);padding:0 .12em;border-radius:4px}
+.bu-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:var(--bu-r-pill);font:700 15px/1 var(--bu-font-body);text-decoration:none;cursor:pointer;border:2px solid transparent}
+.bu-btn-primary{background:var(--bu-electric);color:var(--bu-electric-ink)}
+.bu-btn-primary:hover{background:var(--bu-electric-deep);box-shadow:var(--bu-glow)}
+.bu-btn-ghost{background:transparent;color:var(--bu-white);border-color:var(--bu-line)}
+.bu-btn-ghost:hover{border-color:var(--bu-electric);color:var(--bu-electric)}
+.bu-chip{display:inline-block;padding:4px 10px;border-radius:var(--bu-r-pill);background:rgba(57,255,20,.12);color:var(--bu-electric);font:600 12px/1.4 var(--bu-font-body);letter-spacing:.04em}

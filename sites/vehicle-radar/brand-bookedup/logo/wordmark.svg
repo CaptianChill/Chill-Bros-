@@ -1,0 +1,5 @@
+<!-- PLACEHOLDER wordmark. TODO(codex): replace with final outlined artwork (text converted to paths). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120" role="img" aria-label="BookedUp">
+  <rect width="480" height="120" fill="#000000"/>
+  <text x="240" y="78" text-anchor="middle" font-family="'Exo 2','Arial Narrow',sans-serif" font-style="italic" font-weight="800" font-size="64" fill="#FFFFFF">Booked<tspan fill="#39FF14">Up</tspan></text>
+</svg>

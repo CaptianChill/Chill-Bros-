@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>BookedUp Brand Guide</title>
+<link rel="stylesheet" href="/brand-bookedup/tokens.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bu-carbon);color:var(--bu-white);font:400 16px/1.6 var(--bu-font-body)}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:28px;border-bottom:1px solid var(--bu-line)}
+  header .bu-wordmark{font-size:40px}
+  .draft{background:var(--bu-warn);color:#1a1200;font-weight:700;font-size:12px;padding:6px 12px;border-radius:var(--bu-r-pill);letter-spacing:.06em;text-transform:uppercase}
+  section{padding:40px 0;border-bottom:1px solid var(--bu-line)}
+  h2{font:italic 800 28px/1.1 var(--bu-font-display);margin:0 0 6px}
+  h2 span{color:var(--bu-electric)}
+  .lede{color:var(--bu-mute);margin:0 0 24px;max-width:62ch}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .sw{border:1px solid var(--bu-line);border-radius:var(--bu-r-md);overflow:hidden;background:var(--bu-panel)}
+  .sw i{display:block;height:88px}
+  .sw b{display:block;padding:10px 12px 0;font-size:14px}
+  .sw code{display:block;padding:0 12px 12px;color:var(--bu-mute);font-size:12px}
+  .tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .tile{border:1px solid var(--bu-line);border-radius:var(--bu-r-md);padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:200px;text-align:center}
+  .tile small{color:var(--bu-mute)}
+  .tile.light{background:var(--bu-off-white);color:var(--bu-black)}
+  .tile.light small{color:#555}
+  .tile.black{background:var(--bu-black)}
+  .tile.green{background:var(--bu-electric);color:var(--bu-electric-ink)}
+  .tile img{max-width:100%;height:auto}
+  .todo{border:2px dashed var(--bu-line);color:var(--bu-mute)}
+  .todo b{color:var(--bu-electric)}
+  .type p{margin:0 0 12px}
+  .t-hero{font:italic 900 clamp(36px,7vw,64px)/1 var(--bu-font-display);letter-spacing:-.01em}
+  .t-hero span{color:var(--bu-electric);text-shadow:var(--bu-glow)}
+  .t-h2{font:italic 800 28px/1.15 var(--bu-font-display)}
+  .t-body{max-width:60ch}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .card{background:var(--bu-panel);border:1px solid var(--bu-line);border-radius:var(--bu-r-md);padding:20px;max-width:360px}
+  .card .big{font:800 36px/1 var(--bu-font-body);color:var(--bu-electric)}
+  .rules{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .rules div{background:var(--bu-panel);border:1px solid var(--bu-line);border-radius:var(--bu-r-md);padding:18px}
+  .rules h3{margin:0 0 8px;font-size:15px}
+  .do h3{color:var(--bu-electric)} .dont h3{color:var(--bu-danger)}
+  ul{margin:0;padding-left:18px} li{margin:4px 0}
+  footer{padding-top:28px;color:var(--bu-mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="bu-wordmark">Booked<span>Up</span></div>
+    <span class="draft">Shell · not final</span>
+  </header>
+
+  <section id="feel">
+    <h2>The <span>feel</span></h2>
+    <p class="lede">Dark mode first. Black canvas, white type, and one electric green that pops off the screen. The green means "money in, job booked". Use it for the moments that matter and nowhere else.</p>
+  </section>
+
+  <section id="color">
+    <h2>Color</h2>
+    <p class="lede">Three colors do the work: electric green, black and white. The rest are supporting greys and status colors.</p>
+    <div class="grid">
+      <div class="sw"><i style="background:#39FF14"></i><b>Electric</b><code>#39FF14 · --bu-electric</code></div>
+      <div class="sw"><i style="background:#1FCC00"></i><b>Electric deep</b><code>#1FCC00 · hover</code></div>
+      <div class="sw"><i style="background:#000"></i><b>Black</b><code>#000000</code></div>
+      <div class="sw"><i style="background:#0B0B0B"></i><b>Carbon</b><code>#0B0B0B · page</code></div>
+      <div class="sw"><i style="background:#141414"></i><b>Panel</b><code>#141414 · cards</code></div>
+      <div class="sw"><i style="background:#fff"></i><b>White</b><code>#FFFFFF · type</code></div>
+      <div class="sw"><i style="background:#9A9A9A"></i><b>Mute</b><code>#9A9A9A</code></div>
+      <div class="sw"><i style="background:#FFC233"></i><b>Warn</b><code>#FFC233</code></div>
+    </div>
+  </section>
+
+  <section id="logo">
+    <h2>Logo</h2>
+    <p class="lede">Placeholders below. The final marks are the owner's call. Codex swaps in the finished files at the same paths.</p>
+    <div class="tiles">
+      <div class="tile black"><img src="/brand-bookedup/logo/wordmark.svg" alt="BookedUp wordmark placeholder" width="320" height="80"><small>Wordmark · logo/wordmark.svg</small></div>
+      <div class="tile black"><img src="/brand-bookedup/logo/mark.svg" alt="BookedUp mark placeholder" width="120" height="120"><small>App mark · logo/mark.svg</small></div>
+      <div class="tile light bu-on-light"><div class="bu-wordmark" style="font-size:40px">Booked<span>Up</span></div><small>On light backgrounds: green sits in a block, never as text</small></div>
+      <div class="tile todo"><b>TODO</b><span>Lockup with "powered by Chill Pros"</span><small>logo/lockup.svg</small></div>
+    </div>
+  </section>
+
+  <section id="type" class="type">
+    <h2>Type</h2>
+    <p class="lede">Display face is a placeholder (Exo 2 italic, already self-hosted). Body is Inter.</p>
+    <p class="t-hero">Never miss a <span>job</span> again.</p>
+    <p class="t-h2">Every lead, booked and paid.</p>
+    <p class="t-body">Body copy is plain white on carbon, short sentences, no jargon. Write like you're talking to a shop owner between jobs.</p>
+  </section>
+
+  <section id="ui">
+    <h2>Buttons and <span>UI</span></h2>
+    <p class="lede">Black text on green for the main action. Ghost buttons for everything else.</p>
+    <div class="row" style="margin-bottom:20px">
+      <a class="bu-btn bu-btn-primary" href="#ui">Book a demo</a>
+      <a class="bu-btn bu-btn-ghost" href="#ui">See plans</a>
+      <span class="bu-chip">NEW LEAD</span>
+    </div>
+    <div class="card"><small style="color:var(--bu-mute)">Booked this week</small><div class="big">$4,280</div><small style="color:var(--bu-mute)">Example number, not real data</small></div>
+  </section>
+
+  <section id="rules">
+    <h2>Rules</h2>
+    <div class="rules">
+      <div class="do"><h3>Do</h3><ul><li>Keep pages dark.</li><li>Use green for one main action per screen.</li><li>Put black text on green buttons.</li><li>Let numbers and results glow green.</li></ul></div>
+      <div class="dont"><h3>Don't</h3><ul><li>Put green text on white (it can't be read).</li><li>Add other brand colors.</li><li>Fill whole sections with green.</li><li>Stretch, outline or recolor the logo.</li></ul></div>
+    </div>
+  </section>
+
+  <footer>BookedUp, powered by Chill Pros · Brand shell v0.1 (Dec 2, 2026). Tokens live in /brand-bookedup/tokens.json and tokens.css.</footer>
+</div>
+</body>
+</html>
