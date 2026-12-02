@@ -50,6 +50,29 @@ await test('Square stays in test mode unless SQUARE_ENV is exactly "production"'
   assert.deepEqual(sq.webhookKeys().sort(), ['k', 'shopkey']);
   resetEnv();
 });
+await test('BookedUp billing can use the shared Chill Pros Square token (production only, ids read from Square)', async () => {
+  resetEnv();
+  const sq = await import('../api/_square.js?shared=' + Date.now());
+  process.env.SQUARE_ACCESS_TOKEN = 'shared-token';
+  assert.equal(sq.platformPaymentsReady(), false, 'the shared token is never used in sandbox mode');
+  assert.equal(await sq.resolvePlatformMerchant(), null);
+  process.env.SQUARE_ENV = 'production';
+  assert.equal(sq.platformPaymentsReady(), true, 'ready without a webhook: bills are checked with Square on return');
+  assert.equal(sq.platformMerchant(), null, 'ids unknown until Square is asked');
+  const realFetch = globalThis.fetch; const calls = [];
+  globalThis.fetch = async (url, init) => { calls.push([url, init.headers.Authorization]); return { ok: true, json: async () => ({ location: { id: 'LMAIN', merchant_id: 'MCHILL' } }) }; };
+  try {
+    const m = await sq.resolvePlatformMerchant();
+    assert.deepEqual([m.location_id, m.merchant_id], ['LMAIN', 'MCHILL']);
+    assert.equal(calls[0][0], 'https://connect.squareup.com/v2/locations/main'); assert.equal(calls[0][1], 'Bearer shared-token');
+    await sq.resolvePlatformMerchant(); assert.equal(calls.length, 1, 'looked up once');
+    assert.equal(sq.platformMerchant().merchant_id, 'MCHILL', 'known after lookup (webhook path)');
+  } finally { globalThis.fetch = realFetch; }
+  process.env.BOOKEDUP_SQUARE_JSON = JSON.stringify({ access_token: 'own', location_id: 'L2', merchant_id: 'M2' });
+  assert.equal((await sq.resolvePlatformMerchant()).merchant_id, 'M2', 'a dedicated BookedUp account still wins');
+  assert.equal(sq.platformPaymentsReady(), false, 'a dedicated account still needs its webhook');
+  resetEnv();
+});
 await test('plan cards drop "(coming soon)" only for features that are really live', () => {
   const off = plansWithStatus({});
   assert.deepEqual(off, PLANS.map((p) => ({ ...p })), 'nothing live: tags stay');

@@ -26,10 +26,34 @@ export function merchants() {
 }
 export function merchantFor(buyerId) { return merchants()[String(buyerId)] || null; }
 // BookedUp's own Square account, used only to bill shops.
-export function platformMerchant() {
+// BOOKEDUP_SQUARE*_JSON wins. In production it can instead be the same Square account the Chill Pros app
+// and SA Fix List use: SQUARE_ACCESS_TOKEN (+ optional SQUARE_LOCATION_ID, default the account's main
+// location). The merchant id is then read from Square itself, so only the token has to be set.
+function platformEntry() {
   const entry = parse(env('BOOKEDUP_SQUARE_JSON', 'BOOKEDUP_SQUARE_SANDBOX_JSON'));
-  return validMerchant(entry) ? entry : null;
+  if (validMerchant(entry)) return entry;
+  const token = isLive() ? process.env.SQUARE_ACCESS_TOKEN : '';
+  if (typeof token !== 'string' || !token.trim()) return null;
+  return { access_token: token.trim(), location_id: (process.env.SQUARE_LOCATION_ID || '').trim(), merchant_id: (process.env.SQUARE_MERCHANT_ID || '').trim(), shared: true };
 }
+// Fully known account (ids included) or null. Sync: used where ids must already be known.
+export function platformMerchant() {
+  const entry = platformEntry();
+  return entry && validMerchant(entry) ? entry : (platformResolved && platformResolved.access_token === entry?.access_token ? platformResolved : null);
+}
+let platformResolved = null;
+// Same, but fills in the location and merchant ids from Square when only the token is set.
+export async function resolvePlatformMerchant() {
+  const entry = platformEntry();
+  if (!entry) return null;
+  if (validMerchant(entry)) return entry;
+  if (platformResolved && platformResolved.access_token === entry.access_token) return platformResolved;
+  const { location } = await squareRequest(entry, '/v2/locations/' + encodeURIComponent(entry.location_id || 'main'));
+  if (!location?.id || !location.merchant_id) return null;
+  platformResolved = { ...entry, location_id: location.id, merchant_id: location.merchant_id };
+  return platformResolved;
+}
+export const platformConfigured = () => Boolean(platformEntry());
 export function webhookConfig() {
   return { key: env('SQUARE_WEBHOOK_SIGNATURE_KEY', 'SQUARE_SANDBOX_WEBHOOK_SIGNATURE_KEY') || '', url: env('SQUARE_WEBHOOK_URL', 'SQUARE_SANDBOX_WEBHOOK_URL') || '' };
 }
@@ -40,7 +64,9 @@ export function webhookKeys() {
 }
 // Online card payments can be offered for this shop: credentials + a webhook URL to send results to.
 export const shopPaymentsReady = (buyerId) => Boolean(merchantFor(buyerId) && webhookConfig().url && webhookKeys().length);
-export const platformPaymentsReady = () => Boolean(platformMerchant() && webhookConfig().url && webhookKeys().length);
+// BookedUp bills are confirmed by asking Square when the shop comes back from checkout, so the shared
+// account works without its own webhook; a webhook, when set, is a second confirmation.
+export const platformPaymentsReady = () => Boolean(platformEntry() && (platformEntry().shared || (webhookConfig().url && webhookKeys().length)));
 
 export async function squareRequest(merchant, path, payload) {
   const response = await fetch(squareHost() + path, {
