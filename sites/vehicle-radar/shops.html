@@ -1,12 +1,11 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BookedUp for Auto Shops · San Antonio</title>
-<meta name="description" content="BookedUp gives San Antonio PPF, wrap, tint and detail shops a website that books quotes, a lead page, and shop software from estimate to paid invoice. Founding price for the first 10 shops.">
+<title>BookedUp for Local Businesses · San Antonio</title>
+<meta name="description" content="BookedUp gives San Antonio service businesses (plumbing, HVAC, pest control, cleaning, landscaping, auto and more) a website that books quotes, a lead page, and software from estimate to paid invoice. Founding price for the first 10 businesses.">
 <link rel="icon" href="/brand/favicon.ico?v=10" sizes="any"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=10">
 <meta property="og:title" content="BookedUp: more quote requests, more booked jobs">
-<meta property="og:description" content="Website, quote page, lead alerts and shop software for San Antonio auto shops. Founding price: $349/mo for the first 10 shops.">
-<meta property="og:image" content="https://sa-ppf-wrap-quotes.vercel.app/img/pro-wrap-installation.webp">
+<meta property="og:description" content="Website, quote page, lead alerts and job software for San Antonio service businesses. Founding price: $349/mo for the first 10.">
 <meta property="og:url" content="https://sa-ppf-wrap-quotes.vercel.app/shops">
 <meta name="theme-color" content="#08080B">
 <link rel="stylesheet" href="/bookedup.css?v=1">
@@ -51,6 +50,11 @@ textarea{min-height:80px}.full{grid-column:1/-1}
 .hp{position:absolute;left:-9999px}
 #msg{min-height:24px;margin:0}#msg.bad{color:#FF6B7A}#msg.good{color:var(--go)}
 footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+.mock{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 18px 14px}
+.mock-h{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.mock-h span{color:var(--mute);font-size:13px}
+.mock-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.mock-r:last-child{border-bottom:0}
+.mock-r small{display:block;color:var(--mute);font-size:13px}
+.pill{flex:none;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid #3F3F46;color:#D4D4D8}.pill.ok{border-color:var(--go);color:var(--go)}
 .sticky{display:none}
 @media(max-width:860px){.hero,.proof{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.plans{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.plans,form{grid-template-columns:1fr}.hero{padding-top:8px}
@@ -67,23 +71,29 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
 
 <div class="hero">
   <div>
-    <span class="eyebrow">For PPF, wrap, tint &amp; detail shops in San Antonio</span>
+    <span class="eyebrow">For San Antonio service businesses: trades, home services, auto and more</span>
     <h1>Turn more calls and clicks into booked, paid jobs.</h1>
-    <p class="lede">BookedUp builds your shop a website with an online quote form, puts every new lead on one private page you can open from your phone, and runs the job from estimate to paid invoice. Done for you, live in about a week.</p>
-    <p class="deal"><b>Founding shop price:</b> Growth plan for <b>$349/mo</b> (normally $499) and <b>$499 setup</b> (normally $999), locked for 12 months. First 10 shops only.</p>
+    <p class="lede">BookedUp builds your business a website with an online quote form, puts every new lead on one private page you can open from your phone, and runs the job from estimate to paid invoice. Done for you, live in about a week.</p>
+    <p class="deal"><b>Founding price:</b> Growth plan for <b>$349/mo</b> (normally $499) and <b>$499 setup</b> (normally $999), locked for 12 months. First 10 businesses only.</p>
     <div class="ctas">
       <a class="btn go" href="#demo">Book a 15-minute demo</a>
       <a class="btn" href="tel:+12109049306">Call or text (210) 904-9306</a>
     </div>
   </div>
-  <figure><img src="/img/pro-wrap-installation.webp" alt="Installer applying vinyl wrap in a San Antonio shop" width="800" height="600" fetchpriority="high"></figure>
+  <div class="mock" aria-label="Example of the BookedUp lead page">
+    <div class="mock-h"><b>New leads</b><span>Example</span></div>
+    <div class="mock-r"><div><b>Water heater out</b><small>Plumbing · 78223 · 9:42 AM</small></div><span class="pill">New</span></div>
+    <div class="mock-r"><div><b>AC not cooling, 2-story</b><small>HVAC · 78258 · 10:15 AM</small></div><span class="pill">Quoted</span></div>
+    <div class="mock-r"><div><b>Roaches in restaurant kitchen</b><small>Pest control · 78202 · 11:03 AM</small></div><span class="pill ok">Booked</span></div>
+    <div class="mock-r"><div><b>Front-end PPF, Model Y</b><small>Auto · 78233 · 1:20 PM</small></div><span class="pill ok">Paid $1,850</span></div>
+  </div>
 </div>
 
 <section>
-  <h2>Where shops lose money today</h2>
-  <p class="sub">Most shops don't have a lead problem. They have a follow-up problem.</p>
+  <h2>Where local businesses lose money today</h2>
+  <p class="sub">Most businesses don't have a lead problem. They have a follow-up problem.</p>
   <div class="grid3">
-    <div class="card"><h3>Missed calls go to the next shop</h3><p>You're in a bay with film in your hands. The customer hangs up and calls the shop down the road.</p></div>
+    <div class="card"><h3>Missed calls go to the competition</h3><p>You're on a job with your hands full. The customer hangs up and calls the next company on Google.</p></div>
     <div class="card"><h3>"Call for pricing" scares people off</h3><p>Buyers want a quote at 10 PM from their couch. No quote form means no lead.</p></div>
     <div class="card"><h3>Quotes die in text threads</h3><p>No reminder, no deposit link, no record. Half your estimates never turn into jobs.</p></div>
   </div>
@@ -93,20 +103,20 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
   <h2>How BookedUp fixes it</h2>
   <p class="sub">One system, set up for you. No software to learn on day one.</p>
   <div class="grid3">
-    <div class="card"><span class="num">1</span><h3>Your own quote website</h3><p>A fast, branded site with your work, your services and a quote form that asks for vehicle, service and timeline.</p></div>
+    <div class="card"><span class="num">1</span><h3>Your own quote website</h3><p>A fast, branded site with your work, your services and a quote form that asks the right questions for your trade: what they need, where, and how soon.</p></div>
     <div class="card"><span class="num">2</span><h3>Every lead in one place</h3><p>New requests land on your private lead page with the customer's details, ready to call back.</p></div>
-    <div class="card"><span class="num">3</span><h3>Estimate to paid</h3><p>Send an estimate the customer approves online, book the bay on your calendar, then invoice when the job's done.</p></div>
+    <div class="card"><span class="num">3</span><h3>Estimate to paid</h3><p>Send an estimate the customer approves online, book the job on your calendar, then invoice when the job's done.</p></div>
   </div>
 </section>
 
 <section class="proof">
   <div>
     <span class="eyebrow">Live now</span>
-    <h2>See a real shop running on BookedUp</h2>
-    <p class="sub">V Performance in San Antonio (PPF, wraps, collision) is our launch shop. Their site, quote page and lead page run on BookedUp today.</p>
+    <h2>See a real business running on BookedUp</h2>
+    <p class="sub">V Performance in San Antonio (PPF, wraps, collision) is our launch client. Their site, quote page and lead page run on BookedUp today.</p>
     <ul>
       <li>Branded website and online quote form</li>
-      <li>Private lead page and shop workspace for the owner</li>
+      <li>Private lead page and workspace for the owner</li>
       <li>A researched list of 34 local dealers, fleets and partners for them to pitch, with contacts and talking points</li>
     </ul>
     <p style="margin-top:18px" class="ctas"><a class="btn" href="/vperformance" target="_blank" rel="noopener">View the V Performance site</a><a class="btn" href="/vperformance/quote" target="_blank" rel="noopener">Try their quote form</a></p>
@@ -118,19 +128,19 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
   <h2>Simple monthly pricing</h2>
   <p class="sub">Month to month. Pay yearly and get 2 months free. Items marked "coming soon" are built and switching on shortly; you aren't charged extra for them.</p>
   <div class="plans">
-    <div class="card plan"><h3>Software only</h3><div class="price">$149<small>/mo</small></div><div class="setup">No setup fee</div><p>For shops that keep their own website.</p>
+    <div class="card plan"><h3>Software only</h3><div class="price">$149<small>/mo</small></div><div class="setup">No setup fee</div><p>For businesses that keep their own website.</p>
       <ul><li>Private lead page</li><li>Estimates with online approval</li><li>Calendar and customer self-booking</li><li>Jobs and invoices</li><li>Card payments online <span class="soon">(coming soon)</span></li></ul></div>
     <div class="card plan"><h3>Launch</h3><div class="price">$297<small>/mo</small></div><div class="setup">$599 setup</div><p>Website, quote page and the full loop from lead to paid.</p>
       <ul><li>Branded website and quote page, built for you</li><li>New-lead alerts</li><li>Everything in Software only</li><li>Email updates to customers <span class="soon">(coming soon)</span></li></ul></div>
-    <div class="card plan best"><span class="tag">Founding deal</span><h3>Growth</h3><div class="price">$349<small>/mo</small></div><div class="setup"><s>$499/mo</s> · $499 setup <s>$999</s> · first 10 shops, 12 months</div><p>More leads, more reviews, more repeat customers.</p>
-      <ul><li>Everything in Launch</li><li>Google Business Profile and local SEO upkeep monthly</li><li>Local prospect list: dealers and fleets near you</li><li>Reports: quotes, jobs and money collected</li><li>Text updates, review requests and reminders <span class="soon">(coming soon)</span></li></ul></div>
+    <div class="card plan best"><span class="tag">Founding deal</span><h3>Growth</h3><div class="price">$349<small>/mo</small></div><div class="setup"><s>$499/mo</s> · $499 setup <s>$999</s> · first 10 businesses, 12 months</div><p>More leads, more reviews, more repeat customers.</p>
+      <ul><li>Everything in Launch</li><li>Google Business Profile and local SEO upkeep monthly</li><li>Local prospect list: commercial accounts and partners near you</li><li>Reports: quotes, jobs and money collected</li><li>Text updates, review requests and reminders <span class="soon">(coming soon)</span></li></ul></div>
     <div class="card plan"><h3>Dominate</h3><div class="price">$997<small>/mo</small></div><div class="setup">$1,499 setup + 15% of ad spend</div><p>Paid ads and outreach run for you.</p>
-      <ul><li>Everything in Growth</li><li>Google Ads and Local Services Ads managed</li><li>Done-for-you outreach to dealers and fleets</li><li>Multi-bay scheduling</li><li>Priority support and quarterly strategy call</li></ul></div>
+      <ul><li>Everything in Growth</li><li>Google Ads and Local Services Ads managed</li><li>Done-for-you outreach to commercial accounts</li><li>Multi-crew scheduling</li><li>Priority support and quarterly strategy call</li></ul></div>
   </div>
 </section>
 
 <section class="faq">
-  <h2>Questions shops ask</h2>
+  <h2>Questions owners ask</h2>
   <details><summary>How fast can I be live?</summary><p>About a week after a 30-minute setup call. We need your logo, services, hours and a few photos of your work.</p></details>
   <details><summary>Do I have to change my phone number or my current website?</summary><p>No. Keep your number. On Software only you keep your site and add your BookedUp quote link to it. On Launch and up we build the site for you.</p></details>
   <details><summary>Is there a contract?</summary><p>Month to month. The founding price holds for 12 months as long as you stay on.</p></details>
@@ -140,13 +150,13 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
 
 <section id="demo">
   <h2>Book a 15-minute demo</h2>
-  <p class="sub">Tell us about your shop. We'll call or text you today to set a time, and show you what your site would look like.</p>
+  <p class="sub">Tell us about your business. We'll call or text you today to set a time, and show you what your site would look like.</p>
   <form id="f" novalidate>
     <label>Your name<input name="name" autocomplete="name" required></label>
-    <label>Shop name<input name="company" autocomplete="organization" required></label>
+    <label>Business name<input name="company" autocomplete="organization" required></label>
     <label>Mobile phone<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label>
     <label>Email (optional)<input name="email" type="email" autocomplete="email"></label>
-    <label>What does your shop do?<select name="service"><option>PPF and ceramic</option><option>Wraps and graphics</option><option>Window tint</option><option>Detailing</option><option>Collision and paint</option><option>Mechanical / performance</option><option>A mix of these</option></select></label>
+    <label>What kind of business?<select name="service"><option>Plumbing</option><option>HVAC</option><option>Electrical</option><option>Pest control</option><option>Roofing</option><option>Cleaning / janitorial</option><option>Landscaping / lawn</option><option>Handyman / remodeling</option><option>Auto (PPF, tint, wraps, detail, repair)</option><option>Other</option></select></label>
     <label>Plan you're curious about<select name="plan"><option>Growth founding deal ($349/mo)</option><option>Launch ($297/mo)</option><option>Software only ($149/mo)</option><option>Dominate ($997/mo)</option><option>Not sure yet</option></select></label>
     <label class="full">Best time to reach you<input name="timeline" placeholder="e.g. today after 4 PM"></label>
     <label class="full">Anything else? (optional)<textarea name="notes" placeholder="Website you have now, how you get leads today, what's not working"></textarea></label>
@@ -171,7 +181,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
   f.addEventListener('submit',async function(e){
     e.preventDefault();
     const d=Object.fromEntries(new FormData(f));
-    if(!d.name||!d.company||!d.phone)return say('Please add your name, shop name and phone.','bad');
+    if(!d.name||!d.company||!d.phone)return say('Please add your name, business name and phone.','bad');
     if(!f.consent.checked)return say('Please check the box so we can reach you.','bad');
     go.disabled=true;say('Sending…');
     const payload={kind:'commercial',name:d.name,company:d.company,phone:d.phone,email:d.email||'',
