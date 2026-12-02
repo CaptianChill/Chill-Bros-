@@ -7,7 +7,7 @@ import { MIGRATIONS } from './_schema-sql.js';
 // so a database that already has 001-005 only runs the newer ones.
 export const MIGRATION_TABLES = {
   '001-business.sql': 'vr_invoices', '002-square-sandbox.sql': 'vr_payment_requests', '003-admin-audit.sql': 'vr_admin_audit',
-  '004-payment-ledger.sql': 'vr_manual_payments', '005-scheduling-notifications.sql': 'vr_notifications', '006-owner-lead-reviews.sql': 'vr_lead_reviews', '007-billing-followups.sql': 'vr_shop_bills',
+  '004-payment-ledger.sql': 'vr_manual_payments', '005-scheduling-notifications.sql': 'vr_notifications', '006-owner-lead-reviews.sql': 'vr_lead_reviews', '007-billing-followups.sql': 'vr_shop_bills', '008-compliance.sql': 'vr_auth_failures',
 };
 
 // Split a SQL file into single statements, keeping $tag$ ... $tag$ bodies, quotes and comments intact.

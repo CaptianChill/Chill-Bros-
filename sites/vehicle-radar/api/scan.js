@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { db, body, noStore, rateLimit, clientIp, configuredVPerformanceBuyerId } from './_util.js';
+import { adminGate } from './_auth.js';
 import { SCANNER_NAME, overpassQuery, fetchOverpass, rankProspects, nameKey, geocode, DEFAULT_ORIGIN } from './_scanner.js';
 
 // POST /api/scan (x-admin-pin) runs the lead scanner from the owner console.
@@ -19,12 +20,7 @@ export default async function handler(req, res) {
     const secret = process.env.CRON_SECRET;
     if (!secret || !same(req.headers.authorization, `Bearer ${secret}`)) return res.status(401).json({ error: 'Unauthorized' });
   } else {
-    const pin = process.env.ADMIN_PIN;
-    if (!pin) return res.status(503).json({ error: 'Administrator access is unavailable.' });
-    if (!same(req.headers['x-admin-pin'], pin)) {
-      if (!rateLimit(`scan:${clientIp(req)}`, 10, 10 * 60 * 1000)) return res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
-      return res.status(401).json({ error: 'Wrong PIN' });
-    }
+    if (!(await adminGate(req, res, 'scan'))) return;
   }
   let b = {};
   if (!isCron) { try { b = body(req) || {}; } catch { return res.status(400).json({ error: 'Invalid JSON request.' }); } }

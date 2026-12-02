@@ -4,6 +4,8 @@ import { addMonths, billsDue, amounts, normalizeBilling, FOUNDING } from '../api
 import { plansWithStatus, PLANS } from '../api/_plans.js';
 import { slugify, validSlug } from '../api/_shops.js';
 import { followupSettings } from '../api/_followups.js';
+import { adminGate, PER_IP } from '../api/_auth.js';
+import { buildMessages } from '../api/_notify.js';
 let pass = 0, fail = 0;
 async function test(name, fn) { try { await fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, e.message); } }
 const saved = { ...process.env };
@@ -123,6 +125,23 @@ await test('follow-up settings are bounded and need an https review link', () =>
   assert.equal(followupSettings({ followups: { review_url: 'javascript:alert(1)' } }).review_url, '');
   assert.equal(followupSettings({ followups: { reminder_months: 99 } }).reminder_months, 6);
   assert.equal(followupSettings({ followups: { reminder_months: 0 } }).reminder_months, 0, 'zero turns reminders off');
+});
+
+await test('owner PIN: lockout is shared in the database and blocks even the right PIN', async () => {
+  process.env.ADMIN_PIN = 'right-pin-123456';
+  const res = () => ({ statusCode: 200, status(n) { this.statusCode = n; return this; }, json(v) { this.value = v; return this; } });
+  const run = async (pin, fails) => { const calls = []; const sql = async (st, ...v) => { calls.push(st.join('?')); return /count/.test(st.join('')) ? [{ mine: fails, everyone: fails }] : []; }; const r = res();
+    const ok = await adminGate({ headers: pin == null ? {} : { 'x-admin-pin': pin, 'x-forwarded-for': '198.51.100.' + Math.floor(Math.random() * 200) } }, r, 'qa', sql); return { ok, r, calls }; };
+  const none = await run(null, 0); assert.equal(none.ok, false); assert.equal(none.r.statusCode, 401); assert.equal(none.calls.length, 0, 'no PIN: no database');
+  const good = await run('right-pin-123456', 0); assert.equal(good.ok, true);
+  const bad = await run('wrong', 0); assert.equal(bad.r.statusCode, 401); assert.ok(bad.calls.some((q) => /INSERT INTO vr_auth_failures/.test(q)), 'wrong PIN is recorded');
+  const locked = await run('right-pin-123456', PER_IP); assert.equal(locked.ok, false); assert.equal(locked.r.statusCode, 429);
+});
+await test('review and reminder emails carry an unsubscribe link and the shop address', () => {
+  const shop = { id: 9, business_name: 'Acme Plumbing', phone: '2105550100', address: '1 Main St, San Antonio, TX 78201' };
+  const m = buildMessages('service_reminder', { customer: { name: 'Pat', email: 'pat@example.com' }, shop, skipShop: true, months: 6, title: 'repair', unsubscribe: 'https://x.test/unsubscribe?t=abc' });
+  const email = m.find((x) => x.channel === 'email');
+  assert.match(email.html, /unsubscribe\?t=abc/); assert.match(email.body, /Unsubscribe: https:\/\/x\.test/); assert.match(email.html, /1 Main St/);
 });
 console.log(`RESULT ${pass}/${pass + fail} BookedUp checks passed`);
 process.exitCode = fail ? 1 : 0;

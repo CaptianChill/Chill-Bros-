@@ -39,9 +39,10 @@ if (failures) { console.log(`${failures} scanner test(s) failed`); process.exit(
   const asModule = (t) => 'data:text/javascript;base64,' + Buffer.from(t).toString('base64');
   const util = (await fs.readFile(path.join(site, 'api/_util.js'), 'utf8')).replace(/import\s*\{\s*neon\s*\}\s*from\s*['"]@neondatabase\/serverless['"];?/, 'const neon = () => globalThis.__qaSql;');
   const scanner = asModule(await fs.readFile(path.join(site, 'api/_scanner.js'), 'utf8'));
-  const src = (await fs.readFile(path.join(site, 'api/scan.js'), 'utf8')).replace("'./_util.js'", JSON.stringify(asModule(util))).replace("'./_scanner.js'", JSON.stringify(scanner));
+  const auth = asModule((await fs.readFile(path.join(site, 'api/_auth.js'), 'utf8')).replace("'./_util.js'", JSON.stringify(asModule(util))));
+  const src = (await fs.readFile(path.join(site, 'api/scan.js'), 'utf8')).replace("'./_util.js'", JSON.stringify(asModule(util))).replace("'./_auth.js'", JSON.stringify(auth)).replace("'./_scanner.js'", JSON.stringify(scanner));
   const handler = (await import(asModule(src))).default;
-  let dbCalls = 0, netCalls = 0; globalThis.__qaSql = async () => { dbCalls++; return []; };
+  let dbCalls = 0, netCalls = 0; globalThis.__qaSql = async (strings) => { if (!String(strings?.join?.('') || '').includes('vr_auth_failures')) dbCalls++; return []; };
   const realFetch = globalThis.fetch; globalThis.fetch = async () => { netCalls++; throw new Error('no network in tests'); };
   const run = async (req) => { const res = { statusCode: 200, setHeader() {}, status(n) { this.statusCode = n; return this; }, json(v) { this.value = v; return this; } }; await handler({ headers: {}, body: {}, ...req }, res); return res; };
   process.env.ADMIN_PIN = 'qa-only-pin'; process.env.CRON_SECRET = 'qa-cron-secret';

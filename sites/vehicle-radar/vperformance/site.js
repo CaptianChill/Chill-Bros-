@@ -140,6 +140,7 @@
     const msg = g('msg'); msg.textContent = '';
     const data = Object.fromEntries(new FormData(form).entries());
     data.kind = KIND; data.site = 'vperformance'; data.consent = g('consent').checked;
+    data.consent_text = (g('consent-text')?.textContent || '').trim(); data.page = location.pathname;
     data.coverage = KIND === 'commercial' ? 'Fleet / business' : '';
     data.source = params.get('src')?.trim() || params.get('utm_source')?.trim() || (document.referrer ? new URL(document.referrer).hostname : 'direct');
     const fail = (text, id) => { msg.textContent = text; g(id).focus(); };

@@ -60,6 +60,10 @@ export default async function handler(req, res) {
     ], { isolationLevel: 'ReadCommitted' });
     const leadId = inserted?.[0]?.id;
     if (leadId) {
+      // Proof of consent (TCPA): the exact checkbox wording the person ticked, the page, IP and browser.
+      await sql`UPDATE leads SET consent_text = ${clean(b.consent_text, 600) || null}, consent_page = ${clean(b.page, 200) || null},
+        consent_ip = ${clientIp(req).slice(0, 64)}, consent_user_agent = ${clean(req.headers['user-agent'], 300) || null} WHERE id = ${leadId}`
+        .catch((e) => console.error('[lead] consent record skipped', e?.code || e?.name));
       // Customer gets a receipt, the shop gets the lead, the owner gets a heads-up. Held in preview mode until switched on.
       const shop = await buyerRow(sql, buyerId).catch(() => null);
       await notify(sql, 'lead_received', {

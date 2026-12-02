@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { db, body, clean, noStore, rateLimit, clientIp, setupPending, SETUP_PENDING_MSG } from './_util.js';
 import { bookingConfig } from './_slots.js';
+import { adminGate } from './_auth.js';
 import { planById, plansWithStatus } from './_plans.js';
 import { features } from './_status.js';
 import { slugify, validSlug, isVPerformance } from './_shops.js';
@@ -11,13 +12,7 @@ export const SETUP_STEPS = 6;
 const modules = ['customers', 'estimates', 'jobs', 'invoices', 'reports'];
 export default async function handler(req, res) {
   noStore(res);
-  const pin = req.headers['x-admin-pin'];
-  const correct = process.env.ADMIN_PIN && typeof pin === 'string' && crypto.timingSafeEqual(
-    crypto.createHash('sha256').update(pin).digest(), crypto.createHash('sha256').update(process.env.ADMIN_PIN).digest());
-  if (!correct) {
-    if (!rateLimit(`onboarding:${clientIp(req)}`, 10, 600000)) return res.status(429).json({ error: 'Too many attempts. Try again later.' });
-    return res.status(401).json({ error: 'Administrator access required.' });
-  }
+  if (!(await adminGate(req, res, 'onboarding'))) return;
   try {
     const sql = db();
     if (req.method === 'GET') {
