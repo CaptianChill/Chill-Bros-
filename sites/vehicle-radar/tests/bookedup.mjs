@@ -4,6 +4,7 @@ import { addMonths, billsDue, amounts, normalizeBilling, FOUNDING } from '../api
 import { plansWithStatus, PLANS } from '../api/_plans.js';
 import { slugify, validSlug } from '../api/_shops.js';
 import { followupSettings } from '../api/_followups.js';
+import { normalizePriceList } from '../api/_pricelist.js';
 let pass = 0, fail = 0;
 async function test(name, fn) { try { await fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, e.message); } }
 const saved = { ...process.env };
@@ -123,6 +124,15 @@ await test('follow-up settings are bounded and need an https review link', () =>
   assert.equal(followupSettings({ followups: { review_url: 'javascript:alert(1)' } }).review_url, '');
   assert.equal(followupSettings({ followups: { reminder_months: 99 } }).reminder_months, 6);
   assert.equal(followupSettings({ followups: { reminder_months: 0 } }).reminder_months, 0, 'zero turns reminders off');
+});
+await test('price list: trims names, skips blank rows and duplicates, rejects bad prices', () => {
+  assert.deepEqual(normalizePriceList([{ name: ' AC tune-up ', price_cents: 8900 }, { name: '', price_cents: null }, { name: 'ac TUNE-UP', price_cents: 1 }, { name: 'Free estimate', price_cents: 0 }]),
+    [{ name: 'AC tune-up', price_cents: 8900 }, { name: 'Free estimate', price_cents: 0 }]);
+  assert.equal(normalizePriceList([{ name: 'Labor', price_cents: 12.5 }]), null, 'cents must be whole');
+  assert.equal(normalizePriceList([{ name: '', price_cents: 500 }]), null, 'price without a name');
+  assert.equal(normalizePriceList('nope'), null);
+  assert.equal(normalizePriceList(Array.from({ length: 61 }, (_, i) => ({ name: 's' + i, price_cents: 1 }))), null, 'max 60');
+  assert.deepEqual(normalizePriceList([]), [], 'empty clears the list');
 });
 console.log(`RESULT ${pass}/${pass + fail} BookedUp checks passed`);
 process.exitCode = fail ? 1 : 0;

@@ -4,6 +4,7 @@ import { bookingConfig, openSlots, loadBusy } from './_slots.js';
 import { notify, notifyMode, siteUrl } from './_notify.js';
 import { shopPaymentsReady, squareEnv } from './_square.js';
 import { scheduleFollowups } from './_followups.js';
+import { normalizePriceList } from './_pricelist.js';
 
 const ID = value => { if (typeof value!=='number' && !(typeof value==='string' && /^\d+$/.test(value))) return null; const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : null; };
 const defaults = ['customers','estimates','jobs','invoices','reports'];
@@ -47,6 +48,18 @@ async function sendEstimate(sql, buyer, estimate) {
   return notify(sql,'quote_sent',{customer,shop:buyer,skipShop:true,title:estimate.title,totalCents:estimate.total_cents,depositCents:estimate.deposit_cents,scheduling:estimate.scheduling,link:docUrl('token',estimate.approval_token)},`${estimate.id}:${Math.floor(Date.now()/60000)}`);
 }
 
+// Creates the invoice for a completed job (once) and sends it to the customer. Returns null if the job isn't completed.
+async function createInvoice(sql, buyer, jobId, send) {
+  const [invoice]=await sql`INSERT INTO vr_invoices(buyer_id,job_id,total_cents,paid_cents,status,invoice_token)
+    SELECT j.buyer_id,j.id,e.total_cents,e.deposit_paid_cents,CASE WHEN e.deposit_paid_cents>=e.total_cents THEN 'paid' WHEN e.deposit_paid_cents>0 THEN 'partial' ELSE 'unpaid' END,${token()} FROM vr_jobs j JOIN vr_estimates e ON e.id=j.estimate_id AND e.buyer_id=j.buyer_id
+    WHERE j.id=${jobId} AND j.buyer_id=${buyer.id} AND j.status='completed'
+    ON CONFLICT(buyer_id,job_id) DO UPDATE SET job_id=EXCLUDED.job_id RETURNING *, (xmax=0) AS created`;
+  if (!invoice) return null;
+  if (invoice.created && send) { const ctx=await jobContext(sql,buyer.id,jobId); if (ctx) await notify(sql,invoice.status==='paid'?'invoice_paid':'invoice_sent',{customer:ctx.customer,shop:buyer,title:ctx.title,totalCents:invoice.total_cents,paidCents:invoice.paid_cents,balanceCents:invoice.total_cents-invoice.paid_cents,link:docUrl('invoice',invoice.invoice_token)},`invoice:${invoice.id}`); }
+  if (invoice.created && invoice.status==='paid') { const ctx=await jobContext(sql,buyer.id,jobId); if (ctx) await scheduleFollowups(sql,buyer.id,ctx.estimate_id); }
+  return invoice;
+}
+
 export default async function handler(req,res) {
   noStore(res);
   if (!['GET','POST'].includes(req.method)) { res.setHeader('Allow','GET, POST'); return res.status(405).json({error:'Method not allowed'}); }
@@ -76,7 +89,7 @@ export default async function handler(req,res) {
     }
     let b; try { b=body(req); } catch { return res.status(400).json({error:'Invalid request body.'}); }
     if (!b || typeof b!=='object' || Array.isArray(b)) return res.status(400).json({error:'Invalid request body.'});
-    const required = {convert_lead:'customers',convert_card:'customers',add_customer:'customers',create_estimate:'estimates',send_estimate:'estimates',set_scheduling:'estimates',approve_estimate:'estimates',record_deposit:'estimates',schedule_job:'jobs',reschedule_job:'jobs',job_status:'jobs',create_invoice:'invoices',record_payment:'invoices'}[b.action];
+    const required = {convert_lead:'customers',convert_card:'customers',add_customer:'customers',create_estimate:'estimates',send_estimate:'estimates',set_scheduling:'estimates',approve_estimate:'estimates',record_deposit:'estimates',schedule_job:'jobs',reschedule_job:'jobs',job_status:'jobs',create_invoice:'invoices',record_payment:'invoices',save_price_list:'estimates'}[b.action];
     if (!required) return res.status(400).json({error:'Unknown action.'});
     if (!enabled(required)) return res.status(403).json({error:'This module is not enabled for your business.'});
     if (b.action==='convert_lead') {
@@ -197,18 +210,22 @@ export default async function handler(req,res) {
       const prior=b.status==='in_progress'?'scheduled':'in_progress';
       const [job]=await sql`UPDATE vr_jobs SET status=${b.status},updated_at=now() WHERE id=${id} AND buyer_id=${buyer.id} AND (status=${prior} OR status=${b.status}) RETURNING *`;
       if (!job) return res.status(409).json({error:'Job not found or the requested status transition is not available.'});
+      // "Complete & send invoice": one tap finishes the job and bills the customer.
+      if (b.status==='completed' && b.invoice===true && enabled('invoices')) { const invoice=await createInvoice(sql,buyer,id,b.notify!==false); return res.status(200).json({ok:true,job,invoice}); }
       return res.status(200).json({ok:true,job});
     }
     if (b.action==='create_invoice') {
       const id=ID(b.job_id); if (!id) return res.status(400).json({error:'Invalid job.'});
-      const [invoice]=await sql`INSERT INTO vr_invoices(buyer_id,job_id,total_cents,paid_cents,status,invoice_token)
-        SELECT j.buyer_id,j.id,e.total_cents,e.deposit_paid_cents,CASE WHEN e.deposit_paid_cents>=e.total_cents THEN 'paid' WHEN e.deposit_paid_cents>0 THEN 'partial' ELSE 'unpaid' END,${token()} FROM vr_jobs j JOIN vr_estimates e ON e.id=j.estimate_id AND e.buyer_id=j.buyer_id
-        WHERE j.id=${id} AND j.buyer_id=${buyer.id} AND j.status='completed'
-        ON CONFLICT(buyer_id,job_id) DO UPDATE SET job_id=EXCLUDED.job_id RETURNING *, (xmax=0) AS created`;
+      const invoice=await createInvoice(sql,buyer,id,b.notify!==false);
       if (!invoice) return res.status(409).json({error:'Complete the job before creating its invoice.'});
-      if (invoice.created && b.notify!==false) { const ctx=await jobContext(sql,buyer.id,id); if (ctx) await notify(sql,invoice.status==='paid'?'invoice_paid':'invoice_sent',{customer:ctx.customer,shop:buyer,title:ctx.title,totalCents:invoice.total_cents,paidCents:invoice.paid_cents,balanceCents:invoice.total_cents-invoice.paid_cents,link:docUrl('invoice',invoice.invoice_token)},`invoice:${invoice.id}`); }
-      if (invoice.created && invoice.status==='paid') { const ctx=await jobContext(sql,buyer.id,id); if (ctx) await scheduleFollowups(sql,buyer.id,ctx.estimate_id); }
       return res.status(200).json({ok:true,invoice});
+    }
+    if (b.action==='save_price_list') {
+      const list=normalizePriceList(b.items);
+      if (!list) return res.status(400).json({error:'Each service needs a name and a price like 150 or 150.00. Up to 60 services.'});
+      await sql`INSERT INTO vr_business_settings(buyer_id,config) VALUES(${buyer.id},jsonb_build_object('price_list',${JSON.stringify(list)}::jsonb))
+        ON CONFLICT(buyer_id) DO UPDATE SET config=vr_business_settings.config||jsonb_build_object('price_list',${JSON.stringify(list)}::jsonb),updated_at=now()`;
+      return res.status(200).json({ok:true,price_list:list});
     }
     if (b.action==='record_payment') {
       // Payment taken at the counter (cash, card terminal, check, Zelle). Online Square payments still arrive through the webhook.
