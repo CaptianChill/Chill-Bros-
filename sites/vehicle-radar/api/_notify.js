@@ -7,6 +7,9 @@
 //                       text needs TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM (or TWILIO_MESSAGING_SERVICE_SID).
 //                       A channel without credentials is recorded as "skipped", never an error.
 //   off               - nothing is recorded or sent.
+// Without Resend, owner and shop emails can go through the Chill Pros alert relay instead
+// (ALERT_RELAY_URL + ALERT_RELAY_SECRET): owner alerts land in the Chill Pros inbox and on the owner's
+// phone, shop alerts go to the shop's email. Customer messages are never relayed.
 // A notification never breaks the action that triggered it: every failure is caught and logged.
 // The same event for the same record is recorded once (dedupe_key), so retries and double taps don't double-text.
 
@@ -32,12 +35,18 @@ function finish(S) {
 }
 export const notifyMode = () => (['live', 'preview', 'off'].includes(process.env.NOTIFY_MODE) ? process.env.NOTIFY_MODE : 'preview');
 // Which channels can actually deliver right now (live mode plus provider keys).
+export function alertRelay() {
+  const url = String(process.env.ALERT_RELAY_URL || '').trim(), secret = String(process.env.ALERT_RELAY_SECRET || '').trim();
+  return /^https:\/\//.test(url) && secret.length >= 32 ? { url, secret } : null;
+}
+const OWNER_VIA_RELAY = 'owner (Chill Pros inbox + phone)';
 export function channels() {
   const live = notifyMode() === 'live';
   const email = Boolean(process.env.RESEND_API_KEY && process.env.NOTIFY_FROM_EMAIL);
+  const relay = Boolean(alertRelay());
   const sms = Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && (process.env.TWILIO_FROM || process.env.TWILIO_MESSAGING_SERVICE_SID));
-  return { mode: notifyMode(), email_keys: email, sms_keys: sms, email: live && email, sms: live && sms,
-    owner_email: validEmail(process.env.OWNER_NOTIFY_EMAIL), owner_phone: Boolean(e164(process.env.OWNER_NOTIFY_PHONE)) };
+  return { mode: notifyMode(), email_keys: email, sms_keys: sms, email: live && email, sms: live && sms, alert_relay: relay,
+    owner_email: validEmail(process.env.OWNER_NOTIFY_EMAIL) || relay, owner_phone: Boolean(e164(process.env.OWNER_NOTIFY_PHONE)) };
 }
 export const siteUrl = () => String(process.env.PUBLIC_SITE_URL || 'https://sa-ppf-wrap-quotes.vercel.app').replace(/\/+$/, '');
 
@@ -182,14 +191,22 @@ export function buildMessages(event, ctx) {
   for (const audience of ['customer', 'shop', 'owner']) {
     const m = copy[audience], who = targets[audience];
     if (!m || !who) continue;
-    if (validEmail(who.email)) out.push({ audience, channel: 'email', to: String(who.email).trim().toLowerCase(), subject: m.subject, body: plain(m, S), html: emailHtml(m, S) });
+    if (audience === 'owner' && !validEmail(who.email) && alertRelay()) out.push({ audience, channel: 'email', to: OWNER_VIA_RELAY, subject: m.subject, body: plain(m, S), html: emailHtml(m, S) });
+    else if (validEmail(who.email)) out.push({ audience, channel: 'email', to: String(who.email).trim().toLowerCase(), subject: m.subject, body: plain(m, S), html: emailHtml(m, S) });
     if (e164(who.phone) && m.sms && !(audience === 'customer' && ctx.customer?.sms === false)) out.push({ audience, channel: 'sms', to: e164(who.phone), subject: '', body: m.sms.slice(0, 480) });
   }
   return out;
 }
 
 async function sendEmail(m) {
-  const key = process.env.RESEND_API_KEY, from = process.env.NOTIFY_FROM_EMAIL;
+  const key = process.env.RESEND_API_KEY, from = process.env.NOTIFY_FROM_EMAIL, relay = alertRelay();
+  if ((!key || !from || m.to === OWNER_VIA_RELAY) && relay && (m.audience === 'owner' || m.audience === 'shop')) {
+    const r = await fetch(relay.url, { method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: { Authorization: `Bearer ${relay.secret}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: m.audience, ...(m.audience === 'shop' ? { to: m.to } : {}), subject: m.subject, text: m.body, html: m.html }) });
+    const j = await r.json().catch(() => ({}));
+    return r.ok && j.ok ? { status: 'sent', provider_id: 'chill-pros-relay' } : { status: 'failed', error: String(j.error || j.status || r.status).slice(0, 300) };
+  }
   if (!key || !from) return { status: 'skipped', error: 'Email is not set up (RESEND_API_KEY / NOTIFY_FROM_EMAIL).' };
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(8000),
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
