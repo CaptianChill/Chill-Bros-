@@ -53,6 +53,24 @@ await test('provider outage never throws', async () => {
   const broken = async () => { throw Object.assign(new Error('x'), { code: '42P01' }); };
   assert.deepEqual(await notify(broken, 'quote_sent', ctx, 'q5'), []);
 });
+await test('without Resend, owner and shop alerts go through the Chill Pros relay; customers never do', async () => {
+  const keep = { ...process.env };
+  for (const k of ['RESEND_API_KEY', 'NOTIFY_FROM_EMAIL', 'OWNER_NOTIFY_EMAIL', 'OWNER_NOTIFY_PHONE', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'TWILIO_MESSAGING_SERVICE_SID']) delete process.env[k];
+  process.env.NOTIFY_MODE = 'live'; process.env.ALERT_RELAY_URL = 'https://chill-bros.vercel.app/api/alert-relay'; process.env.ALERT_RELAY_SECRET = 's'.repeat(40);
+  const calls = []; globalThis.fetch = async (url, init) => { calls.push({ url, auth: init.headers.Authorization, body: JSON.parse(init.body) }); return { ok: true, json: async () => ({ ok: true }) }; };
+  try {
+    const leadCtx = { customer: { name: 'Ana Ruiz', phone: '2105550100', email: 'ana@example.com' }, shop: { id: 7, business_name: 'Eastside Auto', email: 'shop@example.com', address: '', phone: '' }, service: 'Tint', shopName: 'Eastside Auto' };
+    const r = await notify(fakeSql(), 'lead_received', leadCtx, 'relay1');
+    assert.ok(calls.every(c => c.url === process.env.ALERT_RELAY_URL && c.auth === 'Bearer ' + 's'.repeat(40)), 'all via relay with the secret');
+    assert.deepEqual(calls.map(c => c.body.kind).sort(), ['owner', 'shop']);
+    assert.equal(calls.find(c => c.body.kind === 'shop').body.to, 'shop@example.com');
+    assert.equal(calls.find(c => c.body.kind === 'owner').body.to, undefined, 'owner address is chosen by Chill Pros, not sent');
+    assert.ok(!calls.some(c => JSON.stringify(c.body).includes('ana@example.com"')), 'customer email never relayed as a recipient');
+    assert.equal(r.filter(x => x.status === 'sent').length, 2); assert.ok(r.some(x => x.status === 'skipped'), 'customer email skipped');
+    process.env.ALERT_RELAY_SECRET = 'short';
+    assert.equal(buildMessages('lead_received', leadCtx).some(m => m.audience === 'owner'), false, 'no relay, no owner inbox: owner alert not built');
+  } finally { for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); }
+});
 await test('off mode does nothing', async () => { process.env.NOTIFY_MODE = 'off'; const sql = fakeSql(); assert.deepEqual(await notify(sql, 'quote_sent', ctx, 'q6'), []); assert.equal(sql.calls.length, 0); });
 await test('another shop never sends V Performance details; V Performance keeps its own', () => {
   const base = { customer: { name: 'Ana', phone: '2105550100', email: 'a@example.com' }, skipShop: true, title: 'Tint', totalCents: 35000, link: 'https://x', startsAt: '2026-12-08T15:00:00Z', bookedBy: 'shop', scheduling: 'customer' };
