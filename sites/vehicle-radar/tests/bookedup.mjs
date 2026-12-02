@@ -73,6 +73,38 @@ await test('BookedUp billing can use the shared Chill Pros Square token (product
   assert.equal(sq.platformPaymentsReady(), false, 'a dedicated account still needs its webhook');
   resetEnv();
 });
+await test('BookedUp billing can go through the Chill Pros Square relay without ever holding the token', async () => {
+  resetEnv();
+  const sq = await import('../api/_square.js?relay=' + Date.now());
+  const secret = 'r'.repeat(40);
+  process.env.SQUARE_RELAY_URL = 'https://chill-bros.vercel.app/api/square-relay'; process.env.SQUARE_RELAY_SECRET = secret;
+  assert.equal(sq.platformConfigured(), false, 'never in sandbox mode');
+  process.env.SQUARE_ENV = 'production';
+  assert.equal(sq.platformPaymentsReady(), true);
+  const realFetch = globalThis.fetch; const calls = [];
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body); calls.push({ url, auth: init.headers.Authorization, body });
+    if (body.path.startsWith('/v2/locations/')) return { ok: true, json: async () => ({ location: { id: 'LHOME', merchant_id: 'MCHILL', status: 'ACTIVE', currency: 'USD' } }) };
+    if (body.path === '/v2/merchants/me') return { ok: true, json: async () => ({ merchant: { id: 'MCHILL' } }) };
+    return { ok: true, json: async () => ({ payment_link: { url: 'https://square.link/u/abc', order_id: 'O1' } }) };
+  };
+  try {
+    const m = await sq.resolvePlatformMerchant();
+    assert.deepEqual([m.location_id, m.merchant_id], ['LHOME', 'MCHILL']);
+    assert.equal(await sq.verifyMerchant(m), true);
+    const link = await sq.createPaymentLink(m, { key: 'k'.repeat(40), name: 'BookedUp: Pro', amount: 34900, note: 'n', redirect: 'https://sa-ppf-wrap-quotes.vercel.app/bill?b=x&paid=1' });
+    assert.equal(link.order_id, 'O1');
+    assert.ok(calls.every((c) => c.url === 'https://chill-bros.vercel.app/api/square-relay' && c.auth === 'Bearer ' + secret), 'every call goes to the relay with the shared secret');
+    const post = calls.at(-1).body;
+    assert.deepEqual([post.method, post.path, post.payload.quick_pay.location_id], ['POST', '/v2/online-checkout/payment-links', 'LHOME']);
+    assert.equal(calls[0].body.method, 'GET'); assert.equal(calls[0].body.payload, undefined);
+    globalThis.fetch = async () => ({ ok: false, json: async () => ({ error: 'unauthorized' }) });
+    await assert.rejects(sq.createPaymentLink(m, { key: 'k'.repeat(40), name: 'x', amount: 100 }), 'a refused relay call is an error, not a link');
+  } finally { globalThis.fetch = realFetch; }
+  process.env.SQUARE_RELAY_SECRET = 'short';
+  assert.equal(sq.platformConfigured(), false, 'a short secret is not accepted');
+  resetEnv();
+});
 await test('plan cards drop "(coming soon)" only for features that are really live', () => {
   const off = plansWithStatus({});
   assert.deepEqual(off, PLANS.map((p) => ({ ...p })), 'nothing live: tags stay');

@@ -32,9 +32,15 @@ export function merchantFor(buyerId) { return merchants()[String(buyerId)] || nu
 function platformEntry() {
   const entry = parse(env('BOOKEDUP_SQUARE_JSON', 'BOOKEDUP_SQUARE_SANDBOX_JSON'));
   if (validMerchant(entry)) return entry;
-  const token = isLive() ? process.env.SQUARE_ACCESS_TOKEN : '';
-  if (typeof token !== 'string' || !token.trim()) return null;
-  return { access_token: token.trim(), location_id: (process.env.SQUARE_LOCATION_ID || '').trim(), merchant_id: (process.env.SQUARE_MERCHANT_ID || '').trim(), shared: true };
+  if (!isLive()) return null;
+  const token = String(process.env.SQUARE_ACCESS_TOKEN || '').trim();
+  if (token) return { access_token: token, location_id: (process.env.SQUARE_LOCATION_ID || '').trim(), merchant_id: (process.env.SQUARE_MERCHANT_ID || '').trim(), shared: true };
+  // Relay mode: the Chill Pros app holds the Square token and makes the call for us (POST /api/square-relay
+  // with a shared secret). This app never sees the token; access_token here is only a cache key.
+  const relayUrl = String(process.env.SQUARE_RELAY_URL || '').trim();
+  const relaySecret = String(process.env.SQUARE_RELAY_SECRET || '').trim();
+  if (!/^https:\/\//.test(relayUrl) || relaySecret.length < 32) return null;
+  return { access_token: 'relay:' + relayUrl, relay_url: relayUrl, relay_secret: relaySecret, location_id: '', merchant_id: '', shared: true, relay: true };
 }
 // Fully known account (ids included) or null. Sync: used where ids must already be known.
 export function platformMerchant() {
@@ -69,7 +75,11 @@ export const shopPaymentsReady = (buyerId) => Boolean(merchantFor(buyerId) && we
 export const platformPaymentsReady = () => Boolean(platformEntry() && (platformEntry().shared || (webhookConfig().url && webhookKeys().length)));
 
 export async function squareRequest(merchant, path, payload) {
-  const response = await fetch(squareHost() + path, {
+  const response = merchant.relay ? await fetch(merchant.relay_url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${merchant.relay_secret}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ method: payload ? 'POST' : 'GET', path, ...(payload ? { payload } : {}) }), signal: AbortSignal.timeout(20000),
+  }) : await fetch(squareHost() + path, {
     method: payload ? 'POST' : 'GET',
     headers: { Authorization: `Bearer ${merchant.access_token}`, 'Content-Type': 'application/json', 'Square-Version': '2026-11-18' },
     ...(payload ? { body: JSON.stringify(payload) } : {}), signal: AbortSignal.timeout(15000),
