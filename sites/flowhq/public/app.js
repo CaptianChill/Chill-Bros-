@@ -1,0 +1,388 @@
+// FlowHQ web app: owner, salesperson and client screens. Builds the page with DOM calls only (no innerHTML with data).
+const $ = id => document.getElementById(id);
+const main = $('main');
+const STAGES = ['prospect', 'intake', 'review', 'approved', 'onboarding', 'launch_ready'];
+const STAGE_NAMES = { prospect: 'Prospect', intake: 'Intake', review: 'Review', approved: 'Approved', onboarding: 'Onboarding', launch_ready: 'Ready to launch', cancelled: 'Cancelled' };
+const state = { dash: null, clientId: null, tab: 'overview', view: 'client', lastNotified: 0, forms: null, policy: undefined };
+
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'class') el.className = v;
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const field = (label, input) => { const id = input.id || ('f' + Math.random().toString(36).slice(2)); input.id = id; return [h('label', { for: id, text: label }), input]; };
+const when = t => t ? new Date(t.replace(' ', 'T') + (t.includes('Z') || t.includes('+') ? '' : 'Z')).toLocaleString() : '';
+
+let toastTimer;
+function toast(text, bad = false) {
+  const t = $('toast'); t.textContent = text; t.className = bad ? 'error' : ''; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
+}
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(Error(data.error || 'Something went wrong.'), { status: r.status });
+  return data;
+}
+// Run a button's action with the button disabled, show errors as a toast.
+function action(fn) {
+  return async e => {
+    if (e && e.preventDefault) e.preventDefault();
+    const btn = e?.submitter || (e?.currentTarget instanceof HTMLButtonElement ? e.currentTarget : null);
+    if (btn) btn.disabled = true;
+    try { await fn(e); } catch (err) { if (err.status === 401) return showLogin(); toast(err.message, true); }
+    finally { if (btn) btn.disabled = false; }
+  };
+}
+
+// ---------- sign-in screens ----------
+function authCard(title, intro, inputs, label, submit) {
+  const form = h('form', { class: 'card narrow', onsubmit: action(async () => { await submit(form); }) },
+    h('h1', { text: title }), intro ? h('p', { class: 'muted', text: intro }) : null, ...inputs, h('button', { type: 'submit', text: label }));
+  $('topnav').hidden = true; main.replaceChildren(form);
+  form.querySelector('input')?.focus();
+}
+const inp = (name, type = 'text', extra = {}) => h('input', { name, type, required: true, ...extra });
+const val = (form, name) => form.elements[name].value;
+
+function showSetup(token) {
+  authCard('Create the owner account', 'One-time setup. This becomes the only owner account.', [
+    ...field('Your name', inp('name', 'text', { autocomplete: 'name' })),
+    ...field('Email', inp('email', 'email', { autocomplete: 'email' })),
+    ...field('Password (12 or more characters)', inp('password', 'password', { minlength: 12, autocomplete: 'new-password' })),
+  ], 'Create owner account', async f => {
+    await api('/api/auth/setup', { setup_token: token, name: val(f, 'name'), email: val(f, 'email'), password: val(f, 'password') });
+    await loadApp();
+  });
+}
+function showJoin(token) {
+  authCard('Join FlowHQ', 'You were invited. Choose your name and password.', [
+    ...field('Your name', inp('name', 'text', { autocomplete: 'name' })),
+    ...field('Password (12 or more characters)', inp('password', 'password', { minlength: 12, autocomplete: 'new-password' })),
+  ], 'Join', async f => {
+    await api('/api/auth/join', { token, name: val(f, 'name'), password: val(f, 'password') });
+    await loadApp();
+  });
+}
+function showLogin() {
+  stopPolling();
+  authCard('Sign in', null, [
+    ...field('Email', inp('email', 'email', { autocomplete: 'username' })),
+    ...field('Password', inp('password', 'password', { autocomplete: 'current-password' })),
+  ], 'Sign in', async f => {
+    await api('/api/auth/login', { email: val(f, 'email'), password: val(f, 'password') });
+    await loadApp();
+  });
+}
+
+// ---------- main app ----------
+async function refresh() {
+  state.dash = await api('/api/dashboard');
+  const { user, clients } = state.dash;
+  if (user.role === 'client') state.clientId = user.client_id;
+  else if (state.clientId && !clients.some(c => c.id === state.clientId)) state.clientId = null;
+  if (!state.lastNotified) state.lastNotified = maxAttention();
+}
+async function loadApp() {
+  await refresh();
+  const { user } = state.dash;
+  $('topnav').hidden = false;
+  $('who').textContent = `${user.name} · ${user.role === 'rep' ? 'Salesperson' : user.role === 'owner' ? 'Owner' : 'Client'}`;
+  render(); startPolling();
+}
+function render() {
+  const { user } = state.dash;
+  updateBell();
+  if (user.role === 'client') { main.replaceChildren(h('div', { class: 'grid' }, h('div', {}, feedCard()), h('div', {}, clientPanel()))); return; }
+  const right = state.view === 'team' && user.role === 'owner' ? teamPanel() : state.clientId ? clientPanel() : welcome();
+  main.replaceChildren(h('div', { class: 'grid' }, h('div', {}, accountsCard(), feedCard()), h('div', {}, right)));
+}
+function welcome() {
+  const owner = state.dash.user.role === 'owner';
+  return h('section', { class: 'card' }, h('h1', { text: 'Welcome to FlowHQ' }),
+    h('p', { text: owner ? 'Pick an account on the left, or open Team & settings to invite salespeople and clients and set FlowBrain\'s approved claims and prices.' : 'Pick one of your accounts on the left.' }),
+    h('p', { class: 'muted', text: 'Every account moves through: ' + STAGES.map(s => STAGE_NAMES[s]).join(' → ') }));
+}
+
+function accountsCard() {
+  const { user, clients, reps } = state.dash;
+  const list = h('ul', { class: 'list' }, clients.map(c => h('li', {}, h('button', {
+    class: 'pick', 'aria-current': String(state.clientId === c.id && state.view === 'client'),
+    onclick: () => { state.clientId = c.id; state.view = 'client'; state.tab = 'overview'; render(); },
+  }, h('div', { text: c.name }), h('span', { class: 'pill' + (c.status === 'launch_ready' ? ' lime' : ''), text: STAGE_NAMES[c.status] || c.status })))));
+  const card = h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', { text: 'Accounts' })),
+    clients.length ? list : h('p', { class: 'muted', text: user.role === 'owner' ? 'No accounts yet.' : 'No accounts are assigned to you yet.' }));
+  if (user.role === 'owner') {
+    const repSel = h('select', { name: 'rep' }, h('option', { value: '', text: 'No salesperson yet' }), reps.filter(r => r.active).map(r => h('option', { value: r.id, text: r.name })));
+    const form = h('form', { onsubmit: action(async () => {
+      const { id } = await api('/api/clients', { name: val(form, 'name'), rep_id: Number(repSel.value) || null });
+      state.clientId = id; state.view = 'client'; state.tab = 'overview'; await refresh(); render(); toast('Account created.');
+    }) }, h('h3', { text: 'New account' }), ...field('Business name', inp('name')), ...field('Salesperson', repSel), h('button', { type: 'submit', text: 'Add account' }));
+    card.append(form, h('button', { class: 'ghost', type: 'button', onclick: () => { state.view = 'team'; render(); } }, 'Team & settings'));
+  }
+  return card;
+}
+
+function feedCard() {
+  const { events, preferences } = state.dash;
+  const notifyOn = preferences.notify_open === 1 && 'Notification' in window && Notification.permission === 'granted';
+  const toggle = h('button', { class: 'ghost small', type: 'button', onclick: action(async () => {
+    if (notifyOn) { await api('/api/preferences', { notify_open: false }); toast('Desktop alerts off.'); }
+    else {
+      if (!('Notification' in window)) throw Error('This browser cannot show alerts.');
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') throw Error('Alerts were blocked in the browser settings.');
+      await api('/api/preferences', { notify_open: true }); toast('Desktop alerts on. Only items needing action will pop up.');
+    }
+    await refresh(); render();
+  }) }, notifyOn ? 'Alerts: on' : 'Turn on alerts');
+  const seen = h('button', { class: 'ghost small', type: 'button', onclick: action(async () => { await api('/api/preferences', { mark_seen: true, notify_open: notifyOn }); await refresh(); render(); }) }, 'Mark all seen');
+  const items = events.slice(0, 15).map(e => h('li', { class: e.attention && e.id > preferences.seen_event ? 'attn' : '' },
+    h('div', { text: e.subject }), h('span', { class: 'muted', text: when(e.created_at) })));
+  return h('section', { class: 'card', id: 'feed' }, h('h2', { text: 'Updates' }), h('div', { class: 'row' }, toggle, seen),
+    items.length ? h('ul', { class: 'list' }, items) : h('p', { class: 'muted', text: 'Nothing yet.' }));
+}
+
+// ---------- account detail ----------
+function clientPanel() {
+  const client = state.dash.clients.find(c => c.id === state.clientId);
+  if (!client) return welcome();
+  const role = state.dash.user.role;
+  const tabs = [['overview', 'Overview'], ['messages', 'Messages'], ['forms', role === 'rep' ? 'Forms sent in' : 'Forms']];
+  if (role !== 'client') tabs.push(['brain', 'FlowBrain']);
+  const body = h('div', { text: 'Loading...' });
+  const panel = h('section', { class: 'card' }, h('h1', { text: client.name }),
+    h('p', {}, h('span', { class: 'pill lime', text: STAGE_NAMES[client.status] || client.status })),
+    h('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.tab === id), onclick: () => { state.tab = id; render(); } }, label))),
+    body);
+  loadClient(client, body).catch(err => { if (err.status === 401) return showLogin(); body.replaceChildren(h('p', { class: 'error', text: err.message })); });
+  return panel;
+}
+async function loadClient(client, body) {
+  const detail = await api('/api/client?id=' + client.id);
+  const views = { overview: overviewTab, messages: messagesTab, forms: formsTab, brain: brainTab };
+  body.replaceChildren(...[].concat(await (views[state.tab] || overviewTab)(detail)));
+}
+
+function overviewTab({ client, messages, intakes }) {
+  const role = state.dash.user.role;
+  const at = STAGES.indexOf(client.status);
+  const steps = h('ol', { class: 'stepper' }, STAGES.map((s, i) => h('li', { class: i < at ? 'done' : i === at ? 'now' : '', 'aria-current': i === at ? 'step' : null },
+    h('span', { class: 'dot', text: i < at ? '✓' : String(i + 1) }), h('span', { text: STAGE_NAMES[s] }))));
+  const pending = messages.filter(m => m.approval && m.decision === 'pending').length;
+  const approved = messages.some(m => m.approval && m.decision === 'approved');
+  const go = tab => () => { state.tab = tab; render(); };
+  const stats = h('div', { class: 'stats' },
+    h('button', { type: 'button', class: 'stat', onclick: go('forms') }, h('b', { text: String(intakes.length) }), h('span', { text: 'Forms sent in' })),
+    h('button', { type: 'button', class: 'stat', onclick: go('messages') }, h('b', { text: String(messages.length) }), h('span', { text: 'Messages' })),
+    h('button', { type: 'button', class: 'stat', onclick: go('messages') }, h('b', { text: String(pending) }), h('span', { text: 'Approvals waiting' })));
+  const hints = {
+    prospect: 'Next: invite the client from Team & settings, then move this account to Intake.',
+    intake: intakes.length ? 'A form is in. Check it under Forms, then move to Review.' : 'Waiting on the client to send in a form under Forms.',
+    review: approved ? 'Approval received. Move to Approved.' : 'Send an approval request in Messages. The recipient must approve it before this can move to Approved.',
+    approved: 'Start onboarding, then move to Onboarding.',
+    onboarding: 'Finish setup with the client, then move to Ready to launch.',
+    launch_ready: 'This account is ready to launch.',
+    cancelled: 'This account was cancelled.',
+  };
+  const out = [h('div', { class: 'section-head' }, h('h2', { text: 'Progress' }), h('span', { class: 'muted', text: `Stage ${Math.max(at, 0) + 1} of ${STAGES.length}` })),
+    client.status === 'cancelled' ? h('p', { class: 'muted', text: 'Cancelled' }) : steps,
+    h('p', { class: 'hint', text: hints[client.status] || '' }), stats];
+  if (role === 'owner' && client.status !== 'cancelled') {
+    const next = STAGES[STAGES.indexOf(client.status) + 1];
+    const evidence = h('textarea', { name: 'evidence', required: true, placeholder: 'What happened that supports this move? e.g. "Intake form received and checked."' });
+    const move = status => action(async () => {
+      if (!evidence.value.trim()) throw Error('Write what supports this change first.');
+      await api('/api/client/status', { client_id: client.id, status, evidence: evidence.value });
+      await refresh(); render(); toast('Stage updated.');
+    });
+    out.push(h('h3', { text: 'Move this account' }), ...field('Evidence for the change', evidence),
+      h('div', { class: 'row' }, next ? h('button', { type: 'button', onclick: move(next) }, 'Move to ' + STAGE_NAMES[next]) : null,
+        h('button', { type: 'button', class: 'ghost', onclick: move('cancelled') }, 'Cancel account')),
+      h('p', { class: 'muted', text: 'Review needs a customer intake. Approved needs a recipient to approve a request in Messages.' }));
+  }
+  return out;
+}
+
+function messagesTab({ client, messages }) {
+  const role = state.dash.user.role;
+  const viewer = h('div');
+  const list = h('ul', { class: 'list' }, messages.map(m => h('li', {}, h('button', { type: 'button', class: 'pick', onclick: action(async () => openMessage(m.id, viewer, client)) },
+    h('div', { text: m.subject }),
+    h('span', { class: 'muted', text: `To ${m.target} · ${when(m.created_at)}` }), ' ',
+    m.approval ? h('span', { class: 'pill' + (m.decision === 'pending' ? ' lime' : ''), text: 'Approval: ' + m.decision }) : null))));
+  const targets = role === 'client' ? [['owner', 'Owner'], ['rep', 'Salesperson']] : [['client', 'Client'], ['owner', 'Owner'], ['rep', 'Salesperson']];
+  const targetSel = h('select', { name: 'target' }, targets.filter(([t]) => t !== role).map(([v, l]) => h('option', { value: v, text: l })));
+  const approval = h('input', { type: 'checkbox', name: 'approval' });
+  const form = h('form', { onsubmit: action(async () => {
+    await api('/api/messages', { client_id: client.id, target: targetSel.value, subject: val(form, 'subject'), body: val(form, 'body'), approval: approval.checked });
+    form.reset(); await refresh(); render(); toast('Message posted in FlowHQ. Nothing was emailed or texted.');
+  }) }, h('h3', { text: 'New message' }), ...field('To', targetSel), ...field('Subject', inp('subject', 'text', { maxlength: 160 })),
+    ...field('Message', h('textarea', { name: 'body', required: true, maxlength: 12000 })),
+    role !== 'client' ? h('label', {}, approval, 'Ask the recipient to approve or decline this') : null,
+    h('button', { type: 'submit', text: 'Post message' }));
+  return [h('h2', { text: 'Messages' }), messages.length ? list : h('p', { class: 'muted', text: 'No messages yet.' }), viewer, form];
+}
+async function openMessage(id, viewer, client) {
+  const { message: m, can_decide } = await api('/api/message?id=' + id);
+  const decide = d => action(async () => { await api('/api/message/decision', { message_id: m.id, decision: d }); await refresh(); render(); toast('Decision recorded: ' + d + '.'); });
+  viewer.replaceChildren(h('div', { class: 'card' }, h('h3', { text: m.subject }), h('p', { class: 'muted', text: `To ${m.target} · ${when(m.created_at)}` }), h('pre', { text: m.body }),
+    can_decide ? h('div', { class: 'row' }, h('button', { type: 'button', onclick: decide('approved') }, 'Approve'), h('button', { type: 'button', class: 'ghost', onclick: decide('declined') }, 'Decline')) : null));
+  viewer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function formsTab({ client, intakes }) {
+  const role = state.dash.user.role;
+  const done = h('ul', { class: 'list' }, intakes.map(i => h('li', {}, h('details', {}, h('summary', { text: `${formTitle(i.form_id)} · ${when(i.created_at)}` }),
+    h('dl', {}, Object.entries(i.answers).flatMap(([k, v]) => [h('dt', { class: 'muted', text: k.replaceAll('_', ' ') }), h('dd', { text: v || '—' })]))))));
+  const out = [h('h2', { text: 'Forms sent in' }), intakes.length ? done : h('p', { class: 'muted', text: 'None yet.' })];
+  if (role === 'rep') { out.push(h('p', { class: 'muted', text: 'Clients fill in their own forms. Invite them through the owner, or ask them in Messages.' })); return out; }
+  if (!state.forms) state.forms = (await api('/api/forms')).forms;
+  const forms = state.forms.filter(f => f.group !== 'company');
+  const pick = h('select', {}, forms.map(f => h('option', { value: f.id, text: `${f.title} (${f.group})` })));
+  const holder = h('div');
+  const show = () => holder.replaceChildren(intakeForm(forms.find(f => f.id === pick.value), client.id));
+  pick.addEventListener('change', show); show();
+  out.push(h('h2', { text: 'Fill in a form' }), ...field('Form', pick), holder);
+  return out;
+}
+const formTitle = id => state.forms?.find(f => f.id === id)?.title || id.replaceAll('-', ' ');
+function intakeForm(form, clientId) {
+  let key = crypto.randomUUID();
+  const el = h('form', { onsubmit: action(async () => {
+    const answers = {};
+    for (const f of form.sections.flatMap(s => s.fields)) answers[f.id] = el.elements[f.id].value;
+    await api('/api/intake', { form_id: form.id, version: form.version, submission_key: key, client_id: clientId, answers });
+    key = crypto.randomUUID(); await refresh(); render(); toast('Form sent in for review. This is not a signature or a payment.');
+  }) },
+  h('p', { class: 'muted', text: `${form.purpose || ''} ${form.documentId || ''} · Revision ${form.version}. Required fields have *.` }),
+  form.legalReview ? h('p', { class: 'error', text: 'Draft waiting for attorney review. Not an approved agreement.' }) : null,
+  form.sections.map(s => h('fieldset', {}, h('legend', { text: s.title }), s.fields.flatMap(f => field(f.label + (f.required ? ' *' : ''), h('textarea', { name: f.id, required: f.required, maxlength: f.maxLength, rows: 2 }))))),
+  h('p', { class: 'muted', text: 'Do not enter card numbers, passwords, Social Security or tax ID numbers.' }),
+  h('button', { type: 'submit', text: 'Send in for review' }));
+  return el;
+}
+
+async function brainTab({ client }) {
+  if (state.policy === undefined) state.policy = (await api('/api/brain/policy')).policy;
+  const p = state.policy;
+  const out = [h('h2', { text: 'FlowBrain' }), h('p', { class: 'muted', text: 'Drafts only. Read and edit before you use anything with a client. Prices and claims come only from the owner-approved list.' })];
+  // Local AI prep notes
+  const notesOut = h('div');
+  const rf = h('form', { onsubmit: action(async () => {
+    notesOut.replaceChildren(h('p', { class: 'muted', text: 'Drafting call prep. This can take up to a minute...' }));
+    const r = await api('/api/brain/research', { client_id: client.id, business_name: val(rf, 'business_name'), industry: val(rf, 'industry'), location: rf.elements.location.value, notes: rf.elements.notes.value });
+    notesOut.replaceChildren(h('p', { class: 'error', text: r.note }), h('pre', { text: r.findings }));
+  }) }, h('h3', { text: '1. Call prep (AI draft)' }),
+  ...field('Business name', inp('business_name', 'text', { value: client.name })), ...field('Industry', inp('industry', 'text', { placeholder: 'e.g. plumbing, auto detailing' })),
+  ...field('Location (optional)', h('input', { name: 'location', placeholder: 'San Antonio, TX' })), ...field('Your notes (optional)', h('textarea', { name: 'notes' })),
+  h('button', { type: 'submit', text: 'Draft call prep' }), notesOut);
+  out.push(rf);
+  // Approved pitch plan
+  if (!p) { out.push(h('h3', { text: '2. Pitch plan' }), h('p', { class: 'muted', text: 'The owner has not approved claims and prices yet (Team & settings).' })); return out; }
+  const offerSel = h('select', { name: 'offer' }, p.offers.map(o => h('option', { value: o.id, text: `${o.name} — ${o.price_text}` })));
+  const planOut = h('div');
+  const pf = h('form', { onsubmit: action(async () => {
+    const r = await api('/api/brain/plan', { client_id: client.id, business_name: val(pf, 'business_name'), industry: val(pf, 'industry'), pain_point: val(pf, 'pain_point'), offer_id: offerSel.value });
+    const sec = (t, x) => [h('h3', { text: t }), h('pre', { text: Array.isArray(x) ? x.map(v => '• ' + v).join('\n') : x })];
+    planOut.replaceChildren(...sec('Discovery questions', r.discovery), ...sec('Pitch', r.pitch),
+      ...sec('Objections', Object.entries(r.objections).map(([k, v]) => `${k.replace('_', ' ')}: ${v}`)), ...sec('Close', r.close),
+      ...sec('Follow-up draft', r.follow_up), ...sec('Onboarding steps', r.onboarding), ...sec('Rules', r.holds));
+  }) }, h('h3', { text: `2. Pitch plan (approved list rev. ${p.revision})` }),
+  ...field('Business name', inp('business_name', 'text', { value: client.name })), ...field('Industry', inp('industry')),
+  ...field('The problem they told you about', h('textarea', { name: 'pain_point', required: true })), ...field('Offer', offerSel),
+  h('button', { type: 'submit', text: 'Build pitch plan' }), planOut);
+  out.push(pf);
+  return out;
+}
+
+// ---------- owner: team & settings ----------
+function teamPanel() {
+  const { reps, clients } = state.dash;
+  const linkOut = h('div');
+  const roleSel = h('select', { name: 'role' }, h('option', { value: 'rep', text: 'Salesperson' }), h('option', { value: 'client', text: 'Client' }));
+  const clientSel = h('select', { name: 'client' }, clients.map(c => h('option', { value: c.id, text: c.name })));
+  const clientWrap = h('div', {}, ...field('Their account', clientSel)); clientWrap.hidden = true;
+  roleSel.addEventListener('change', () => { clientWrap.hidden = roleSel.value !== 'client'; });
+  const inv = h('form', { onsubmit: action(async () => {
+    const r = await api('/api/invites', { role: roleSel.value, email: val(inv, 'email'), client_id: roleSel.value === 'client' ? Number(clientSel.value) : undefined });
+    const copy = h('button', { type: 'button', class: 'small', onclick: action(async () => { await navigator.clipboard.writeText(r.invitation); toast('Link copied.'); }) }, 'Copy link');
+    linkOut.replaceChildren(h('p', { class: 'copy' }, h('code', { text: r.invitation })), copy, h('p', { class: 'muted', text: `Works for ${r.expires_in_hours} hours, once. ${r.delivery}` }));
+  }) }, h('h2', { text: 'Invite someone' }), ...field('They are a', roleSel), clientWrap, ...field('Their email', inp('email', 'email')),
+  h('button', { type: 'submit', text: 'Make invite link' }), linkOut);
+
+  const team = h('section', { class: 'card' }, h('h2', { text: 'Salespeople' }), reps.length ? h('ul', { class: 'list' }, reps.map(r => h('li', { class: 'row' },
+    h('span', { text: `${r.name} (${r.email})` }), r.active ? h('button', { type: 'button', class: 'ghost small', onclick: action(async () => {
+      if (!confirm(`Turn off ${r.name}'s access? They are signed out right away.`)) return;
+      await api('/api/users/disable', { user_id: r.id }); await refresh(); render(); toast('Access turned off.');
+    }) }, 'Turn off access') : h('span', { class: 'pill', text: 'Off' })))) : h('p', { class: 'muted', text: 'No salespeople yet. Invite one above.' }));
+
+  return h('div', {}, h('section', { class: 'card' }, inv), team, policyCard());
+}
+function policyCard() {
+  const card = h('section', { class: 'card' }, h('h2', { text: 'FlowBrain approved claims and prices' }), h('p', { text: 'Loading...' }));
+  api('/api/brain/policy').then(({ policy: p }) => {
+    state.policy = p;
+    const f = h('form', { onsubmit: action(async () => {
+      const offers = f.elements.offers.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [id, name, price_text, scope = ''] = l.split('|').map(s => s.trim()); return { id, name, price_text, scope }; });
+      const policy = { revision: val(f, 'revision'), terms_reference: val(f, 'terms'), claims: f.elements.claims.value.split('\n').map(s => s.trim()).filter(Boolean), offers, approved: f.elements.approved.checked };
+      await api('/api/brain/policy', { policy }); state.policy = undefined; toast('Approved list saved. Salespeople see it right away.'); render();
+    }) },
+    h('p', { class: 'muted', text: 'Salespeople cannot change this. FlowBrain only uses what is written here.' }),
+    ...field('Revision name', inp('revision', 'text', { value: p?.revision || '', placeholder: 'e.g. 2026-12 v1' })),
+    ...field('Agreement reference', inp('terms', 'text', { value: p?.terms_reference || '', placeholder: 'e.g. FlowHQ Service Agreement draft v1' })),
+    ...field('Approved claims, one per line', h('textarea', { name: 'claims', required: true, rows: 5, text: (p?.claims || []).join('\n') })),
+    ...field('Offers, one per line: id | name | exact price | what is included', h('textarea', { name: 'offers', required: true, rows: 4, text: (p?.offers || []).map(o => [o.id, o.name, o.price_text, o.scope].join(' | ')).join('\n'), placeholder: 'launch | Launch | $297/month + $599 setup | Website, lead page, booking' })),
+    h('label', {}, h('input', { type: 'checkbox', name: 'approved', required: true }), 'I approve these claims and prices for sales use'),
+    h('button', { type: 'submit', text: 'Save approved list' }));
+    card.replaceChildren(card.firstChild, f);
+  }).catch(e => card.replaceChildren(h('p', { class: 'error', text: e.message })));
+  return card;
+}
+
+// ---------- alerts ----------
+function maxAttention() { return Math.max(0, ...state.dash.events.filter(e => e.attention).map(e => e.id)); }
+function updateBell() {
+  const n = state.dash.notification_count; const c = $('bell-count');
+  c.textContent = String(n); c.hidden = !n; document.title = n ? `(${n}) FlowHQ` : 'FlowHQ';
+}
+let poll;
+function startPolling() { stopPolling(); poll = setInterval(checkUpdates, 30000); }
+function stopPolling() { clearInterval(poll); }
+async function checkUpdates() {
+  try {
+    await refresh();
+    const fresh = state.dash.events.filter(e => e.attention && e.id > state.lastNotified);
+    state.lastNotified = Math.max(state.lastNotified, maxAttention());
+    updateBell();
+    // One grouped alert per check, only when the window is in the background, so it never floods.
+    if (fresh.length && document.hidden && state.dash.preferences.notify_open && 'Notification' in window && Notification.permission === 'granted')
+      new Notification('FlowHQ', { body: fresh.length === 1 ? fresh[0].subject : `${fresh.length} updates need your attention`, tag: 'flowhq' });
+    // Refresh only the Updates list so nothing half-typed elsewhere is lost.
+    if (fresh.length) $('feed')?.replaceWith(feedCard());
+  } catch (e) { if (e.status === 401) showLogin(); }
+}
+
+$('logout').addEventListener('click', action(async () => { await api('/api/auth/logout', {}); state.dash = null; state.clientId = null; showLogin(); }));
+$('bell').addEventListener('click', () => { if (state.dash) { state.view = 'client'; render(); $('feed')?.scrollIntoView({ behavior: 'smooth' }); } });
+
+(async function boot() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const setup = hash.get('setup'), invite = hash.get('invite');
+  if (setup || invite) history.replaceState(null, '', location.pathname); // keep tokens out of the address bar
+  try {
+    const { setup_required } = await api('/api/auth/status');
+    if (setup_required) return setup ? showSetup(setup) : authCard('Setup needed', 'Open FlowHQ with the "Open FlowHQ" shortcut in the desktop folder to create the owner account.', [], 'Reload', async () => location.reload());
+    if (invite) return showJoin(invite);
+    await loadApp();
+  } catch (e) { if (e.status === 401) showLogin(); else main.replaceChildren(h('p', { class: 'error', text: e.message })); }
+})();
