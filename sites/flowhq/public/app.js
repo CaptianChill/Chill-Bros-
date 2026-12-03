@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const main = $('main');
 const STAGES = ['prospect', 'intake', 'review', 'approved', 'onboarding', 'launch_ready'];
 const STAGE_NAMES = { prospect: 'Prospect', intake: 'Intake', review: 'Review', approved: 'Approved', onboarding: 'Onboarding', launch_ready: 'Ready to launch', cancelled: 'Cancelled' };
-const state = { dash: null, clientId: null, tab: 'overview', view: 'client', lastNotified: 0, forms: null, policy: undefined };
+const state = { dash: null, clientId: null, tab: 'overview', view: 'client', stageFilter: null, search: '', lastNotified: 0, forms: null, policy: undefined };
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -101,16 +101,86 @@ async function loadApp() {
 }
 function render() {
   const { user } = state.dash;
+  document.body.dataset.role = user.role;
   updateBell();
   if (user.role === 'client') { main.replaceChildren(h('div', { class: 'grid' }, h('div', {}, feedCard()), h('div', {}, clientPanel()))); return; }
+  if(user.role === 'owner') {
+    const right=state.view==='team'?teamPanel():state.view==='updates'?feedCard():state.view==='new'?newAccountPanel():state.clientId?clientPanel():workflowHome();
+    main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
+    return;
+  }
   const right = state.view === 'team' && user.role === 'owner' ? teamPanel() : state.clientId ? clientPanel() : welcome();
-  main.replaceChildren(h('div', { class: 'grid' }, h('div', {}, accountsCard(), feedCard()), h('div', {}, right)));
+  main.replaceChildren(...(user.role === 'owner' ? [ownerHeader()] : []),
+    h('div', { class: 'grid' }, h('div', { class: 'sidebar' }, accountsCard(), feedCard()), h('div', { class: 'workspace' }, right)));
+}
+function ownerHeader() {
+  const {clients, notification_count} = state.dash;
+  const home=state.view==='client'&&!state.clientId;
+  const titles={team:'Team & access.',updates:'Your attention.',new:'A new beginning.'};
+  return h('header', {class:'owner-header'+(home?'':' compact'), 'aria-label':'Owner workspace'},
+    h('div',{},h('p',{class:'eyebrow',text:'FLOWHQ / OWNER WORKSPACE'}),
+      home?h('h1',{class:'display-title'},'Control the ',h('span',{text:'flow.'})):h(state.clientId?'p':'h1',{class:'context-title',text:titles[state.view]||'Account workspace.'})),
+    h('div',{class:'owner-header-aside'},
+      h('span',{class:'system-label'},h('i',{'aria-hidden':'true'}),'YOUR WORK, IN VIEW'),
+      h('div',{class:'owner-metrics'},h('span',{},h('b',{text:clients.filter(c=>c.status!=='cancelled').length}),' active'),
+        h('button',{class:'attention-link',type:'button',onclick:()=>ownerGo('updates')},h('b',{text:notification_count}),' need attention'))));
+}
+function ownerGo(view='client',clientId=null,tab='overview'){state.view=view;state.clientId=clientId;state.tab=tab;render();window.scrollTo(0,0);const target=main.querySelector(clientId?'.client-detail>h1':'.context-title,.display-title');if(target){target.tabIndex=-1;target.focus({preventScroll:true});}}
+function ownerNavigation(){
+  const current=state.clientId?'account':state.view;
+  const items=[['client','01','Overview'],['updates','02','Activity'],['team','03','Team & access']];
+  return h('aside',{class:'owner-navigation','aria-label':'Owner navigation'},
+    h('div',{class:'nav-caption',text:'THE WORKSPACE'}),
+    h('nav',{'aria-label':'Workspace sections'},items.map(([id,number,label])=>h('button',{type:'button',class:'owner-nav-item','aria-current':current===id?'page':null,onclick:()=>ownerGo(id)},
+      h('span',{class:'nav-index',text:number}),label,id==='updates'&&state.dash.notification_count?h('span',{class:'nav-badge',text:state.dash.notification_count}):null))),
+    h('button',{type:'button',class:'new-account-button',onclick:()=>ownerGo('new')},h('span',{'aria-hidden':'true',text:'+'}),' New account'),
+    h('div',{class:'nav-bottom'},h('span',{class:'nav-orbit','aria-hidden':'true',text:'✳'}),h('p',{},'Less noise.',h('br'),'More momentum.')));
+}
+function newAccountPanel(){
+  const reps=state.dash.reps.filter(r=>r.active);
+  const select=h('select',{name:'rep'},h('option',{value:'',text:'Assign later'}),reps.map(r=>h('option',{value:r.id,text:r.name})));
+  const f=h('form',{class:'new-account-panel',onsubmit:action(async()=>{
+    const {id}=await api('/api/clients',{name:val(f,'name'),rep_id:Number(select.value)||null});await refresh();ownerGo('client',id);toast('Account created.');
+  })},h('p',{class:'eyebrow',text:'01 / START THE WORKFLOW'}),h('h2',{text:'Who are we working with?'}),
+    ...field('Business name',inp('name','text',{maxlength:160,autocomplete:'organization'})),...field('Salesperson',select),
+    h('div',{class:'row'},h('button',{type:'submit',text:'Create account ↗'}),h('button',{type:'button',class:'ghost',onclick:()=>ownerGo()},'Back to overview')));
+  return f;
 }
 function welcome() {
   const owner = state.dash.user.role === 'owner';
+  if(owner) return workflowHome();
   return h('section', { class: 'card' }, h('h1', { text: 'Welcome to FlowHQ' }),
     h('p', { text: owner ? 'Pick an account on the left, or open Team & settings to invite salespeople and clients and set FlowBrain\'s approved claims and prices.' : 'Pick one of your accounts on the left.' }),
     h('p', { class: 'muted', text: 'Every account moves through: ' + STAGES.map(s => STAGE_NAMES[s]).join(' → ') }));
+}
+function workflowHome() {
+  const clients=state.dash.clients;
+  const descriptions=['Qualify the fit','Collect the details','Check the scope','Get the decision','Build and configure','Complete the checks'];
+  const rail=h('section',{class:'flow-spine','aria-label':'Filter by workflow step'},
+    h('div',{class:'spine-heading'},h('h2',{text:'The sequence'}),h('span',{text:'01—06'})),
+    h('button',{type:'button',class:'spine-all','aria-pressed':String(!state.stageFilter),onclick:()=>{state.stageFilter=null;render();}},'All active accounts',h('span',{text:clients.filter(c=>c.status!=='cancelled').length})),
+    h('ol',{},STAGES.map((stage,i)=>{
+    const count=clients.filter(c=>c.status===stage).length;
+    return h('li',{},h('button',{class:'spine-step'+(state.stageFilter===stage?' selected':''),type:'button','data-stage':stage,'aria-pressed':String(state.stageFilter===stage),onclick:()=>{state.stageFilter=state.stageFilter===stage?null:stage;render();main.querySelector(`[data-stage="${stage}"]`)?.focus({preventScroll:true});}},
+      h('span',{class:'spine-number',text:String(i+1).padStart(2,'0')}),h('span',{class:'spine-copy'},h('b',{text:STAGE_NAMES[stage]}),h('small',{text:descriptions[i]})),h('span',{class:'spine-count',text:count})));
+  })));
+  const holder=h('div',{id:'account-results','aria-live':'polite'});
+  const search=h('input',{type:'search',id:'account-search',placeholder:'Find an account…',value:state.search,'aria-label':'Search accounts',oninput:e=>{state.search=e.target.value;fillAccounts(holder);}});
+  fillAccounts(holder);
+  return h('div',{class:'flow-workspace'},rail,h('section',{class:'work-ledger'},
+    h('div',{class:'ledger-heading'},h('div',{},h('p',{class:'eyebrow',text:'THE WORK / IN MOTION'}),h('h2',{text:state.stageFilter?STAGE_NAMES[state.stageFilter]:'Your next move.'})),h('span',{class:'ledger-mark','aria-hidden':'true',text:'↗'})),
+    h('label',{class:'search-line',for:'account-search'},h('span',{'aria-hidden':'true',text:'⌕'}),search,h('kbd',{text:'/'})),holder,
+    h('div',{class:'ledger-foot'},h('span',{text:'ONE WORKFLOW. EVERY DETAIL.'}),h('span',{text:'FLOWHQ / 001'}))));
+}
+function fillAccounts(holder){
+  const clients=state.dash.clients;
+  const matching=clients.filter(c=>(state.stageFilter?c.status===state.stageFilter:c.status!=='cancelled')&&c.name.toLowerCase().includes(state.search.trim().toLowerCase()));
+  const actions={prospect:'View prospect',intake:'Open intake',review:'Review account',approved:'View onboarding',onboarding:'View onboarding',launch_ready:'Review readiness'};
+  holder.replaceChildren(h('div',{class:'ledger-columns','aria-hidden':'true'},h('span',{text:'ACCOUNT / STAGE'}),h('span',{text:'NEXT ACTION'})),
+    matching.length?h('div',{class:'ledger-rows'},matching.map(c=>h('button',{type:'button',class:'ledger-row',onclick:()=>ownerGo('client',c.id,c.status==='intake'?'forms':'overview')},
+      h('span',{class:'ledger-identity'},h('b',{text:c.name}),h('span',{class:'ledger-stage'},h('i',{'aria-hidden':'true'}),STAGE_NAMES[c.status]||c.status)),
+      h('span',{class:'ledger-action'},actions[c.status]||'Open account',h('span',{'aria-hidden':'true',text:'↗'}))))):h('div',{class:'ledger-empty'},h('span',{'aria-hidden':'true',text:'∅'}),h('h3',{text:state.search?'Nothing by that name.':state.stageFilter?'This step is clear.':'Room for your first client.'}),h('p',{text:state.search?'Try a different search.':state.stageFilter?'Choose another step or view all accounts.':'Create an account to start the sequence.'}),!clients.length?h('button',{type:'button',onclick:()=>ownerGo('new'),text:'Create an account ↗'}):null),
+    h('p',{class:'result-count',text:`${matching.length} ${matching.length===1?'account':'accounts'}${state.search?' matching your search':''}`}));
 }
 
 function accountsCard() {
@@ -123,11 +193,11 @@ function accountsCard() {
     clients.length ? list : h('p', { class: 'muted', text: user.role === 'owner' ? 'No accounts yet.' : 'No accounts are assigned to you yet.' }));
   if (user.role === 'owner') {
     const repSel = h('select', { name: 'rep' }, h('option', { value: '', text: 'No salesperson yet' }), reps.filter(r => r.active).map(r => h('option', { value: r.id, text: r.name })));
-    const form = h('form', { onsubmit: action(async () => {
+    const form = h('form', { id:'new-account-form', onsubmit: action(async () => {
       const { id } = await api('/api/clients', { name: val(form, 'name'), rep_id: Number(repSel.value) || null });
       state.clientId = id; state.view = 'client'; state.tab = 'overview'; await refresh(); render(); toast('Account created.');
     }) }, h('h3', { text: 'New account' }), ...field('Business name', inp('name')), ...field('Salesperson', repSel), h('button', { type: 'submit', text: 'Add account' }));
-    card.append(form, h('button', { class: 'ghost', type: 'button', onclick: () => { state.view = 'team'; render(); } }, 'Team & settings'));
+    card.append(h('details',{class:'new-account'},h('summary',{text:'+ New account'}),form), h('button', { class: 'ghost', type: 'button', onclick: () => { state.view = 'team'; render(); } }, 'Team & settings ↗'));
   }
   return card;
 }
@@ -159,18 +229,25 @@ function clientPanel() {
   const role = state.dash.user.role;
   const tabs = [['overview', 'Overview'], ['messages', 'Messages'], ['forms', role === 'rep' ? 'Forms sent in' : 'Forms']];
   if (role !== 'client') tabs.push(['brain', 'FlowBrain']);
-  const body = h('div', { text: 'Loading...' });
-  const panel = h('section', { class: 'card' }, h('h1', { text: client.name }),
+  const body = h('div', { id:'client-tab-panel',role:'tabpanel','aria-labelledby':'client-tab-'+state.tab,tabindex:0,text: 'Loading...' });
+  const selectTab=id=>{state.tab=id;render();$('client-tab-'+id)?.focus({preventScroll:true});};
+  const tabKey=(e,id)=>{const at=tabs.findIndex(([name])=>name===id);let next;if(e.key==='ArrowRight')next=(at+1)%tabs.length;else if(e.key==='ArrowLeft')next=(at+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();selectTab(tabs[next][0]);};
+  const panel = h('section', { class: 'card client-detail' },
+    role !== 'client' ? h('button',{class:'ghost small back-to-workflow',type:'button',onclick:()=>{state.clientId=null;state.view='client';render();}},'← Workflow') : null,
+    h('h1', { text: client.name }),
     h('p', {}, h('span', { class: 'pill lime', text: STAGE_NAMES[client.status] || client.status })),
-    h('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.tab === id), onclick: () => { state.tab = id; render(); } }, label))),
+    h('div', { class: 'tabs', role: 'tablist','aria-label':'Account sections' }, tabs.map(([id, label]) => h('button', { id:'client-tab-'+id,type: 'button', role: 'tab','aria-controls':'client-tab-panel',tabindex:state.tab===id?0:-1,'aria-selected': String(state.tab === id), onclick: () => selectTab(id),onkeydown:e=>tabKey(e,id) }, label))),
     body);
   loadClient(client, body).catch(err => { if (err.status === 401) return showLogin(); body.replaceChildren(h('p', { class: 'error', text: err.message })); });
   return panel;
 }
 async function loadClient(client, body) {
+  const tab=state.tab;
   const detail = await api('/api/client?id=' + client.id);
+  if(!body.isConnected||state.clientId!==client.id||state.tab!==tab)return;
   const views = { overview: overviewTab, messages: messagesTab, forms: formsTab, brain: brainTab };
-  body.replaceChildren(...[].concat(await (views[state.tab] || overviewTab)(detail)));
+  const contents=await (views[tab] || overviewTab)(detail);
+  if(body.isConnected&&state.clientId===client.id&&state.tab===tab)body.replaceChildren(...[].concat(contents));
 }
 
 function overviewTab({ client, messages, intakes }) {
@@ -373,7 +450,8 @@ async function checkUpdates() {
 }
 
 $('logout').addEventListener('click', action(async () => { await api('/api/auth/logout', {}); state.dash = null; state.clientId = null; showLogin(); }));
-$('bell').addEventListener('click', () => { if (state.dash) { state.view = 'client'; render(); $('feed')?.scrollIntoView({ behavior: 'smooth' }); } });
+$('bell').addEventListener('click', () => { if (state.dash) { if(state.dash.user.role==='owner')return ownerGo('updates');state.view = 'client'; render(); $('feed')?.scrollIntoView({ behavior: 'smooth' }); } });
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select,[contenteditable]')){const search=$('account-search');if(search){e.preventDefault();search.focus();}}});
 
 (async function boot() {
   const hash = new URLSearchParams(location.hash.slice(1));
