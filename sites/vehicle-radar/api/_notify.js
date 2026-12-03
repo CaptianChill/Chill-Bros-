@@ -141,6 +141,12 @@ const COPY = {
     owner: { subject: `Paid: ${c.shopName} · ${money(c.amountCents)}`, eyebrow: 'BookedUp bill paid', heading: c.shopName, lines: [`${t(c.description || 'BookedUp bill')} · ${money(c.amountCents)} paid by card.`],
       cta: ['Open billing', siteUrl() + '/owner#billing'], sms: `BookedUp bill paid: ${c.shopName}, ${money(c.amountCents)}.` },
   }),
+  // The watchdog found a problem, or one cleared (owner only).
+  watch_alert: (c) => ({
+    owner: { subject: `${c.resolved ? 'Fixed' : c.level === 'critical' ? 'URGENT' : 'Heads-up'}: ${t(c.title)}`, eyebrow: c.resolved ? 'BookedUp watchdog · cleared' : 'BookedUp watchdog',
+      heading: t(c.title), lines: [t(c.detail), c.repair ? `What I already did: ${t(c.repair)}` : '', c.resolved ? 'This is back to normal.' : ''].filter(Boolean),
+      cta: ['Open the owner console', siteUrl() + '/owner#health'], sms: `BookedUp ${c.resolved ? 'fixed' : c.level === 'critical' ? 'URGENT' : 'alert'}: ${t(c.title)}${c.repair ? ' (' + t(c.repair) + ')' : ''}`.slice(0, 300) },
+  }),
   // Owner-only check that email and texts reach the owner's inbox and phone.
   test_message: () => ({
     owner: { subject: 'BookedUp test message', eyebrow: 'Test', heading: 'Messages work.', lines: ['This is a test from your BookedUp owner console. If you can read it, this channel is on.'], sms: 'BookedUp test: texts are working.' },
@@ -233,6 +239,27 @@ export async function notify(sql, event, ctx, ref) {
     console.error('[notify]', event, e?.code || e?.name || 'error');
     return [];
   }
+}
+
+// Self-repair: send again the messages that failed in the last day (a provider hiccup), at most twice each.
+// Only messages that already passed every rule (consent, opt-out, dedupe) are in the outbox, so nothing new is sent.
+export async function retryFailed(sql, { limit = 20 } = {}) {
+  if (notifyMode() !== 'live') return { retried: 0, sent: 0 };
+  const rows = await sql`UPDATE vr_notifications SET status='sending' WHERE id IN (
+      SELECT n.id FROM vr_notifications n LEFT JOIN vr_message_retries r ON r.message_id = n.id
+      WHERE n.status='failed' AND coalesce(r.attempts, 0) < 2 AND n.created_at > now() - interval '1 day' ORDER BY n.id LIMIT ${limit} FOR UPDATE OF n SKIP LOCKED)
+    RETURNING id, channel, recipient, subject, body`;
+  if (rows.length) await sql`INSERT INTO vr_message_retries (message_id, attempts) SELECT unnest(${rows.map((r) => r.id)}::bigint[]), 1
+    ON CONFLICT (message_id) DO UPDATE SET attempts = vr_message_retries.attempts + 1, last_at = now()`;
+  let sent = 0;
+  for (const row of rows) {
+    const m = { to: row.recipient, subject: row.subject, body: row.body, html: undefined };
+    let r;
+    try { r = await (row.channel === 'email' ? sendEmail(m) : sendSms(m)); } catch (e) { r = { status: 'failed', error: String(e?.name || 'send error') }; }
+    if (r.status === 'sent') sent++;
+    await sql`UPDATE vr_notifications SET status=${r.status},provider_id=${r.provider_id || null},error=${r.error || null},sent_at=${r.status === 'sent' ? new Date().toISOString() : null} WHERE id=${row.id}`;
+  }
+  return { retried: rows.length, sent };
 }
 
 export const buyerRow = async (sql, id) => id ? (await sql`SELECT id,business_name,contact_name AS name,phone,email,token FROM buyers WHERE id=${id}`)[0] || null : null;

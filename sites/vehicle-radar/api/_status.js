@@ -10,6 +10,7 @@ export function liveStatus() {
     messages: msg,
     payments: { env: squareEnv(), webhook: hook, shops: Object.keys(merchants()).map(Number), platform: platformConfigured() },
     cron: Boolean(process.env.CRON_SECRET),
+    auto_billing: process.env.BOOKEDUP_AUTO_BILLING === 'on',
     admin_pin_strong: adminPinStrong(),
   };
 }
