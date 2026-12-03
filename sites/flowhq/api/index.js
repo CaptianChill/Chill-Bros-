@@ -97,6 +97,7 @@ function leadFields(b, current = {}) {
   return out;
 }
 const COLS = 'name,trade,phone,address,notes,source,category,email,website,contact_name,score,summary,kind,lane,need,rating,reviews';
+const decoratedLead=l=>{const row={...l,dnc:l.dnc||l.tier==='blocked'?1:0};return {...row,quality:assessLead(row)};};
 const colVals = f => COLS.split(',').map(c => f[c]);
 async function hubMeta() {
   const [counts, totals, founding, customers, version] = await Promise.all([
@@ -124,7 +125,7 @@ async function leadList(params) {
   const [rows, { n }] = await Promise.all([
     q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, (tier='solid') DESC, grade DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
     one(`SELECT count(*)::int n FROM leads WHERE ${w}`, ...vals)]);
-  return { rows: rows.map(l=>({...l,quality:assessLead(l)})), total: n, offset };
+  return { rows: rows.map(decoratedLead), total: n, offset };
 }
 
 // ---------- Lead bot: grades every lead so only solid ones are posted ----------
@@ -144,13 +145,15 @@ WITH g AS (
     - (CASE WHEN signal_at IS NOT NULL AND left(signal_at,10) < to_char(now()-interval '120 days','YYYY-MM-DD') THEN 20 ELSE 0 END))) END AS grade,
     row_number() OVER (PARTITION BY kind, CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||id END
       ORDER BY (stage IN ('closed','sent','won','assigned','contacted','interested')) DESC, id) AS dup
+    ,bool_or(dnc=1) OVER (PARTITION BY CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}$' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||id END) AS phone_blocked
+    ,bool_or(dnc=1) OVER (PARTITION BY CASE WHEN trim(email)<>'' THEN lower(trim(email)) ELSE 'id'||id END) AS email_blocked
   FROM leads)
 UPDATE leads l SET grade=g.grade,
-  tier = CASE WHEN l.dnc=1 THEN 'blocked'
+  tier = CASE WHEN l.dnc=1 OR g.phone_blocked OR g.email_blocked THEN 'blocked'
     WHEN g.dup > 1 THEN 'dupe'
     WHEN l.complete=1 AND g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END,
   graded_at=now()::text
-FROM g WHERE g.id=l.id AND (l.grade IS DISTINCT FROM g.grade OR l.graded_at IS NULL OR l.tier <> CASE WHEN l.dnc=1 THEN 'blocked'
+FROM g WHERE g.id=l.id AND (l.grade IS DISTINCT FROM g.grade OR l.graded_at IS NULL OR l.tier <> CASE WHEN l.dnc=1 OR g.phone_blocked OR g.email_blocked THEN 'blocked'
     WHEN g.dup > 1 THEN 'dupe'
     WHEN l.complete=1 AND g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END)`;
 async function runGrader(who, log = true) {
@@ -437,7 +440,7 @@ export default async function handler(req, res) {
     if (path === '/api/leads' && req.method === 'GET') {
       owner(user); const [meta, list] = await Promise.all([hubMeta(), leadList(url.searchParams)]);
       const lead = url.searchParams.get('id') ? await one('SELECT * FROM leads WHERE id=$1', Number(url.searchParams.get('id'))) : null;
-      return json(200, { ...meta, ...list, lead:lead?{...lead,quality:assessLead(lead)}:null });
+      return json(200, { ...meta, ...list, lead:lead?decoratedLead(lead):null });
     }
     if (path === '/api/lead/qualify' && req.method === 'POST') {
       owner(user);
@@ -478,7 +481,7 @@ export default async function handler(req, res) {
     if (path === '/api/lead/close' && req.method === 'POST') {
       owner(user); const l = await one("SELECT * FROM leads WHERE id=$1 AND kind='prospect'", Number(b.lead_id)) || fail(404, 'Lead not found.');
       if (l.stage === 'closed') fail(409, 'This lead is already closed.');
-      const readiness=assessLead(l);if(!readiness.complete)fail(409,'Complete the lead checklist before closing: '+readiness.missing.join('; '));
+      const readiness=decoratedLead(l).quality;if(!readiness.complete)fail(409,'Complete the lead checklist before closing: '+readiness.missing.join('; '));
       const plan = PLANS.find(p => p.id === b.plan) || fail(400, 'Pick what they are paying for.');
       const setup = plan.id === 'custom' ? dollarsToCents(b.setup) : plan.setup * 100;
       const monthly = plan.id === 'custom' ? dollarsToCents(b.monthly) : plan.monthly * 100;
