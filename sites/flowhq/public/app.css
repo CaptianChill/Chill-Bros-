@@ -171,3 +171,33 @@ input,select,textarea{min-height:46px;background:#050505;border-color:#444444;pa
 .brand .hq,.display-title span,.step-number,.studio-note-symbol{color:#39ff14}
 .workflow-step:hover{border-color:#39ff14;box-shadow:inset 0 0 0 1px #39ff14}
 .workflow-step.selected{background:#c6ff00;border-color:#c6ff00;box-shadow:none}
+
+/* Airier workspace, quieter cards, a small cool-violet counterpoint. */
+:root{--violet:#b9a3ff;--card-line:#282828}
+.owner-header{padding-bottom:38px}
+.owner-header-aside .edition{display:flex;align-items:center;gap:9px}
+.owner-header-aside .edition::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--violet);flex-shrink:0}
+.grid{gap:28px;border:0;border-radius:0;overflow:visible;background:transparent;grid-template-columns:248px minmax(0,1fr)}
+.grid>.sidebar{border:0;background:transparent}
+.grid>.workspace{background:transparent}
+.grid>.sidebar>.card{padding:24px 20px;margin-bottom:20px;border:1px solid var(--card-line);border-radius:16px;background:#0a0a0a}
+.sidebar .list{margin-top:18px}.sidebar .pick{padding:13px 8px;row-gap:8px}.sidebar .pill{font-size:9px}
+.sidebar .row{gap:12px}.sidebar #feed .row{flex-wrap:wrap;margin:18px 0}.sidebar #feed .list li{padding:16px 0;line-height:1.8}
+.workflow-home{padding:4px 0 0}.workflow-home>.section-head{margin-bottom:14px}.workflow-home>.muted{margin-bottom:28px;max-width:500px}
+.workflow-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:28px 0 42px}
+.workflow-step,.workflow-step:nth-child(2),.workflow-step:nth-child(3),.workflow-step:nth-child(5),.workflow-step:nth-child(6){min-height:220px;padding:24px;background:linear-gradient(145deg,#141414,#0a0a0a);border:1px solid var(--card-line);border-radius:18px;box-shadow:none}
+.step-top{margin-bottom:26px}.step-number{font:500 11px/1 var(--mono);letter-spacing:.08em}.step-arrow{color:var(--violet);font-size:21px}
+.step-title{font-size:24px;line-height:1.13;max-width:200px;letter-spacing:-.04em}
+.step-description{font-size:12px;line-height:1.8;font-weight:400;color:#a9a9a9;margin:12px 0 26px;max-width:190px}
+.step-bottom{border-top:1px solid #292929;padding-top:16px;gap:14px;color:#a9a9a9;font-size:11px}.step-bottom b{font:650 25px/1 var(--sans);color:#f3f3f3;letter-spacing:-.06em}
+.workflow-step:hover{background:#171717;border-color:#6e6e6e;box-shadow:none}.workflow-step:hover .step-arrow{color:#39ff14}
+.workflow-step.selected{background:#151712;border-color:#c6ff00;box-shadow:inset 0 3px 0 #c6ff00;color:#f4f4f4}
+.workflow-step.selected .step-description,.workflow-step.selected .step-bottom{color:#bdbdbd}.workflow-step.selected .step-number,.workflow-step.selected .step-title,.workflow-step.selected .step-bottom b{color:#c6ff00}.workflow-step.selected .step-arrow{color:var(--violet)}.workflow-step.selected .step-bottom{border-color:#3e442b}
+.account-rows{border:1px solid var(--card-line);border-radius:16px;overflow:hidden;background:#090909}
+.account-row{padding:20px 22px;min-height:84px;gap:18px}.account-row:last-child{border-bottom:0}.account-row>span:last-child{color:var(--violet)}
+.account-monogram{width:42px;height:42px;border:1px solid #333;background:#171717;border-radius:12px;font-size:19px}.account-row-name{font-size:14px;font-weight:600}
+.account-section-head{margin-bottom:20px}.studio-note{margin-top:32px;padding-top:24px;gap:16px}.studio-note-symbol{font-size:27px;color:var(--violet)}
+.workspace>.client-detail,.workspace>div>.card{padding:32px;border:1px solid var(--card-line);border-radius:18px;background:#0b0b0b;margin-bottom:24px}
+.client-detail .stats{gap:14px;border:0;background:transparent;overflow:visible;margin:28px 0}.client-detail .stat{border:1px solid var(--card-line);border-radius:12px;background:#111;padding:22px 12px;gap:10px}.client-detail .stat:last-child{border-right:1px solid var(--card-line)}.client-detail .stat span{font-size:11px}.client-detail .hint{margin-top:28px;border-color:#333;border-left-color:#c6ff00;padding:20px 22px}.client-detail .tabs{margin-top:26px;margin-bottom:28px}.client-detail h3{margin-top:34px}
+@media(max-width:1150px){.grid{grid-template-columns:220px minmax(0,1fr);gap:22px}.workflow-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.workflow-step,.workflow-step:nth-child(n){padding:24px;min-height:216px}.step-title{font-size:24px}}
+@media(max-width:760px){.grid{gap:28px}.grid>.sidebar{border:0}.owner-header-aside .edition{display:none}.workflow-home{padding:0}.workflow-grid{gap:12px;margin:24px 0 32px}.workflow-step,.workflow-step:nth-child(n){padding:18px;min-height:224px;border-radius:14px}.step-top{margin-bottom:22px}.step-title{font-size:21px;line-height:1.18}.step-description{font-size:11px;margin:12px 0 20px}.step-bottom{font-size:10px;gap:6px;padding-top:14px}.step-bottom b{font-size:21px}.account-row{padding:18px 14px;gap:10px}.account-monogram{width:34px;height:34px;border-radius:10px;font-size:17px}.account-row-name{font-size:12px}.workspace>.client-detail,.workspace>div>.card{padding:24px 18px;border-radius:16px}.client-detail .stats{gap:8px}.client-detail .stat{padding:18px 7px}.client-detail .stat span{font-size:10px}.grid>.sidebar>.card{padding:24px}.studio-note{margin-top:26px;padding-top:20px}}
