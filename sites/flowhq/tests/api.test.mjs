@@ -168,5 +168,25 @@ await test('Lead Hub: owner only, close a sale, founding count, assign a job lea
   const repDash = await call('rep', '/api/dashboard');
   ok(!repDash.events.some(e => e.subject.startsWith('Closed:')), 'rep sees owner sales');
 });
+await test('Lead bot: sync needs its key, grades leads, posts only solid ones', async () => {
+  const send = (key, body) => fetch(base + '/api/hub/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-flowhq-key': key }, body: JSON.stringify(body) });
+  ok((await send('wrong', { source: 'revenue_radar', rows: [] })).status === 403, 'ingest without key allowed');
+  const rows = [
+    { kind: 'job', source_ref: 'r1', name: 'Solid Diner', category: 'Refrigeration', phone: '(210) 555-0123', contact_name: 'Ana', address: '1 Main', summary: 'Walk-in down', score: '84' },
+    { kind: 'job', source_ref: 'r2', name: 'Weak Lead', category: 'Other trades' },
+    { kind: 'job', source_ref: 'r3', name: 'Blocked Lead', phone: '210-555-0999', dnc: 1 }];
+  const r = await (await send('dev-sync-key', { source: 'revenue_radar', rows })).json();
+  ok(r.rows === 3 && r.graded, 'ingest failed ' + JSON.stringify(r));
+  const again = await (await send('dev-sync-key', { source: 'revenue_radar', rows })).json();
+  ok(again.rows === 3, 're-sync should update, not duplicate');
+  const posted = await call('owner', '/api/leads?kind=job&stage=available');
+  ok(posted.rows.some(x => x.name === 'Solid Diner') && !posted.rows.some(x => ['Weak Lead', 'Blocked Lead'].includes(x.name)), 'posted view wrong');
+  const all = await call('owner', '/api/leads?kind=job&stage=available&view=all');
+  ok(all.rows.some(x => x.name === 'Weak Lead' && x.tier === 'weak'), 'backend view missing weak lead');
+  const cat = await call('owner', '/api/leads?kind=job&stage=available&category=Refrigeration');
+  ok(cat.rows.length === 1, 'category filter wrong');
+  await call('rep', '/api/hub/grade', {}, 403);
+  ok((await call('owner', '/api/hub/grade', {})).tiers, 'grader did not report');
+});
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

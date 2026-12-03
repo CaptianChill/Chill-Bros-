@@ -6,7 +6,8 @@ const LEAD_STAGE_NAMES = { new: 'To call', contacted: 'Contacted', interested: '
 const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'Sent', won: 'Won', dead: 'Dead' };
 const SOURCE_NAMES = { revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', places_research: 'No-website research', manual: 'Added by hand' };
 const HUB = { prospect: 'Sell FlowHQ', job: 'Job leads', customers: 'Customers' };
-const leadUI = { section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
+const CATEGORIES = ['HVAC', 'Refrigeration', 'Cooking equipment', 'Auto', 'Other trades'];
+const leadUI = { view: 'posted', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const stageNames = () => leadUI.section === 'job' ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
 
@@ -20,8 +21,8 @@ function leadsPanel() {
 }
 async function loadLeads(offset = 0) {
   const p = new URLSearchParams({ kind: leadUI.section === 'job' ? 'job' : 'prospect', offset });
-  if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.lane !== 'all') p.set('lane', leadUI.lane); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.q) p.set('q', leadUI.q); }
-  else p.set('stage', 'closed');
+  if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.lane !== 'all') p.set('lane', leadUI.lane); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.category) p.set('category', leadUI.category); if (leadUI.view === 'all') p.set('view', 'all'); if (leadUI.q) p.set('q', leadUI.q); }
+  else { p.set('stage', 'closed'); p.set('view', 'all'); }
   if (leadUI.id) p.set('id', leadUI.id);
   const d = await api('/api/leads?' + p);
   if (offset) { leadUI.data.rows.push(...d.rows); leadUI.data.offset = d.offset; } else leadUI.data = d;
@@ -53,19 +54,30 @@ function drawLeads(root, keepDetail = false) {
     stat(usd(cut), 'Rep cut (first month)'),
     ...plans.filter(p => p.founding).map(p => stat(`${p.spots_left}/${p.founding}`, p.name.split(' · ')[0] + ' founding left')));
   const sections = h('div', { class: 'hub-sections', role: 'group', 'aria-label': 'Hub section' }, Object.entries(HUB).map(([k, t]) =>
-    h('button', { type: 'button', class: 'hub-section', 'aria-pressed': String(leadUI.section === k), onclick: () => go({ section: k, stage: k === 'job' ? 'available' : 'new', lane: 'all', source: '', q: '' }) },
+    h('button', { type: 'button', class: 'hub-section', 'aria-pressed': String(leadUI.section === k), onclick: () => go({ section: k, stage: k === 'job' ? 'available' : 'new', lane: 'all', source: '', category: '', q: '' }) },
       t, h('span', { text: String(k === 'customers' ? totals.customers : sum(c => c.kind === k)) }))));
-  if (leadUI.section === 'customers') { root.replaceChildren(stats, sections, customersView(d)); return; }
+  const b = d.bot ? JSON.parse(d.bot.detail) : null;
+  const solid = sum(c => c.posted), total = sum(() => true);
+  const botBar = h('section', { class: 'bot-bar', 'aria-label': 'Lead bot' },
+    h('span', { class: 'bot-dot', 'aria-hidden': 'true' }),
+    h('span', {}, h('b', { text: 'Lead bot' }), ` grades every lead. ${solid.toLocaleString()} of ${total.toLocaleString()} are solid and posted; the rest wait in the backend.${d.bot ? ' Last run ' + when(d.bot.created_at) + '.' : ''}`),
+    h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { const r = await api('/api/hub/grade', {}); await loadLeads(); toast(`Lead bot ran. ${r.changed} leads re-graded.`); }) }, 'Run bot now'));
+  if (leadUI.section === 'customers') { root.replaceChildren(stats, botBar, sections, customersView(d)); return; }
 
-  const kind = leadUI.section, mine = counts.filter(c => c.kind === kind);
+  const kind = leadUI.section, mine = counts.filter(c => c.kind === kind && (leadUI.view === 'all' || c.posted));
+  const viewBar = h('div', { class: 'view-bar', role: 'group', 'aria-label': 'Which leads' },
+    [['posted', 'Posted · solid only'], ['all', 'Backend · everything']].map(([k, t]) => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.view === k), onclick: () => go({ view: k }) }, t)),
+    h('span', { class: 'muted', text: leadUI.view === 'posted' ? 'Only leads the bot graded solid. Switch to Backend to see the rest.' : 'Everything, including leads on hold, weak, duplicate or do-not-contact.' }));
+  const catBar = h('div', { class: 'source-bar', role: 'group', 'aria-label': 'Trade' }, ['', ...CATEGORIES].map(k => {
+    const n = mine.filter(c => !k || c.category === k).reduce((a, c) => a + c.n, 0);
+    return n || !k ? h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.category === k), onclick: () => go({ category: k }) }, `${k || 'All trades'} · ${n.toLocaleString()}`) : null;
+  }));
   const filters = kind === 'prospect'
     ? h('div', { class: 'lane-bar', role: 'group', 'aria-label': 'Lane' }, Object.keys(LANE_NAMES).map(k =>
         h('button', { type: 'button', class: 'lane', 'aria-pressed': String(leadUI.lane === k), onclick: () => go({ lane: k }) },
           h('b', { text: LANE_NAMES[k] }), h('span', { text: String(mine.filter(c => k === 'all' || c.lane === k).reduce((a, c) => a + c.n, 0)) }), LANE_HINT[k] ? h('small', { text: LANE_HINT[k] }) : null)))
-    : h('div', { class: 'source-bar', role: 'group', 'aria-label': 'Source' }, ['', ...new Set(mine.map(c => c.source_system))].map(k =>
-        h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.source === k), onclick: () => go({ source: k }) },
-          `${k ? SOURCE_NAMES[k] || k : 'All sources'} · ${mine.filter(c => !k || c.source_system === k).reduce((a, c) => a + c.n, 0)}`)));
-  const inView = mine.filter(c => (kind !== 'prospect' || leadUI.lane === 'all' || c.lane === leadUI.lane) && (!leadUI.source || c.source_system === leadUI.source));
+    : null;
+  const inView = mine.filter(c => (kind !== 'prospect' || leadUI.lane === 'all' || c.lane === leadUI.lane) && (!leadUI.category || c.category === leadUI.category));
   const names = stageNames(), keys = Object.keys(names);
   const pick = k => { go({ stage: k }); setTimeout(() => $('lead-tab-' + k)?.focus(), 300); };
   const tabs = h('div', { class: 'tabs lead-tabs', role: 'tablist', 'aria-label': 'Lead status' }, keys.map((k, i) =>
@@ -78,15 +90,15 @@ function drawLeads(root, keepDetail = false) {
   const rows = d.rows;
   const list = h('div', { class: 'lead-list' }, search,
     rows.length ? rows.map(l => h('button', { type: 'button', class: 'lead-row' + (l.dnc ? ' dnc' : ''), 'aria-current': String(l.id === leadUI.id), onclick: () => { leadUI.id = l.id; leadUI.lead = l; leadUI.dirty = false; leadUI.plan = null; drawLeads(root); root.querySelector('.lead-detail h2')?.focus(); } },
-      h('span', { class: 'lead-id' }, h('b', { text: l.name }), h('small', { text: [l.category || l.trade, l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', l.score ? 'Score ' + l.score : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
-      h('span', { class: 'lead-side' }, h('span', { text: l.phone || (l.email ? 'Email only' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
+      h('span', { class: 'lead-id' }, h('b', { text: l.name }), h('small', { text: [l.category || l.trade, l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
+      h('span', { class: 'lead-side' }, h('span', { class: 'grade', title: 'Lead bot grade', text: String(l.grade) }), h('span', { text: l.phone || (l.email ? 'Email only' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
       : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, lane or search, or add a lead below.' })),
     h('p', { class: 'result-count', text: `Showing ${rows.length} of ${d.total}` }),
     rows.length < d.total ? h('button', { type: 'button', class: 'ghost', onclick: action(async () => loadLeads(rows.length)) }, 'Show 100 more') : null,
     addLeadForm(kind));
   const lead = leadUI.lead && leadUI.lead.id === leadUI.id ? leadUI.lead : rows.find(l => l.id === leadUI.id);
   const old = keepDetail ? root.querySelector('.lead-detail') : null;
-  root.replaceChildren(stats, sections, filters, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)));
+  root.replaceChildren(stats, botBar, sections, viewBar, filters, catBar, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)));
 }
 
 function customersView(d) {
@@ -142,7 +154,7 @@ function leadDetail(l, d) {
   const names = job ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
   const out = [h('p', { class: 'eyebrow', text: `${job ? 'JOB LEAD' : 'PROSPECT'} / ${(names[l.stage] || l.stage).toUpperCase()}${l.dnc ? ' / DO NOT CONTACT' : ''}` }),
     h('h2', { tabindex: -1, text: l.name }),
-    h('p', { class: 'muted', text: [l.category || l.trade, l.rating ? `${l.rating}★ from ${l.reviews} Google reviews` : '', l.score ? 'Score ' + l.score : '', SOURCE_NAMES[l.source_system] || l.source_system].filter(Boolean).join(' · ') }),
+    h('p', { class: 'muted', text: [l.category || l.trade, l.rating ? `${l.rating}★ from ${l.reviews} Google reviews` : '', `Bot grade ${l.grade}/100 (${l.tier})`, SOURCE_NAMES[l.source_system] || l.source_system].filter(Boolean).join(' · ') }),
     h('dl', { class: 'lead-facts' }, [['Contact', l.contact_name], ['Phone', l.phone], ['Email', l.email], ['Address', l.address], ['Website', l.website]].filter(([, v]) => v).flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
     l.summary ? h('p', { class: 'hint', text: l.summary }) : null,
     h('div', { class: 'row lead-actions' },

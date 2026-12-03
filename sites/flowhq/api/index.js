@@ -99,13 +99,14 @@ const COLS = 'name,trade,phone,address,notes,source,category,email,website,conta
 const colVals = f => COLS.split(',').map(c => f[c]);
 async function hubMeta() {
   const [counts, totals, founding, customers, version] = await Promise.all([
-    q('SELECT kind,lane,stage,source_system,count(*)::int n FROM leads GROUP BY 1,2,3,4'),
+    q('SELECT kind,lane,stage,source_system,category,(tier=\'solid\') posted,count(*)::int n FROM leads GROUP BY 1,2,3,4,5,6'),
     one("SELECT count(*)::int customers,coalesce(sum(monthly_cents),0)::int mrr,coalesce(sum(setup_cents),0)::int upfront FROM leads WHERE kind='prospect' AND stage='closed'"),
     q("SELECT plan,count(*)::int n FROM leads WHERE stage='closed' GROUP BY 1"),
     q("SELECT l.id,l.name,l.client_id,l.plan,l.setup_cents,l.monthly_cents,l.closed_at,(SELECT count(*)::int FROM leads j WHERE j.kind='job' AND j.assigned_client=l.client_id AND l.client_id IS NOT NULL) leads_assigned FROM leads l WHERE l.kind='prospect' AND l.stage='closed' ORDER BY l.closed_at,l.id"),
-    one("SELECT count(*)||':'||coalesce(max(updated_at),'') v FROM leads")]);
+    one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'') v FROM leads")]);
+  const bot = await one("SELECT bot,detail,created_at FROM bot_runs ORDER BY id DESC LIMIT 1");
   const used = id => founding.find(f => f.plan === id)?.n || 0;
-  return { counts, totals, customers, version: version.v, plans: PLANS.map(p => p.founding ? { ...p, spots_left: Math.max(0, p.founding - used(p.id)) } : p), commission: { setup: 0.2, monthly: 0.15 } };
+  return { counts, totals, customers, bot, version: version.v, plans: PLANS.map(p => p.founding ? { ...p, spots_left: Math.max(0, p.founding - used(p.id)) } : p), commission: { setup: 0.2, monthly: 0.15 } };
 }
 async function leadList(params) {
   const where = ['kind=$1'], vals = [params.get('kind') === 'job' ? 'job' : 'prospect'];
@@ -113,14 +114,75 @@ async function leadList(params) {
   if (LANES.includes(params.get('lane'))) add('lane=?', params.get('lane'));
   if ([...LEAD_STAGES, ...JOB_STAGES].includes(params.get('stage'))) add('stage=?', params.get('stage'));
   if (params.get('source')) add('source_system=?', clean(params.get('source'), 40));
+  if (params.get('category')) add('category=?', clean(params.get('category'), 80));
+  if (params.get('view') !== 'all') add("tier=?", 'solid');
   const term = clean(params.get('q') || '', 80);
   if (term) add("(name ILIKE ? OR phone ILIKE $X OR category ILIKE $X OR trade ILIKE $X OR address ILIKE $X)".replaceAll('$X', '$' + (vals.length + 1)), '%' + term + '%');
   const offset = Math.max(0, Math.min(100000, parseInt(params.get('offset'), 10) || 0));
   const w = where.join(' AND ');
   const [rows, { n }] = await Promise.all([
-    q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, (CASE WHEN score ~ '^[0-9]+$' THEN score::int WHEN score='A' THEN 90 WHEN score='B' THEN 75 ELSE 0 END) DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
+    q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, (tier='solid') DESC, grade DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
     one(`SELECT count(*)::int n FROM leads WHERE ${w}`, ...vals)]);
   return { rows, total: n, offset };
+}
+
+// ---------- Lead bot: grades every lead so only solid ones are posted ----------
+const PRIORITY = "('HVAC','Refrigeration','Cooking equipment','Auto')";
+const GRADE_SQL = `
+WITH g AS (
+  SELECT id, CASE WHEN dnc=1 THEN 0 ELSE GREATEST(0, LEAST(100,
+      (CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}' THEN 35 ELSE 0 END)
+    + (CASE WHEN email ~ '^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}' THEN 10 ELSE 0 END)
+    + (CASE WHEN contact_name <> '' THEN 10 ELSE 0 END)
+    + (CASE WHEN address <> '' THEN 5 ELSE 0 END)
+    + (CASE WHEN summary <> '' THEN 5 ELSE 0 END)
+    + (CASE WHEN verified = 1 THEN 10 ELSE 0 END)
+    + (CASE WHEN score ~ '^[0-9]+$' THEN LEAST(score::int,100)/4 WHEN score='A' THEN 25 WHEN score='B' THEN 15 ELSE 0 END)
+    + (CASE WHEN rating >= 4.5 AND reviews >= 40 THEN 25 WHEN rating >= 4.3 AND reviews >= 15 THEN 12 ELSE 0 END)
+    + (CASE WHEN kind='job' AND category IN ${PRIORITY} THEN 10 ELSE 0 END)
+    - (CASE WHEN signal_at IS NOT NULL AND left(signal_at,10) < to_char(now()-interval '120 days','YYYY-MM-DD') THEN 20 ELSE 0 END))) END AS grade,
+    row_number() OVER (PARTITION BY kind, CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||id END
+      ORDER BY (stage IN ('closed','sent','won','assigned','contacted','interested')) DESC, id) AS dup
+  FROM leads)
+UPDATE leads l SET grade=g.grade,
+  tier = CASE WHEN l.dnc=1 THEN 'blocked'
+    WHEN l.stage IN ('closed','sent','won','assigned') THEN 'solid'
+    WHEN g.dup > 1 THEN 'dupe'
+    WHEN g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END,
+  graded_at=now()::text
+FROM g WHERE g.id=l.id AND (l.grade IS DISTINCT FROM g.grade OR l.graded_at IS NULL OR l.tier <> CASE WHEN l.dnc=1 THEN 'blocked'
+    WHEN l.stage IN ('closed','sent','won','assigned') THEN 'solid' WHEN g.dup > 1 THEN 'dupe'
+    WHEN g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END)`;
+async function runGrader(who, log = true) {
+  const r = await q(GRADE_SQL + ' RETURNING l.id');
+  if (!log) return { changed: r.length };
+  const t = await q('SELECT tier,count(*)::int n FROM leads GROUP BY 1');
+  const detail = JSON.stringify({ changed: r.length, tiers: Object.fromEntries(t.map(x => [x.tier, x.n])), by: who });
+  await q("INSERT INTO bot_runs(bot,detail) VALUES('grader',$1)", detail);
+  await q("DELETE FROM bot_runs WHERE id NOT IN (SELECT id FROM bot_runs ORDER BY id DESC LIMIT 200)");
+  return JSON.parse(detail);
+}
+const INGEST_COLS = ['kind','source_ref','name','trade','category','phone','email','contact_name','address','summary','score','source','dnc','stage','signal_at','verified','lane','need'];
+async function ingest(source, rows) {
+  if (!/^[a-z_]{2,40}$/.test(source)) fail(400, 'Bad source.');
+  if (!Array.isArray(rows) || rows.length > 1000) fail(400, 'Send 1 to 1000 rows.');
+  const clean1 = rows.filter(r => r && typeof r.name === 'string' && r.name.trim() && r.source_ref).map(r => Object.fromEntries(INGEST_COLS.map(c => [c, r[c] ?? null])));
+  if (!clean1.length) return 0;
+  const defs = INGEST_COLS.map(c => `${c} ${['dnc','verified'].includes(c) ? 'integer' : 'text'}`).join(',');
+  const r = await q(`INSERT INTO leads(source_system,${INGEST_COLS.join(',')})
+    SELECT $1, CASE WHEN x.kind='job' THEN 'job' ELSE 'prospect' END, left(x.source_ref,200), left(x.name,160), left(coalesce(x.trade,''),80), left(coalesce(x.category,''),80),
+      left(coalesce(x.phone,''),40), left(coalesce(x.email,''),160), left(coalesce(x.contact_name,''),120), left(coalesce(x.address,''),200), left(coalesce(x.summary,''),2000),
+      left(coalesce(x.score,''),20), left(coalesce(x.source,''),200), coalesce(x.dnc,0), coalesce(x.stage, CASE WHEN x.kind='job' THEN 'available' ELSE 'new' END), x.signal_at, coalesce(x.verified,0),
+      coalesce(x.lane,'no_site'), coalesce(x.need,'website')
+    FROM jsonb_to_recordset($2::jsonb) AS x(${defs})
+    ON CONFLICT (source_system,source_ref) DO UPDATE SET name=EXCLUDED.name, trade=EXCLUDED.trade, category=EXCLUDED.category,
+      phone=CASE WHEN EXCLUDED.phone<>'' THEN EXCLUDED.phone ELSE leads.phone END, email=CASE WHEN EXCLUDED.email<>'' THEN EXCLUDED.email ELSE leads.email END,
+      contact_name=CASE WHEN EXCLUDED.contact_name<>'' THEN EXCLUDED.contact_name ELSE leads.contact_name END, address=EXCLUDED.address, summary=EXCLUDED.summary,
+      score=EXCLUDED.score, source=EXCLUDED.source, signal_at=EXCLUDED.signal_at, verified=EXCLUDED.verified, dnc=GREATEST(leads.dnc,EXCLUDED.dnc),
+      stage=CASE WHEN leads.stage IN ('available','new') AND EXCLUDED.stage IN ('won','dead') THEN EXCLUDED.stage ELSE leads.stage END,
+      updated_at=now()::text
+    RETURNING id`, source, JSON.stringify(clean1));
+  return r.length;
 }
 
 export default async function handler(req, res) {
@@ -131,6 +193,22 @@ export default async function handler(req, res) {
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
     const url = new URL(req.url, `https://${host}`);
     if (!['GET', 'POST'].includes(req.method)) fail(405, 'Method not allowed.');
+    const pathname = url.pathname;
+    // Machine routes: the lead sync pushes rows in, the daily cron re-grades. Each needs its own secret.
+    const keyOk = (given, env) => { const want = process.env[env]; return Boolean(want && given && timingSafeEqual(Buffer.from(hash(String(given))), Buffer.from(hash(want)))); };
+    if (pathname === '/api/hub/ingest' && req.method === 'POST') {
+      if (!keyOk(req.headers['x-flowhq-key'], 'FLOWHQ_SYNC_KEY')) fail(403, 'Not allowed.');
+      const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+      const n = await ingest(String(body?.source || ''), body?.rows);
+      await q("INSERT INTO bot_runs(bot,detail) VALUES('sync',$1)", JSON.stringify({ source: body.source, rows: n }));
+      const graded = body?.grade === false ? null : await runGrader('sync');
+      return json(200, { ok: true, rows: n, graded });
+    }
+    if (pathname === '/api/cron/grade' && req.method === 'GET') {
+      const bearer = String(req.headers.authorization || '').replace(/^Bearer /, '');
+      if (!keyOk(bearer, 'CRON_SECRET') && !keyOk(url.searchParams.get('key'), 'CRON_SECRET')) fail(403, 'Not allowed.');
+      return json(200, await runGrader('daily'));
+    }
     let b = {};
     if (req.method === 'POST') {
       if (req.headers.origin !== `https://${host}`) fail(403, 'Open this request from FlowHQ.');
@@ -290,7 +368,7 @@ export default async function handler(req, res) {
       const approval = b.approval === true ? 1 : 0; if (approval && user.role === 'client') fail(403, 'Only staff can request an approval.');
       const { id } = await one('INSERT INTO messages(client_id,sender_id,target,subject,body,approval) VALUES($1,$2,$3,$4,$5,$6) RETURNING id', c.id, user.id, target, subject, text, approval);
       await event(c.id, approval ? 'approval_requested' : 'message_received', `${c.name}: ${approval ? 'approval requested' : 'new message'} - ${subject}`, 1, await messageAudience({ sender_id: user.id, target }));
-      return json(200, { id });
+      await runGrader('edit', false); return json(200, { id });
     }
     if (path === '/api/message' && req.method === 'GET') {
       const m = await one('SELECT m.*,u.name sender_name,u.role sender_role FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.id=$1', Number(url.searchParams.get('id')));
@@ -343,7 +421,8 @@ export default async function handler(req, res) {
       if (!process.env.OPENAI_API_KEY) fail(503, 'Call prep AI is not connected on the web version yet. Pitch plans still work.');
       try { return json(200, await researchBusiness(b)); } catch (e) { fail(e.status || 400, e.message); }
     }
-    if (path === '/api/leads/version' && req.method === 'GET') { owner(user); return json(200, await one("SELECT count(*)||':'||coalesce(max(updated_at),'') v FROM leads")); }
+    if (path === '/api/hub/grade' && req.method === 'POST') { owner(user); return json(200, await runGrader('owner')); }
+    if (path === '/api/leads/version' && req.method === 'GET') { owner(user); return json(200, await one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'') v FROM leads")); }
     if (path === '/api/leads' && req.method === 'GET') {
       owner(user); const [meta, list] = await Promise.all([hubMeta(), leadList(url.searchParams)]);
       const lead = url.searchParams.get('id') ? await one('SELECT * FROM leads WHERE id=$1', Number(url.searchParams.get('id'))) : null;
@@ -373,7 +452,7 @@ export default async function handler(req, res) {
       await q(`UPDATE leads SET ${COLS.split(',').map((c, i) => `${c}=$${i + 1}`).join(',')},stage=$18,closed_at=$19,assigned_client=$20,setup_cents=$21,monthly_cents=$22,updated_at=now()::text WHERE id=$23`,
         ...colVals(f), stage, closed, assigned, setup, monthly, l.id);
       if (l.stage === 'closed' && stage !== 'closed') await event(l.client_id, 'lead_reopened', `Sale reopened: ${l.name}`, 0, 'owner');
-      return json(200, { ok: true });
+      await runGrader('edit', false); return json(200, { ok: true });
     }
     if (path === '/api/lead/close' && req.method === 'POST') {
       owner(user); const l = await one("SELECT * FROM leads WHERE id=$1 AND kind='prospect'", Number(b.lead_id)) || fail(404, 'Lead not found.');
@@ -387,7 +466,7 @@ export default async function handler(req, res) {
       await q("UPDATE leads SET stage='closed',plan=$1,setup_cents=$2,monthly_cents=$3,client_id=$4,closed_at=now()::text,updated_at=now()::text WHERE id=$5", plan.id, setup, monthly, client, l.id);
       const price = [setup ? money(setup / 100) + (plan.id === 'fix_pack' ? ' one-time' : ' setup') : '', monthly ? money(monthly / 100) + '/mo' : ''].filter(Boolean).join(' + ') || 'free';
       await event(client, 'lead_closed', `Closed: ${l.name} on ${plan.name} (${price})`, 1, 'owner');
-      return json(200, { client_id: client });
+      await runGrader('edit', false); return json(200, { client_id: client });
     }
     if (path === '/api/lead/delete' && req.method === 'POST') {
       owner(user); await q('DELETE FROM leads WHERE id=$1', Number(b.lead_id)); return json(200, { ok: true });
