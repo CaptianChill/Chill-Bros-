@@ -1,6 +1,7 @@
 // FlowHQ web app: owner, salesperson and client screens. Builds the page with DOM calls only (no innerHTML with data).
 const $ = id => document.getElementById(id);
 const main = $('main');
+const WORKING_EXAMPLE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance';
 const STAGES = ['prospect', 'intake', 'review', 'approved', 'onboarding', 'launch_ready'];
 const ROLE_NAMES = { owner: 'Owner', rep: 'Salesperson', client: 'Client' };
 const STAGE_NAMES = { prospect: 'Prospect', intake: 'Intake', review: 'Review', approved: 'Approved', onboarding: 'Onboarding', launch_ready: 'Ready to launch', cancelled: 'Cancelled' };
@@ -438,6 +439,7 @@ async function brainTab({ client }) {
     const r = await api('/api/brain/plan', { client_id: client.id, business_name: val(pf, 'business_name'), industry: val(pf, 'industry'), pain_point: val(pf, 'pain_point'), offer_id: offerSel.value });
     const sec = (t, x) => [h('h3', { text: t }), h('pre', { text: Array.isArray(x) ? x.map(v => '• ' + v).join('\n') : x })];
     planOut.replaceChildren(...sec('Discovery questions', r.discovery), ...sec('Pitch', r.pitch),
+      h('a',{class:'button ghost',href:WORKING_EXAMPLE,target:'_blank',rel:'noopener noreferrer',text:'See a working example — V Performance ↗'}),
       ...sec('Objections', Object.entries(r.objections).map(([k, v]) => `${k.replace('_', ' ')}: ${v}`)), ...sec('Close', r.close),
       ...sec('Follow-up draft', r.follow_up), ...sec('Onboarding steps', r.onboarding), ...sec('Rules', r.holds));
   }) }, h('h3', { text: `2. Pitch plan (approved list rev. ${p.revision})` }),

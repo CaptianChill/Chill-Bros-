@@ -62,7 +62,16 @@ function drawLeads(root, keepDetail = false) {
     h('span', { class: 'bot-dot', 'aria-hidden': 'true' }),
     h('span', {}, h('b', { text: 'Lead bot' }), ` grades every lead. ${solid.toLocaleString()} of ${total.toLocaleString()} are solid and posted; the rest wait in the backend.${d.bot ? ' Last run ' + when(d.bot.created_at) + '.' : ''}`),
     h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { const r = await api('/api/hub/grade', {}); await loadLeads(); toast(`Lead bot ran. ${r.changed} leads re-graded.`); }) }, 'Run bot now'));
-  if (leadUI.section === 'customers') { root.replaceChildren(stats, botBar, sections, customersView(d)); return; }
+  const guide = h('section', { class: 'hub-guide', 'aria-label': 'Your next steps' },
+    h('div', {}, h('p', { class: 'eyebrow', text: 'YOUR LEAD WORKFLOW' }), h('h2', { text: 'One step at a time.' })),
+    h('ol', {},
+      h('li', {}, h('b', { text: '1. Choose' }), h('span', { text: 'Pick business prospects, job leads, or customers below.' })),
+      h('li', {}, h('b', { text: '2. Review' }), h('span', { text: 'Start with the posted list. Check the source and evidence before using a lead.' })),
+      h('li', {}, h('b', { text: '3. Work' }), h('span', { text: 'Open a lead, record the outcome, then update its status or assignment.' }))));
+  const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Backend & bot controls' }),
+    h('p', { class: 'muted', text: 'Imported leads stay in the backend. The grader selects the posted list; it does not contact anyone or verify demand on its own.' }), botBar);
+  const reporting = h('details', { class: 'hub-tools' }, h('summary', { text: 'Totals & sales summary' }), stats);
+  if (leadUI.section === 'customers') { root.replaceChildren(guide, sections, customersView(d), tools, reporting); return; }
 
   const kind = leadUI.section, mine = counts.filter(c => c.kind === kind && (leadUI.view === 'all' || c.posted));
   const viewBar = h('div', { class: 'view-bar', role: 'group', 'aria-label': 'Which leads' },
@@ -98,7 +107,8 @@ function drawLeads(root, keepDetail = false) {
     addLeadForm(kind));
   const lead = leadUI.lead && leadUI.lead.id === leadUI.id ? leadUI.lead : rows.find(l => l.id === leadUI.id);
   const old = keepDetail ? root.querySelector('.lead-detail') : null;
-  root.replaceChildren(stats, botBar, sections, viewBar, filters, catBar, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)));
+  const advanced = h('details', { class: 'hub-tools', open: leadUI.view === 'all' }, h('summary', { text: 'Change list or refine business needs' }), viewBar, filters);
+  root.replaceChildren(guide, sections, catBar, advanced, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), tools, reporting);
 }
 
 function customersView(d) {
@@ -162,6 +172,26 @@ function leadDetail(l, d) {
       tel && !l.dnc ? h('a', { class: 'button ghost', href: 'sms:' + tel }, 'Text') : null,
       /^https:\/\//.test(l.source) ? h('a', { class: 'button ghost', href: l.source, target: '_blank', rel: 'noopener noreferrer' }, 'Source ↗') : null,
       l.client_id ? h('button', { type: 'button', class: 'ghost', onclick: () => ownerGo('client', l.client_id) }, 'Open account ↗') : null)];
+  if (l.quality && d.qualityFields) {
+    const checks=h('form',{onsubmit:action(async()=>{
+      const qualification=Object.fromEntries(d.qualityFields.map(f=>[f.id,checks.elements[f.id]?.value||'']));
+      const contacts=Object.fromEntries(['contact_name','phone','email','address'].map(k=>[k,checks.elements[k].value]));
+      const r=await api('/api/lead/qualify',{lead_id:l.id,qualification,...contacts});leadUI.dirty=false;await loadLeads();toast(r.quality.complete?'Checklist complete. Ranking and duplicate checks still apply.':`Saved. ${r.quality.missing.length} requirements remain.`);
+    })});
+    checks.append(h('h4',{text:'1. Confirm the contact'}));
+    for(const [id,label,type] of [['contact_name','Decision-maker name','text'],['phone','Direct phone','tel'],['email','Direct email','email'],['address','Service location / address','text']])checks.append(...field(label,h('input',{name:id,type,value:l[id]||'',oninput:markDirty})));
+    for(const f of d.qualityFields.filter(f=>f.id!==(job?'offer_fit':'job_details'))){
+      if(f.id==='confirmed_need')checks.append(h('h4',{text:'2. Understand their need and benefit'}));
+      if(f.id==='contact_basis')checks.append(h('h4',{text:'3. Verify evidence and the next step'}));
+      const input=h('input',{name:f.id,type:f.type,value:l.quality.data[f.id]||'',maxlength:1500,oninput:markDirty});
+      checks.append(...field(f.label,input));
+    }
+    checks.append(h('button',{type:'submit',text:'Save & check completeness'}));
+    out.push(h('section',{class:'quality-check'},h('h3',{text:l.quality.complete?'Complete checklist':'Information still needed'}),
+      h('p',{class:'muted',text:'Complete means documented and ready for the next sales step. It does not guarantee a sale. Never guess missing details.'}),
+      h('ul',{},l.quality.missing.map(text=>h('li',{text}))),
+      h('details',{},h('summary',{text:'Complete the lead checklist'}),checks)));
+  }
   if (job) {
     const assign = h('select', { 'aria-label': 'Assign to customer' }, h('option', { value: '', text: 'Not assigned' }), customers.filter(c => c.client_id).map(c => h('option', { value: c.client_id, text: c.name, selected: c.client_id === l.assigned_client })));
     out.push(h('div', { class: 'stage-buttons', role: 'group', 'aria-label': 'Lead status' }, Object.keys(JOB_STAGE_NAMES).map(s => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(l.stage === s), onclick: action(async () => save({ stage: s }, 'Marked ' + JOB_STAGE_NAMES[s] + '.')) }, JOB_STAGE_NAMES[s]))),
@@ -177,6 +207,8 @@ function leadDetail(l, d) {
     const script = callScript(l);
     out.push(h('div', { class: 'stage-buttons', role: 'group', 'aria-label': 'Move this lead' }, ['new', 'contacted', 'interested', 'lost'].map(s => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(l.stage === s), onclick: action(async () => save({ stage: s }, 'Moved to ' + LEAD_STAGE_NAMES[s] + '.')) }, LEAD_STAGE_NAMES[s]))),
       h('div', { class: 'script-box' }, h('div', { class: 'section-head' }, h('h3', { text: 'Call script' }), h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { await navigator.clipboard.writeText(script); toast('Script copied.'); }) }, 'Copy')), h('pre', { text: script })),
+      h('a',{class:'button ghost',href:WORKING_EXAMPLE,target:'_blank',rel:'noopener noreferrer',text:'See a working example — V Performance ↗'}),
+      h('p',{class:'muted',text:'Use this as a website example. Verify any feature or integration before offering it to this customer.'}),
       pricing(l, plans, commission));
   }
   out.push(job ? null : h('div', { class: 'lead-grid' }, h('div', {}, ...field('Lane', laneSel)), h('div', {}, ...field('They need', needSel))), ...field('Notes', notes),
@@ -220,7 +252,9 @@ function pricing(l, plans, commission) {
     leadUI.dirty = false; leadUI.stage = 'closed'; await refresh(); await loadLeads();
     toast(createAcct.checked ? 'Sale closed. Their FlowHQ account is on Overview.' : 'Sale closed.');
   }) }, '✓ Mark closed');
+  if(!l.quality?.complete){close.disabled=true;close.title='Complete the lead checklist first.';}
   const wrap = h('div', { class: 'pricing' }, h('h3', { text: 'What are they paying?' }), boxes, custom, summary,
+    !l.quality?.complete?h('p',{class:'hint',text:'Before closing: complete the contact, need, customer benefit and next-step checklist above.'}):null,
     h('label', { class: 'check' }, createAcct, 'Also create their FlowHQ account (starts at Prospect)'), close);
   update();
   return wrap;
@@ -228,23 +262,22 @@ function pricing(l, plans, commission) {
 
 function callScript(l) {
   const me = (state.dash?.user?.name || 'your name').split(' ')[0];
-  const trade = l.trade || 'local service';
-  const proof = l.rating && l.reviews ? `${l.rating} stars across ${l.reviews} reviews` : 'really strong reviews';
-  const site = l.need !== 'leads', leads = l.need !== 'website';
-  const lines = [];
-  lines.push(l.lane === 'hot'
-    ? `OPEN: "Hi, is this the owner of ${l.name}? This is ${me} with FlowHQ, here in San Antonio. I saw you're getting the business going and looking for more customers, so I'll keep this to 30 seconds."`
-    : `OPEN: "Hi, is this the owner of ${l.name}? This is ${me} with FlowHQ, here in San Antonio. I'll keep this to 30 seconds."`);
-  if (site) lines.push(`HOOK: "I was looking up ${trade} in town and you came up with ${proof}. That beats most companies with big websites. But when someone searches for you there's no website to land on, just the Google listing, and people comparing three companies usually call the one with a site."`,
-    `OFFER: "We build that for local ${trade} businesses: a clean site, a quote and booking page, and your reviews up front. Live in about a week, and we keep it running."`);
-  if (leads) lines.push(`${site ? 'ADD' : 'HOOK'}: "${site ? 'We also' : `You've clearly got the work down, ${proof}. We`} find ${trade} jobs before they hit the big lead sites, from San Antonio public records like permits, inspections and 311 reports, ranked by urgency. Each lead goes to no more than 3 companies, not 10."`);
-  lines.push(site ? `ASK: "Can I text you a quick example of what yours would look like?"` : `ASK: "Can I send you one free lead this week so you can judge it yourself?"`);
-  lines.push('', 'IF THEY SAY…',
-    `"Word of mouth keeps me busy." → "That's what your reviews say. This makes sure the people who hear about you can find you and book without a callback."`,
-    `"How much?" → ${site ? '"Launch is $297 a month and $599 to set up. We have 10 founding spots on Growth at $349 a month and $499 setup, locked for a year."' : ''}${site && leads ? ' ' : ''}${leads ? '"The first lead is free. After that it is $49 for 10, or $99 a month founding price for up to 4 every Monday."' : ''}`,
-    `"Send me some info." → "Sure. What's the best number to text, and is Thursday or Friday better for a 5-minute follow-up?"`,
-    `"Not interested." → "Fair enough. Is it timing, or just not a need right now?" Then thank them and mark the lead Lost if they say stop.`,
-    '', `CLOSE: ${site ? `"If I have a site with ${l.name} on it ready to show you by Friday, will you take a look?"` : '"Want me to send that free lead to this number?"'}`,
-    '', 'RULES: Call 9am–9pm Mon–Sat, noon–9pm Sun. If they ask you to stop, stop and mark them Lost. Only quote the prices on this page.');
-  return lines.join('\n');
+  const q = l.quality?.data || {};
+  return [
+    `PREP: Check the source, named decision-maker, contact basis and do-not-contact status. Missing evidence is a question, never a sales claim.`,
+    `OPEN: "Hi, this is ${me} with FlowHQ. Is now a suitable time for a short question about how ${l.name} handles new work?"`,
+    `1 / WHY THEY NEED IT: "What is getting in the way of your business right now: missed calls, booking appointments, no-shows, quoting, keeping the schedule full, or something else?"`,
+    `2 / CUSTOMER BENEFIT: "What does that problem cost in staff time or profitable jobs? What would improving it let you do?"`,
+    `Recorded need: ${q.confirmed_need || 'Not confirmed — ask first.'}`,
+    `Recorded business impact: ${q.business_impact || 'Not confirmed — do not assume savings or demand.'}`,
+    `3 / CHECK THE NUMBERS: "What is your current baseline, and what improvement would make a solution worth its total cost?" Use customer-provided figures. Profit per extra job means revenue less variable costs. Account for setup, monthly fees and implementation time; do not count the same benefit twice.`,
+    `4 / MATCH THE SOLUTION: Only demonstrate capabilities that solve the confirmed problem. For appointment scheduling, first confirm missed bookings, no-shows or time spent arranging visits, then show the booking workflow. Do not promise more appointments or assume integrations work.`,
+    `WORKING EXAMPLE: ${WORKING_EXAMPLE} — V Performance. Ask permission to share it after confirming their need. This is a website example, not proof of results or every proposed feature.`,
+    `5 / VERIFY FIT: "Do you have capacity for the work? Who approves a new tool? Which existing systems, budget and timing must we work with?"`,
+    `6 / NEXT STEP: If value and fit are clear, agree to a focused demonstration or written quote using owner-approved claims and prices. If value is unclear, keep researching or mark it unqualified.`,
+    `PRICE QUESTION: Review the approved written scope and total cost in relation to their confirmed benefit. No invented discounts, free leads, exclusivity, delivery dates or ROI guarantees.`,
+    `ALREADY BUSY: "Would solving this still save useful time or improve the work you already have?" If not, do not push extra work.`,
+    `NOT INTERESTED / STOP: Thank them, stop, and record the do-not-contact request. Do not turn a refusal into another pitch.`,
+    `CLOSE: "Based on the problem and success measure we agreed on, would a demonstration be useful?" Record the agreed next action, owner and date. Do not send anything without separate authorization.`
+  ].join('\n\n');
 }

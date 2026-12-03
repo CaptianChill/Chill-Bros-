@@ -4,6 +4,7 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypt
 import { q, one } from '../lib/db.js';
 import { FORMS, validateSubmission } from '../lib/intake.js';
 import { policyInput, salesPlan, researchBusiness } from '../lib/flowbrain.js';
+import { QUALITY_FIELDS, assessLead, cleanQualification } from '../lib/lead-quality.js';
 
 const hash = x => createHash('sha256').update(x).digest('hex');
 const secret = () => randomBytes(32).toString('base64url');
@@ -99,14 +100,14 @@ const COLS = 'name,trade,phone,address,notes,source,category,email,website,conta
 const colVals = f => COLS.split(',').map(c => f[c]);
 async function hubMeta() {
   const [counts, totals, founding, customers, version] = await Promise.all([
-    q('SELECT kind,lane,stage,source_system,category,(tier=\'solid\') posted,count(*)::int n FROM leads GROUP BY 1,2,3,4,5,6'),
+    q('SELECT kind,lane,stage,source_system,category,(tier=\'solid\' AND complete=1) posted,count(*)::int n FROM leads GROUP BY 1,2,3,4,5,6'),
     one("SELECT count(*)::int customers,coalesce(sum(monthly_cents),0)::int mrr,coalesce(sum(setup_cents),0)::int upfront FROM leads WHERE kind='prospect' AND stage='closed'"),
     q("SELECT plan,count(*)::int n FROM leads WHERE stage='closed' GROUP BY 1"),
     q("SELECT l.id,l.name,l.client_id,l.plan,l.setup_cents,l.monthly_cents,l.closed_at,(SELECT count(*)::int FROM leads j WHERE j.kind='job' AND j.assigned_client=l.client_id AND l.client_id IS NOT NULL) leads_assigned FROM leads l WHERE l.kind='prospect' AND l.stage='closed' ORDER BY l.closed_at,l.id"),
     one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'') v FROM leads")]);
-  const bot = await one("SELECT bot,detail,created_at FROM bot_runs ORDER BY id DESC LIMIT 1");
+  const bot = await one("SELECT bot,detail,created_at FROM bot_runs WHERE bot='grader' ORDER BY id DESC LIMIT 1");
   const used = id => founding.find(f => f.plan === id)?.n || 0;
-  return { counts, totals, customers, bot, version: version.v, plans: PLANS.map(p => p.founding ? { ...p, spots_left: Math.max(0, p.founding - used(p.id)) } : p), commission: { setup: 0.2, monthly: 0.15 } };
+  return { counts, totals, customers, bot, qualityFields: QUALITY_FIELDS, version: version.v, plans: PLANS.map(p => p.founding ? { ...p, spots_left: Math.max(0, p.founding - used(p.id)) } : p), commission: { setup: 0.2, monthly: 0.15 } };
 }
 async function leadList(params) {
   const where = ['kind=$1'], vals = [params.get('kind') === 'job' ? 'job' : 'prospect'];
@@ -115,7 +116,7 @@ async function leadList(params) {
   if ([...LEAD_STAGES, ...JOB_STAGES].includes(params.get('stage'))) add('stage=?', params.get('stage'));
   if (params.get('source')) add('source_system=?', clean(params.get('source'), 40));
   if (params.get('category')) add('category=?', clean(params.get('category'), 80));
-  if (params.get('view') !== 'all') add("tier=?", 'solid');
+  if (params.get('view') !== 'all') { add("tier=?", 'solid');where.push('complete=1'); }
   const term = clean(params.get('q') || '', 80);
   if (term) add("(name ILIKE ? OR phone ILIKE $X OR category ILIKE $X OR trade ILIKE $X OR address ILIKE $X)".replaceAll('$X', '$' + (vals.length + 1)), '%' + term + '%');
   const offset = Math.max(0, Math.min(100000, parseInt(params.get('offset'), 10) || 0));
@@ -123,7 +124,7 @@ async function leadList(params) {
   const [rows, { n }] = await Promise.all([
     q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, (tier='solid') DESC, grade DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
     one(`SELECT count(*)::int n FROM leads WHERE ${w}`, ...vals)]);
-  return { rows, total: n, offset };
+  return { rows: rows.map(l=>({...l,quality:assessLead(l)})), total: n, offset };
 }
 
 // ---------- Lead bot: grades every lead so only solid ones are posted ----------
@@ -146,14 +147,18 @@ WITH g AS (
   FROM leads)
 UPDATE leads l SET grade=g.grade,
   tier = CASE WHEN l.dnc=1 THEN 'blocked'
-    WHEN l.stage IN ('closed','sent','won','assigned') THEN 'solid'
     WHEN g.dup > 1 THEN 'dupe'
-    WHEN g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END,
+    WHEN l.complete=1 AND g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END,
   graded_at=now()::text
 FROM g WHERE g.id=l.id AND (l.grade IS DISTINCT FROM g.grade OR l.graded_at IS NULL OR l.tier <> CASE WHEN l.dnc=1 THEN 'blocked'
-    WHEN l.stage IN ('closed','sent','won','assigned') THEN 'solid' WHEN g.dup > 1 THEN 'dupe'
-    WHEN g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END)`;
+    WHEN g.dup > 1 THEN 'dupe'
+    WHEN l.complete=1 AND g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END)`;
 async function runGrader(who, log = true) {
+  const leads=await q('SELECT * FROM leads ORDER BY id');
+  for(let i=0;i<leads.length;i+=100){
+    const batch=leads.slice(i,i+100).map(l=>({id:l.id,updated_at:l.updated_at,complete:assessLead(l).complete?1:0}));
+    await q('UPDATE leads l SET complete=x.complete FROM jsonb_to_recordset($1::jsonb) AS x(id integer,updated_at text,complete integer) WHERE l.id=x.id AND l.updated_at IS NOT DISTINCT FROM x.updated_at AND l.complete IS DISTINCT FROM x.complete',JSON.stringify(batch));
+  }
   const r = await q(GRADE_SQL + ' RETURNING l.id');
   if (!log) return { changed: r.length };
   const t = await q('SELECT tier,count(*)::int n FROM leads GROUP BY 1');
@@ -165,8 +170,10 @@ async function runGrader(who, log = true) {
 const INGEST_COLS = ['kind','source_ref','name','trade','category','phone','email','contact_name','address','summary','score','source','dnc','stage','signal_at','verified','lane','need'];
 async function ingest(source, rows) {
   if (!/^[a-z_]{2,40}$/.test(source)) fail(400, 'Bad source.');
-  if (!Array.isArray(rows) || rows.length > 1000) fail(400, 'Send 1 to 1000 rows.');
-  const clean1 = rows.filter(r => r && typeof r.name === 'string' && r.name.trim() && r.source_ref).map(r => Object.fromEntries(INGEST_COLS.map(c => [c, r[c] ?? null])));
+  if (!Array.isArray(rows) || !rows.length || rows.length > 100) fail(400, 'Send 1 to 100 rows per batch.');
+  const clean1 = [...new Map(rows.filter(r => r && typeof r.name === 'string' && r.name.trim() && r.source_ref).map(r => {
+    const row=Object.fromEntries(INGEST_COLS.map(c => [c, r[c] ?? null]));row.source_ref=String(row.source_ref).trim().slice(0,200);return [row.source_ref,row];
+  })).values()];
   if (!clean1.length) return 0;
   const defs = INGEST_COLS.map(c => `${c} ${['dnc','verified'].includes(c) ? 'integer' : 'text'}`).join(',');
   const r = await q(`INSERT INTO leads(source_system,${INGEST_COLS.join(',')})
@@ -180,7 +187,8 @@ async function ingest(source, rows) {
       contact_name=CASE WHEN EXCLUDED.contact_name<>'' THEN EXCLUDED.contact_name ELSE leads.contact_name END, address=EXCLUDED.address, summary=EXCLUDED.summary,
       score=EXCLUDED.score, source=EXCLUDED.source, signal_at=EXCLUDED.signal_at, verified=EXCLUDED.verified, dnc=GREATEST(leads.dnc,EXCLUDED.dnc),
       stage=CASE WHEN leads.stage IN ('available','new') AND EXCLUDED.stage IN ('won','dead') THEN EXCLUDED.stage ELSE leads.stage END,
-      updated_at=now()::text
+      qualification=jsonb_set(leads.qualification::jsonb,'{recheck_required}','true'::jsonb)::text,
+      complete=0,tier=CASE WHEN GREATEST(leads.dnc,EXCLUDED.dnc)=1 THEN 'blocked' ELSE 'hold' END,updated_at=now()::text
     RETURNING id`, source, JSON.stringify(clean1));
   return r.length;
 }
@@ -198,7 +206,7 @@ export default async function handler(req, res) {
     const keyOk = (given, env) => { const want = process.env[env]; return Boolean(want && given && timingSafeEqual(Buffer.from(hash(String(given))), Buffer.from(hash(want)))); };
     if (pathname === '/api/hub/ingest' && req.method === 'POST') {
       if (!keyOk(req.headers['x-flowhq-key'], 'FLOWHQ_SYNC_KEY')) fail(403, 'Not allowed.');
-      const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+      const body = typeof req.body === 'string' ? checked(()=>JSON.parse(req.body)) : req.body;
       const n = await ingest(String(body?.source || ''), body?.rows);
       await q("INSERT INTO bot_runs(bot,detail) VALUES('sync',$1)", JSON.stringify({ source: body.source, rows: n }));
       const graded = body?.grade === false ? null : await runGrader('sync');
@@ -206,7 +214,7 @@ export default async function handler(req, res) {
     }
     if (pathname === '/api/cron/grade' && req.method === 'GET') {
       const bearer = String(req.headers.authorization || '').replace(/^Bearer /, '');
-      if (!keyOk(bearer, 'CRON_SECRET') && !keyOk(url.searchParams.get('key'), 'CRON_SECRET')) fail(403, 'Not allowed.');
+      if (!keyOk(bearer, 'CRON_SECRET')) fail(403, 'Not allowed.');
       return json(200, await runGrader('daily'));
     }
     let b = {};
@@ -426,7 +434,17 @@ export default async function handler(req, res) {
     if (path === '/api/leads' && req.method === 'GET') {
       owner(user); const [meta, list] = await Promise.all([hubMeta(), leadList(url.searchParams)]);
       const lead = url.searchParams.get('id') ? await one('SELECT * FROM leads WHERE id=$1', Number(url.searchParams.get('id'))) : null;
-      return json(200, { ...meta, ...list, lead });
+      return json(200, { ...meta, ...list, lead:lead?{...lead,quality:assessLead(lead)}:null });
+    }
+    if (path === '/api/lead/qualify' && req.method === 'POST') {
+      owner(user);
+      const l=await one('SELECT * FROM leads WHERE id=$1',Number(b.lead_id))||fail(404,'Lead not found.');
+      const qualification=JSON.stringify(checked(()=>cleanQualification(b.qualification)));
+      const contacts=Object.fromEntries(['contact_name','phone','email','address'].map(k=>[k,clean(b[k]??l[k],k==='address'?200:160)]));
+      const quality=assessLead({...l,...contacts,qualification});
+      await q('UPDATE leads SET qualification=$1,complete=$2,contact_name=$3,phone=$4,email=$5,address=$6,updated_at=now()::text WHERE id=$7',qualification,quality.complete?1:0,contacts.contact_name,contacts.phone,contacts.email,contacts.address,l.id);
+      await runGrader('checklist');
+      return json(200,{quality});
     }
     if (path === '/api/leads' && req.method === 'POST') {
       owner(user); const f = leadFields(b);
@@ -457,6 +475,7 @@ export default async function handler(req, res) {
     if (path === '/api/lead/close' && req.method === 'POST') {
       owner(user); const l = await one("SELECT * FROM leads WHERE id=$1 AND kind='prospect'", Number(b.lead_id)) || fail(404, 'Lead not found.');
       if (l.stage === 'closed') fail(409, 'This lead is already closed.');
+      const readiness=assessLead(l);if(!readiness.complete)fail(409,'Complete the lead checklist before closing: '+readiness.missing.join('; '));
       const plan = PLANS.find(p => p.id === b.plan) || fail(400, 'Pick what they are paying for.');
       const setup = plan.id === 'custom' ? dollarsToCents(b.setup) : plan.setup * 100;
       const monthly = plan.id === 'custom' ? dollarsToCents(b.monthly) : plan.monthly * 100;

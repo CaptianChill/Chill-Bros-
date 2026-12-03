@@ -43,6 +43,8 @@ ALTER TABLE leads ADD COLUMN IF NOT EXISTS tier text NOT NULL DEFAULT 'hold';
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS signal_at text;
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS verified integer NOT NULL DEFAULT 0;
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS graded_at text;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS qualification text NOT NULL DEFAULT '{}';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS complete integer NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS bot_runs(id serial PRIMARY KEY,bot text NOT NULL,detail text NOT NULL,created_at text DEFAULT ${NOW});
 CREATE UNIQUE INDEX IF NOT EXISTS leads_source ON leads(source_system,source_ref);
 CREATE INDEX IF NOT EXISTS leads_kind_stage ON leads(kind,stage);
