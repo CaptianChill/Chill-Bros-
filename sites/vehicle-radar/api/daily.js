@@ -1,23 +1,21 @@
-// The daily run: new BookedUp bills on each shop's billing date, then due review requests and service reminders.
+// The daily run: new BookedUp bills (drafts for the owner to approve) on each shop's billing date, then due review requests and service reminders.
 // GET  (Authorization: Bearer CRON_SECRET) is the Vercel cron.
 // POST (x-admin-pin) runs it now from the owner console.
 import crypto from 'node:crypto';
 import { db, noStore, rateLimit, clientIp, setupPending } from './_util.js';
 import { runBilling } from './_billing.js';
 import { runFollowups } from './_followups.js';
-import { notify, buyerRow, siteUrl, BOOKEDUP_BRAND } from './_notify.js';
+import { notify, BOOKEDUP_BRAND } from './_notify.js';
 
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && crypto.timingSafeEqual(
   crypto.createHash('sha256').update(a).digest(), crypto.createHash('sha256').update(b).digest());
 
 export async function runDaily(sql, today) {
+  // New bills are drafts: the owner gets one heads-up and approves them on the console before any shop sees them.
   const bills = await runBilling(sql, today);
-  for (const bill of bills) {
-    const shop = await buyerRow(sql, bill.buyer_id).catch(() => null);
-    if (shop) await notify(sql, 'bill_sent', { brand: BOOKEDUP_BRAND, shop, description: bill.description, amountCents: bill.amount_cents, link: `${siteUrl()}/bill?b=${encodeURIComponent(bill.bill_token)}` }, `bill:${bill.id}`);
-  }
+  if (bills.length) await notify(sql, 'approvals_waiting', { brand: BOOKEDUP_BRAND, shop: null, count: bills.length, totalCents: bills.reduce((n, b) => n + Number(b.amount_cents), 0) }, `approvals:${bills.map((b) => b.id).join(',')}`);
   const followups = await runFollowups(sql);
-  return { bills_created: bills.length, followups_sent: followups.sent, followups_skipped: followups.skipped };
+  return { bills_drafted: bills.length, followups_sent: followups.sent, followups_skipped: followups.skipped };
 }
 
 export default async function handler(req, res) {

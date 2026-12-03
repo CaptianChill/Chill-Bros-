@@ -5,6 +5,7 @@
 // Every day after that, the daily run (api/daily.js) creates the next bill on the shop's billing date.
 // Bills are paid by card through BookedUp's own Square account (bill page /bill?b=<token>) or marked
 // paid by the owner. Nothing here charges a card by itself: the shop taps Pay on its bill.
+// Bills made by the daily run start as drafts and reach the shop only after the owner approves them.
 import crypto from 'node:crypto';
 import { planById } from './_plans.js';
 
@@ -67,24 +68,25 @@ export function billsDue(billing, today = ymd(new Date())) {
 }
 
 // Creates any missing bills for one shop. Returns the newly created rows.
-export async function ensureBills(sql, buyerId, billing, today) {
+// status 'open' = sent to the shop now (the owner clicked Start billing); 'draft' = waits for the owner's OK.
+export async function ensureBills(sql, buyerId, billing, today, status = 'open') {
   const created = [];
   for (const bill of billsDue(billing, today)) {
-    const [row] = await sql`INSERT INTO vr_shop_bills(buyer_id,kind,period,description,amount_cents,bill_token,request_key,due_at)
-      VALUES(${buyerId},${bill.kind},${bill.period},${bill.description},${bill.amount * 100},${crypto.randomBytes(24).toString('base64url')},${crypto.randomUUID()},${bill.due + 'T15:00:00Z'}::timestamptz)
+    const [row] = await sql`INSERT INTO vr_shop_bills(buyer_id,kind,period,description,amount_cents,bill_token,request_key,due_at,status)
+      VALUES(${buyerId},${bill.kind},${bill.period},${bill.description},${bill.amount * 100},${crypto.randomBytes(24).toString('base64url')},${crypto.randomUUID()},${bill.due + 'T15:00:00Z'}::timestamptz,${status === 'draft' ? 'draft' : 'open'})
       ON CONFLICT(buyer_id,kind,period) DO NOTHING RETURNING *`;
     if (row) created.push(row);
   }
   return created;
 }
 
-// Daily: new bills for every active shop with billing turned on.
+// Daily: new bills for every active shop with billing turned on. They are drafts: the owner approves each one before the shop gets it.
 export async function runBilling(sql, today) {
   const shops = await sql`SELECT b.id,s.config->'billing' AS billing FROM buyers b JOIN vr_business_settings s ON s.buyer_id=b.id
     WHERE b.active AND s.config ? 'billing' AND coalesce((s.config->'billing'->>'paused')::boolean,false)=false`;
   const created = [];
   for (const shop of shops) {
-    try { created.push(...await ensureBills(sql, shop.id, shop.billing, today)); }
+    try { created.push(...await ensureBills(sql, shop.id, shop.billing, today, 'draft')); }
     catch (e) { console.error('[billing] shop skipped', shop.id, e?.code || e?.name); }
   }
   return created;

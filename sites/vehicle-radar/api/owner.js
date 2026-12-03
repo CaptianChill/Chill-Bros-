@@ -5,6 +5,7 @@ import { liveStatus, features } from './_status.js';
 import { normalizeBilling, ensureBills, FOUNDING } from './_billing.js';
 import { notify, buyerRow, siteUrl, BOOKEDUP_BRAND } from './_notify.js';
 import { publicUrls } from './_shops.js';
+import { syncPayouts, RATES } from './_commission.js';
 import { db, body, clean, OWNER_LEAD_STATUSES, noStore, rateLimit, clientIp, configuredVPerformanceBuyerId, VPERFORMANCE_BUYER_NAMES } from './_util.js';
 
 const CARD_STATUSES = ['new', 'working', 'sent', 'won', 'dead'];
@@ -121,8 +122,18 @@ export default async function handler(req, res) {
         optional(sql`SELECT id, buyer_id, kind, period, description, amount_cents, status, bill_token, due_at, created_at, paid_at, paid_method, receipt_url FROM vr_shop_bills ORDER BY created_at DESC LIMIT 500`),
         optional(sql`SELECT buyer_id, kind, status, count(*)::int AS n, min(due_at) FILTER (WHERE status = 'scheduled') AS next_due FROM vr_followups GROUP BY 1, 2, 3`),
       ]);
+      // Reps and commission owed. Payout lines are created here for newly paid bills (idempotent).
+      let repsReady = true;
+      try { await syncPayouts(sql); } catch (e) { if (!missingTable(e)) throw e; repsReady = false; }
+      const [reps, repClients, payouts] = await Promise.all([
+        optional(sql`SELECT id, name, phone, email, active, created_at FROM vr_reps ORDER BY active DESC, name LIMIT 500`),
+        optional(sql`SELECT buyer_id, rep_id, since FROM vr_rep_clients LIMIT 2000`),
+        optional(sql`SELECT po.id, po.rep_id, po.bill_id, po.buyer_id, po.rate_bp, po.amount_cents, po.status, po.check_no, po.note, po.created_at, po.paid_at,
+            sb.description AS bill_description, sb.amount_cents AS bill_cents, sb.paid_at AS bill_paid_at
+          FROM vr_rep_payouts po JOIN vr_shop_bills sb ON sb.id = po.bill_id ORDER BY po.status = 'owed' DESC, po.created_at DESC LIMIT 1000`),
+      ]);
       const links = Object.fromEntries(buyers.map((b) => [b.id, publicUrls(b, { slug: pipeline.find((p) => Number(p.buyer_id) === Number(b.id))?.slug })]));
-      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, bills, followups, links, status: liveStatus(), founding: FOUNDING, plans: plansWithStatus(features()), reviewed, reviewsReady, setupApplied, setupError, websiteRoutingReady: Boolean(websiteBuyer) });
+      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, bills, followups, reps, repClients, payouts, repsReady, rates: RATES, links, status: liveStatus(), founding: FOUNDING, plans: plansWithStatus(features()), reviewed, reviewsReady, setupApplied, setupError, websiteRoutingReady: Boolean(websiteBuyer) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     let b;
@@ -294,7 +305,7 @@ export default async function handler(req, res) {
       }
       case 'bill_void': {
         if (!positiveId(b.id)) return res.status(400).json({ error: 'Choose a bill.' });
-        const [row] = await sql`UPDATE vr_shop_bills SET status = 'void', note = ${clean(b.note, 300) || 'Cancelled by owner'} WHERE id = ${Number(b.id)} AND status = 'open' RETURNING id`;
+        const [row] = await sql`UPDATE vr_shop_bills SET status = 'void', note = ${clean(b.note, 300) || 'Cancelled by owner'} WHERE id = ${Number(b.id)} AND status IN ('open', 'draft') RETURNING id`;
         return row ? res.status(200).json({ ok: true }) : res.status(409).json({ error: 'Only open bills can be cancelled.' });
       }
       case 'bill_resend': {
@@ -303,6 +314,64 @@ export default async function handler(req, res) {
         if (!bill) return res.status(409).json({ error: 'Only open bills can be sent.' });
         const sent = await notify(sql, 'bill_sent', { brand: BOOKEDUP_BRAND, shop: await buyerRow(sql, bill.buyer_id), description: bill.description, amountCents: bill.amount_cents, link: `${siteUrl()}/bill?b=${encodeURIComponent(bill.bill_token)}` }, `bill:${bill.id}:${Math.floor(Date.now() / 60000)}`);
         return res.status(200).json({ ok: true, sent: sent.length, statuses: sent.map((r) => r.status) });
+      }
+      // ---- Needs your OK: the daily run's draft bills reach a shop only after the owner approves them.
+      case 'bill_approve': {
+        const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).filter(positiveId).map(Number).slice(0, 200);
+        if (!ids.length) return res.status(400).json({ error: 'Choose a bill.' });
+        const approved = await sql`UPDATE vr_shop_bills SET status = 'open' WHERE id = ANY(${ids}::bigint[]) AND status = 'draft' RETURNING *`;
+        let sent = 0;
+        for (const bill of approved) {
+          const shop = await buyerRow(sql, bill.buyer_id).catch(() => null);
+          if (shop) sent += (await notify(sql, 'bill_sent', { brand: BOOKEDUP_BRAND, shop, description: bill.description, amountCents: bill.amount_cents, link: `${siteUrl()}/bill?b=${encodeURIComponent(bill.bill_token)}` }, `bill:${bill.id}`)).length;
+        }
+        return res.status(200).json({ ok: true, approved: approved.length, sent });
+      }
+      case 'bill_skip': {
+        if (!positiveId(b.id)) return res.status(400).json({ error: 'Choose a bill.' });
+        const [row] = await sql`UPDATE vr_shop_bills SET status = 'void', note = ${clean(b.note, 300) || 'Skipped by owner'} WHERE id = ${Number(b.id)} AND status = 'draft' RETURNING id`;
+        return row ? res.status(200).json({ ok: true }) : res.status(409).json({ error: 'This bill was already approved or skipped.' });
+      }
+      // ---- Reps: who brought in which client, and the checks the owner writes them.
+      case 'rep_create': {
+        const name = clean(b.name, 120);
+        if (!name) return res.status(400).json({ error: 'Rep name is required.' });
+        const email = clean(b.email, 160);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email.' });
+        const [rep] = await sql`INSERT INTO vr_reps (name, phone, email) VALUES (${name}, ${clean(b.phone, 40)}, ${email}) RETURNING *`;
+        return res.status(200).json({ ok: true, rep });
+      }
+      case 'rep_active': {
+        if (!positiveId(b.id) || typeof b.active !== 'boolean') return res.status(400).json({ error: 'Choose a rep.' });
+        const [row] = await sql`UPDATE vr_reps SET active = ${b.active} WHERE id = ${Number(b.id)} RETURNING id`;
+        return updated(row);
+      }
+      case 'client_rep': {
+        // Link a client to the rep who signed them. Commission counts only payments from this moment on.
+        if (!positiveId(b.buyer_id)) return res.status(400).json({ error: 'Choose a client.' });
+        if (b.rep_id === null) { await sql`DELETE FROM vr_rep_clients WHERE buyer_id = ${Number(b.buyer_id)}`; return res.status(200).json({ ok: true }); }
+        if (!positiveId(b.rep_id)) return res.status(400).json({ error: 'Choose a rep.' });
+        const [row] = await sql`INSERT INTO vr_rep_clients (buyer_id, rep_id)
+          SELECT bu.id, r.id FROM buyers bu, vr_reps r WHERE bu.id = ${Number(b.buyer_id)} AND r.id = ${Number(b.rep_id)} AND r.active
+          ON CONFLICT (buyer_id) DO UPDATE SET rep_id = EXCLUDED.rep_id, since = CASE WHEN vr_rep_clients.rep_id = EXCLUDED.rep_id THEN vr_rep_clients.since ELSE now() END
+          RETURNING buyer_id`;
+        return updated(row);
+      }
+      case 'payout_paid': {
+        // The owner wrote the check. This only records it; the app never sends money.
+        if (!positiveId(b.id)) return res.status(400).json({ error: 'Choose a payout.' });
+        const checkNo = clean(b.check_no, 40);
+        if (!checkNo) return res.status(400).json({ error: 'Enter the check number.' });
+        const [row] = await sql`UPDATE vr_rep_payouts SET status = 'paid', check_no = ${checkNo}, paid_at = now() WHERE id = ${Number(b.id)} AND status = 'owed' RETURNING id`;
+        return row ? res.status(200).json({ ok: true }) : res.status(409).json({ error: 'This payout is already paid or voided.' });
+      }
+      case 'payout_void': {
+        // Clawback or correction: the line stays on record with the reason.
+        if (!positiveId(b.id)) return res.status(400).json({ error: 'Choose a payout.' });
+        const note = clean(b.note, 300);
+        if (!note) return res.status(400).json({ error: 'Say why (for example: client cancelled within 60 days).' });
+        const [row] = await sql`UPDATE vr_rep_payouts SET status = 'void', note = ${note} WHERE id = ${Number(b.id)} AND status = 'owed' RETURNING id`;
+        return row ? res.status(200).json({ ok: true }) : res.status(409).json({ error: 'Only owed payouts can be voided.' });
       }
       case 'test_message': {
         const sent = await notify(sql, 'test_message', { brand: BOOKEDUP_BRAND, shop: null }, `test:${Date.now()}`);
