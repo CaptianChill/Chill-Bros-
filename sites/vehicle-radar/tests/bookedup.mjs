@@ -6,6 +6,8 @@ import { slugify, validSlug } from '../api/_shops.js';
 import { followupSettings } from '../api/_followups.js';
 import { adminGate, PER_IP } from '../api/_auth.js';
 import { buildMessages } from '../api/_notify.js';
+import { runChecks, recordFindings } from '../api/_watch.js';
+import { setAsideFor, nextEstimateDue } from '../api/_setaside.js';
 let pass = 0, fail = 0;
 async function test(name, fn) { try { await fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, e.message); } }
 const saved = { ...process.env };
@@ -142,6 +144,41 @@ await test('review and reminder emails carry an unsubscribe link and the shop ad
   const m = buildMessages('service_reminder', { customer: { name: 'Pat', email: 'pat@example.com' }, shop, skipShop: true, months: 6, title: 'repair', unsubscribe: 'https://x.test/unsubscribe?t=abc' });
   const email = m.find((x) => x.channel === 'email');
   assert.match(email.html, /unsubscribe\?t=abc/); assert.match(email.body, /Unsubscribe: https:\/\/x\.test/); assert.match(email.html, /1 Main St/);
+});
+
+await test('watchdog: finds problems, never touches bills, and alerts once per problem', async () => {
+  process.env.ADMIN_PIN = 'short'; process.env.OWNER_NOTIFY_EMAIL = 'owner@example.com';
+  const calls = [];
+  const sql = async (st, ...v) => { const q = st.join('?'); calls.push(q);
+    if (/to_regclass/.test(q)) return [{ name: 'x', ready: true }];
+    if (/FROM vr_auth_failures/.test(q) && /count/.test(q)) return [{ n: 70, ips: 3 }];
+    if (/FROM leads WHERE buyer_id IS NULL/.test(q)) return [{ n: 2 }];
+    if (/FROM leads WHERE created_at > now\(\) - interval '1 hour'/.test(q)) return [{ n: 0 }];
+    if (/FROM vr_shop_bills/.test(q)) return [{ paid_n: 1, paid_cents: 34900, late_n: 1, late_cents: 49900, open_n: 1 }];
+    if (/INSERT INTO vr_watch_events/.test(q)) return [{ key: v[0], notified_at: null }];
+    if (/UPDATE vr_watch_events SET resolved_at/.test(q)) return [];
+    if (/SELECT b.id, b.business_name/.test(q)) return [];
+    return [{ n: 0 }];
+  };
+  sql.transaction = async (q) => Promise.all(q);
+  const fetchImpl = async (url) => ({ status: url.endsWith('/terms') ? 500 : 200 });
+  const r = await runChecks(sql, { fetchImpl });
+  const keys = r.findings.map((f) => f.key);
+  for (const k of ['weak-pin', 'pin-guessing', 'leads-unrouted', 'bills-late', 'pages-down']) assert.ok(keys.includes(k), k);
+  assert.equal(r.findings.find((f) => f.key === 'pin-guessing').level, 'critical');
+  assert.equal(r.payments.paid_today_cents, 34900);
+  assert.ok(!calls.some((q) => /UPDATE vr_shop_bills|INSERT INTO vr_shop_bills|vr_payment_requests SET/.test(q)), 'never changes money records');
+  const rec = await recordFindings(sql, r);
+  assert.ok(rec.alerted >= 4);
+  assert.ok(calls.some((q) => /INSERT INTO vr_notifications/.test(q)), 'owner alert recorded in the outbox');
+});
+await test('tax set-aside is advisory math: 30% after commission, next estimate date', () => {
+  delete process.env.TAX_SET_ASIDE_PCT;
+  assert.equal(setAsideFor(34900, { commissionCents: 4188 }).income_tax_cents, 9214);
+  assert.equal(setAsideFor(49900).reserve_cents, 2495);
+  assert.equal(nextEstimateDue(new Date('2026-12-03T12:00:00Z')).date, '2027-01-15');
+  assert.equal(nextEstimateDue(new Date('2026-04-15T12:00:00Z')).date, '2026-04-15');
+  assert.equal(nextEstimateDue(new Date('2026-04-16T12:00:00Z')).date, '2026-06-15');
 });
 console.log(`RESULT ${pass}/${pass + fail} BookedUp checks passed`);
 process.exitCode = fail ? 1 : 0;

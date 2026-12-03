@@ -116,10 +116,29 @@ function statusPanel() {
     ${on(m.sms, `Customer texts ${m.sms ? 'are going out' : m.sms_keys ? 'are ready: set NOTIFY_MODE=live to send' : 'need a Twilio number (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM)'}`)}
     ${on(p.env === 'production' && p.webhook, `Card payments ${p.env === 'production' ? (p.webhook ? 'are live (real money)' : 'need the Square webhook (SQUARE_WEBHOOK_SIGNATURE_KEY, SQUARE_WEBHOOK_URL)') : 'are in test mode (Square sandbox). Set SQUARE_ENV=production with live keys for real money'}. ${(p.shops || []).length} shop${(p.shops || []).length === 1 ? '' : 's'} connected.`)}
     ${on(p.platform, `Shops paying you by card ${p.platform ? 'is connected' : 'needs your own Square account (BOOKEDUP_SQUARE_JSON)'}`)}
-    ${on(D.status?.cron, `Daily run (new bills, review requests, reminders) ${D.status?.cron ? 'is scheduled' : 'needs CRON_SECRET'}`)}
+    ${on(D.status?.cron, `Daily watchdog check ${D.status?.cron ? 'is scheduled' : 'needs CRON_SECRET'}`)}
+    ${on(D.status?.cron && D.status?.auto_billing, `Automatic bills and reminders ${D.status?.cron && D.status?.auto_billing ? 'run every day' : 'are off: press "Run it now" on billing dates, or set BOOKEDUP_AUTO_BILLING=on'}`)}
     ${on(D.status?.admin_pin_strong !== false, D.status?.admin_pin_strong === false ? 'Owner PIN is short: change ADMIN_PIN in Vercel to 12+ characters' : 'Owner PIN is strong')}
     ${on(m.owner_email || m.owner_phone, `Your own alerts ${m.owner_email || m.owner_phone ? 'go to you' : 'need OWNER_NOTIFY_EMAIL or OWNER_NOTIFY_PHONE'}`)}
   </ul><div class="actions"><button class="btn sm" id="test-msg">Send me a test message</button><span class="meta">Messages mode: <b>${esc(m.mode || 'preview')}</b>${m.mode === 'live' ? '' : ' (messages are logged, not sent)'}</span></div></details>`;
+}
+// Watchdog: open problems, worst first, and a button to check everything now.
+function healthPanel() {
+  const h = D.health || [];
+  const icon = { critical: '⛔', warn: '⚠️', info: 'ℹ️' };
+  const list = h.length ? '<ul class="checklist">' + h.map((x) => `<li><span class="todo">${icon[x.level] || '•'}</span> <b>${esc(x.title)}</b><br><span class="meta">${esc(x.detail)}${x.repair ? ' Already done: ' + esc(x.repair) : ''}</span></li>`).join('') + '</ul>' : '<p class="meta">No problems found.</p>';
+  return `<details class="panel status" id="health"${h.some((x) => x.level !== 'info') ? ' open' : ''}><summary><b>Watchdog</b> <span class="meta">${h.length ? h.length + ' open' : 'All clear'}</span></summary>${list}<div class="actions"><button class="btn sm" id="watch-now">Check everything now</button><span class="meta" id="watch-msg"></span></div></details>`;
+}
+// Advisory tax set-aside: what BookedUp collected and what to keep in the TAXES account. Never moves money.
+function taxPanel() {
+  const x = D.taxes; if (!x) return '';
+  const $m = (c) => '$' + (Number(c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `<details class="panel status" id="taxes"><summary><b>Taxes to set aside</b> <span class="meta">${$m(x.set_aside_quarter_cents)} this quarter</span></summary>
+    <ul class="checklist"><li>Collected this month: <b>${$m(x.month_cents)}</b> · this quarter: <b>${$m(x.quarter_cents)}</b> · this year: <b>${$m(x.year_cents)}</b></li>
+    <li>Keep <b>${esc(x.pct)}%</b> in your TAXES account: <b>${$m(x.set_aside_quarter_cents)}</b> for this quarter, ${$m(x.set_aside_year_cents)} for the year so far</li>
+    <li>Next federal estimate: <b>${esc(x.next_estimate?.date || '')}</b> ${esc(x.next_estimate?.label || '')}</li>
+    <li>Sales tax you add to bills is separate: it all goes to the TAXES account and to Texas by the 20th.</li></ul>
+    <p class="meta">${esc(x.note)}</p></details>`;
 }
 function overview() {
   const sentCards = D.assignments.length;
@@ -132,7 +151,7 @@ function overview() {
   const unrouted = D.leads.filter((l) => !l.buyer_id && l.status === 'new' && /^V Performance page/.test(l.source || '')).length;
   const routing = D.websiteRoutingReady === false ? `<div class="panel alert"><b>Website quote requests are not reaching V Performance automatically.</b><p class="meta">The site could not match exactly one active shop named "V Performance" to the VPERFORMANCE_BUYER_ID setting, so new requests wait here unassigned${unrouted ? ` (${unrouted} waiting now)` : ''}. Send them from <a href="#quotes">Quote Requests</a>, and fix the setting so they route on their own.</p></div>` : '';
   const setup = D.setupError ? `<div class="panel alert"><b>Shop workspace setup did not finish.</b><p class="meta">Customers, quotes, jobs and invoices stay unavailable until it does. Send this to support: ${esc(D.setupError.code)} ${esc(D.setupError.message)}</p></div>` : (D.setupApplied ? '<div class="panel"><b>Shop workspace is ready.</b><p class="meta">Customers, quotes, scheduling, jobs, invoices and payments are switched on.</p></div>' : '');
-  return `<h2 class="sec">Overview</h2><p class="sub">Leads in, jobs booked, money collected.</p>${setup}${routing}${statusPanel()}
+  return `<h2 class="sec">Overview</h2><p class="sub">Leads in, jobs booked, money collected.</p>${setup}${routing}${healthPanel()}${taxPanel()}${statusPanel()}
   <div class="stats">
     <div class="stat"><div class="v">${D.prospects.filter((p) => p.owner_status === 'new').length}</div><div class="l">New lead cards</div></div>
     <div class="stat"><div class="v">${D.leads.filter((l) => l.status === 'new').length}</div><div class="l">Quote requests to send</div></div>
@@ -441,6 +460,10 @@ document.addEventListener('click', async (e) => {
   else if (d.billpause) { const [id, on] = d.billpause.split(':'); act({ action: 'pause_billing', id, paused: on === '1' }, on === '1' ? 'Billing paused' : 'Billing resumed'); }
   else if (d.billsend) act({ action: 'bill_resend', id: d.billsend }, 'Bill sent');
   else if (d.billvoid) { if (confirm('Cancel this bill? The pay link stops working.')) act({ action: 'bill_void', id: d.billvoid }, 'Bill cancelled'); }
+  else if (t.id === 'watch-now') { const m = document.getElementById('watch-msg'); t.disabled = true; if (m) m.textContent = 'Checking…';
+    try { const r = await fetch('/api/watch', { method: 'POST', headers: { 'x-admin-pin': PIN } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Check failed');
+      toast(`${(j.findings || []).length ? (j.findings || []).length + ' problem(s) found' : 'All clear'}${(j.repairs || []).length ? '. Fixed: ' + j.repairs.join(' ') : ''}`); await load(true); }
+    catch (err) { toast(err.message); t.disabled = false; if (m) m.textContent = ''; } }
   else if (t.id === 'test-msg') { try { const r = await api('POST', { action: 'test_message' }); const st = (r.results || []).map((x) => x.status); toast(!st.length ? 'No owner email or phone set (OWNER_NOTIFY_EMAIL / OWNER_NOTIFY_PHONE)' : st.includes('sent') ? 'Test sent. Check your phone and inbox.' : `Test logged (${st.join(', ')}). Messages are not live yet.`); } catch (err) { toast(err.message); } }
   else if (t.id === 'run-daily') { t.disabled = true; try { const r = await fetch('/api/daily', { method: 'POST', headers: { 'x-admin-pin': PIN } }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Run failed'); toast(`Done: ${j.bills_created} new bills, ${j.followups_sent} follow-ups sent`); await load(true); } catch (err) { toast(err.message); } finally { t.disabled = false; } }
   else if (t.id === 'scan-go') {

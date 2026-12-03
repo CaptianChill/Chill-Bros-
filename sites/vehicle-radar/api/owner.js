@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { ensureSchema } from './_schema.js';
 import { adminGate } from './_auth.js';
+import { openEvents } from './_watch.js';
+import { taxSummary } from './_setaside.js';
 import { plansWithStatus, planById } from './_plans.js';
 import { liveStatus, features } from './_status.js';
 import { normalizeBilling, ensureBills, FOUNDING } from './_billing.js';
@@ -113,7 +115,7 @@ export default async function handler(req, res) {
         optional(sql`SELECT buyer_id, kind, status, count(*)::int AS n, min(due_at) FILTER (WHERE status = 'scheduled') AS next_due FROM vr_followups GROUP BY 1, 2, 3`),
       ]);
       const links = Object.fromEntries(buyers.map((b) => [b.id, publicUrls(b, { slug: pipeline.find((p) => Number(p.buyer_id) === Number(b.id))?.slug })]));
-      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, bills, followups, links, status: liveStatus(), founding: FOUNDING, plans: plansWithStatus(features()), reviewed, reviewsReady, setupApplied, setupError, websiteRoutingReady: Boolean(websiteBuyer) });
+      return res.status(200).json({ leads, prospects, buyers, assignments, pipeline, bills, followups, links, health: await openEvents(sql).catch(() => []), taxes: await taxSummary(sql).catch(() => null), status: liveStatus(), founding: FOUNDING, plans: plansWithStatus(features()), reviewed, reviewsReady, setupApplied, setupError, websiteRoutingReady: Boolean(websiteBuyer) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     let b;

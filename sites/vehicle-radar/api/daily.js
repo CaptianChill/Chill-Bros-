@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { db, noStore, rateLimit, clientIp, setupPending } from './_util.js';
 import { adminGate } from './_auth.js';
 import { runBilling } from './_billing.js';
+import { runWatch } from './_watch.js';
 import { runFollowups } from './_followups.js';
 import { notify, buyerRow, siteUrl, BOOKEDUP_BRAND } from './_notify.js';
 
@@ -30,7 +31,13 @@ export default async function handler(req, res) {
     if (!(await adminGate(req, res, 'daily'))) return;
   } else return res.status(405).json({ error: 'Method not allowed' });
   try {
-    return res.status(200).json({ ok: true, ...(await runDaily(db())) });
+    const sql = db();
+    // The scheduled run always does the watchdog pass. Bills and follow-ups only run on the schedule once the owner
+    // switches them on (BOOKEDUP_AUTO_BILLING=on), so CRON_SECRET can be set for monitoring without starting billing.
+    const watch = await runWatch(sql);
+    const auto = req.method === 'POST' || process.env.BOOKEDUP_AUTO_BILLING === 'on';
+    const daily = auto ? await runDaily(sql) : { bills_created: 0, followups_sent: 0, followups_skipped: 0, billing: 'off (set BOOKEDUP_AUTO_BILLING=on)' };
+    return res.status(200).json({ ok: true, ...daily, watch: { ok: watch.ok, problems: watch.findings?.length || 0, repairs: watch.repairs || [] } });
   } catch (e) {
     if (setupPending(e)) return res.status(503).json({ error: 'Open the owner console once to finish setup, then run again.' });
     console.error('[daily]', e?.code || e?.name);

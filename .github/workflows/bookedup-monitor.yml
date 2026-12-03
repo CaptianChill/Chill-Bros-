@@ -1,0 +1,83 @@
+name: BookedUp monitor
+
+# Uptime every 15 minutes, a daily dependency audit, and tests on every BookedUp change.
+# When the site is down, this opens (or comments on) a GitHub issue labeled "bookedup-down",
+# which emails the repo owner; it closes the issue itself when the site is back.
+# Scheduled runs only start once this file is on the default branch (main).
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+    - cron: "17 14 * * *"
+  pull_request:
+    paths: ["sites/vehicle-radar/**", ".github/workflows/bookedup-monitor.yml"]
+  push:
+    branches: [main, codex/vperformance-interface]
+    paths: ["sites/vehicle-radar/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  SITE: https://sa-ppf-wrap-quotes.vercel.app
+
+jobs:
+  uptime:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the pages that make money
+        id: check
+        run: |
+          down=""
+          for path in /api/watch /shops /vperformance /terms /privacy; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 -L "$SITE$path" || echo 000)
+            if [ "$code" -ge 500 ] || [ "$code" = "404" ] || [ "$code" = "000" ]; then
+              sleep 20; code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 -L "$SITE$path" || echo 000)
+            fi
+            echo "$path -> $code"
+            if [ "$code" -ge 500 ] || [ "$code" = "404" ] || [ "$code" = "000" ]; then down="$down $path($code)"; fi
+          done
+          echo "down=$down" >> "$GITHUB_OUTPUT"
+      - name: Open, update or close the outage issue
+        uses: actions/github-script@v7
+        env:
+          DOWN: ${{ steps.check.outputs.down }}
+        with:
+          script: |
+            const down = (process.env.DOWN || '').trim();
+            const { owner, repo } = context.repo;
+            const open = (await github.rest.issues.listForRepo({ owner, repo, state: 'open', labels: 'bookedup-down', per_page: 5 })).data;
+            const when = new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' }) + ' CT';
+            if (down) {
+              const body = `BookedUp pages not loading at ${when}: ${down}\n\nIf a deploy just went out, open Vercel → sa-ppf-wrap-quotes → Deployments and use Instant Rollback to the last good version. /api/watch failing means the database is not answering (check Neon).`;
+              if (open.length) await github.rest.issues.createComment({ owner, repo, issue_number: open[0].number, body });
+              else await github.rest.issues.create({ owner, repo, title: `BookedUp is down: ${down}`, body, labels: ['bookedup-down'], assignees: [owner] });
+              core.setFailed(`Down: ${down}`);
+            } else {
+              for (const i of open) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: i.number, body: `Back up at ${when}. Closing.` });
+                await github.rest.issues.update({ owner, repo, issue_number: i.number, state: 'closed' });
+              }
+            }
+
+  tests-and-audit:
+    if: github.event_name != 'schedule' || github.event.schedule == '17 14 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: sites/vehicle-radar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: BookedUp tests
+        run: npm test
+      - name: Dependency audit (high and critical)
+        run: npm audit --omit=dev --audit-level=high
