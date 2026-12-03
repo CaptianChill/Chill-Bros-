@@ -59,6 +59,70 @@ async function session(res, id) {
   res.setHeader('Set-Cookie', `flowhq_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`);
 }
 
+
+// ---------- Lead finder (owner only) ----------
+const LANES = ['no_site', 'leads', 'hot'];
+const NEEDS = ['website', 'leads', 'both'];
+const LEAD_STAGES = ['new', 'contacted', 'interested', 'closed', 'lost'];
+// Prices in whole dollars. Rep commission: 20% of setup or one-time, 15% of monthly (first 12 months).
+const PLANS = [
+  { id: 'software', group: 'website', name: 'Software', setup: 0, monthly: 149, note: 'The FlowHQ app only. For a business that already has a site.' },
+  { id: 'launch', group: 'website', name: 'Launch', setup: 599, monthly: 297, note: 'Website, quote and booking page, reviews up front. Best fit for no website.' },
+  { id: 'growth_founding', group: 'website', name: 'Growth · founding', setup: 499, monthly: 349, founding: 10, note: 'Normally $999 + $499/mo. First 10 customers, locked 12 months.' },
+  { id: 'growth', group: 'website', name: 'Growth', setup: 999, monthly: 499, note: 'Launch plus follow-up, review requests and monthly reporting.' },
+  { id: 'dominate', group: 'website', name: 'Dominate', setup: 1499, monthly: 997, note: 'Growth plus managed ads. Also 15% of ad spend (no commission on ad spend).' },
+  { id: 'fix_free', group: 'leads', name: 'Fix List · free lead', setup: 0, monthly: 0, note: 'One free lead to prove the quality.' },
+  { id: 'fix_pack', group: 'leads', name: 'Fix List · 10-lead pack', setup: 49, monthly: 0, note: 'One-time purchase, 10 ready-to-call leads.' },
+  { id: 'fix_founding', group: 'leads', name: 'Fix List Monthly · founding', setup: 0, monthly: 99, founding: 10, note: 'Normally $149/mo. Up to 4 leads every Monday. First 10.' },
+  { id: 'fix_monthly', group: 'leads', name: 'Fix List Monthly', setup: 0, monthly: 149, note: 'Up to 4 leads every Monday, max 3 buyers per lead.' },
+  { id: 'custom', group: 'custom', name: 'Custom price', setup: null, monthly: null, note: 'Enter what they actually agreed to pay.' },
+];
+const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const dollarsToCents = x => { const n = Number(x); if (!Number.isFinite(n) || n < 0 || n > 100000) fail(400, 'Enter a price between $0 and $100,000.'); return Math.round(n * 100); };
+const JOB_STAGES = ['available', 'assigned', 'sent', 'won', 'dead'];
+const TEXT_FIELDS = { name: 160, trade: 80, phone: 40, address: 200, notes: 4000, source: 200, category: 80, email: 160, website: 200, contact_name: 120, score: 20, summary: 2000 };
+function leadFields(b, current = {}) {
+  const out = {};
+  for (const [k, n] of Object.entries(TEXT_FIELDS)) out[k] = b[k] === undefined ? (current[k] ?? '') : clean(String(b[k] ?? ''), n);
+  out.kind = current.kind || (b.kind === 'job' ? 'job' : 'prospect');
+  out.lane = b.lane === undefined ? (current.lane || 'no_site') : b.lane;
+  out.need = b.need === undefined ? (current.need || 'website') : b.need;
+  if (!LANES.includes(out.lane)) fail(400, 'Choose a lane.');
+  if (!NEEDS.includes(out.need)) fail(400, 'Choose what they need.');
+  out.rating = b.rating === undefined ? (current.rating ?? null) : (b.rating === '' || b.rating === null ? null : Number(b.rating));
+  if (out.rating !== null && !(out.rating >= 0 && out.rating <= 5)) fail(400, 'Rating must be 0 to 5.');
+  out.reviews = b.reviews === undefined ? (current.reviews || 0) : Math.max(0, Math.min(100000, parseInt(b.reviews, 10) || 0));
+  if (!out.name) fail(400, 'Enter the business name.');
+  return out;
+}
+const COLS = 'name,trade,phone,address,notes,source,category,email,website,contact_name,score,summary,kind,lane,need,rating,reviews';
+const colVals = f => COLS.split(',').map(c => f[c]);
+async function hubMeta() {
+  const [counts, totals, founding, customers, version] = await Promise.all([
+    q('SELECT kind,lane,stage,source_system,count(*)::int n FROM leads GROUP BY 1,2,3,4'),
+    one("SELECT count(*)::int customers,coalesce(sum(monthly_cents),0)::int mrr,coalesce(sum(setup_cents),0)::int upfront FROM leads WHERE kind='prospect' AND stage='closed'"),
+    q("SELECT plan,count(*)::int n FROM leads WHERE stage='closed' GROUP BY 1"),
+    q("SELECT l.id,l.name,l.client_id,l.plan,l.setup_cents,l.monthly_cents,l.closed_at,(SELECT count(*)::int FROM leads j WHERE j.kind='job' AND j.assigned_client=l.client_id AND l.client_id IS NOT NULL) leads_assigned FROM leads l WHERE l.kind='prospect' AND l.stage='closed' ORDER BY l.closed_at,l.id"),
+    one("SELECT count(*)||':'||coalesce(max(updated_at),'') v FROM leads")]);
+  const used = id => founding.find(f => f.plan === id)?.n || 0;
+  return { counts, totals, customers, version: version.v, plans: PLANS.map(p => p.founding ? { ...p, spots_left: Math.max(0, p.founding - used(p.id)) } : p), commission: { setup: 0.2, monthly: 0.15 } };
+}
+async function leadList(params) {
+  const where = ['kind=$1'], vals = [params.get('kind') === 'job' ? 'job' : 'prospect'];
+  const add = (sql, v) => { vals.push(v); where.push(sql.replace('?', '$' + vals.length)); };
+  if (LANES.includes(params.get('lane'))) add('lane=?', params.get('lane'));
+  if ([...LEAD_STAGES, ...JOB_STAGES].includes(params.get('stage'))) add('stage=?', params.get('stage'));
+  if (params.get('source')) add('source_system=?', clean(params.get('source'), 40));
+  const term = clean(params.get('q') || '', 80);
+  if (term) add("(name ILIKE ? OR phone ILIKE $X OR category ILIKE $X OR trade ILIKE $X OR address ILIKE $X)".replaceAll('$X', '$' + (vals.length + 1)), '%' + term + '%');
+  const offset = Math.max(0, Math.min(100000, parseInt(params.get('offset'), 10) || 0));
+  const w = where.join(' AND ');
+  const [rows, { n }] = await Promise.all([
+    q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, (CASE WHEN score ~ '^[0-9]+$' THEN score::int WHEN score='A' THEN 90 WHEN score='B' THEN 75 ELSE 0 END) DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
+    one(`SELECT count(*)::int n FROM leads WHERE ${w}`, ...vals)]);
+  return { rows, total: n, offset };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -278,6 +342,55 @@ export default async function handler(req, res) {
       if (user.role === 'client') fail(403, 'Sales access required.'); await requireClient(user, Number(b.client_id));
       if (!process.env.OPENAI_API_KEY) fail(503, 'Call prep AI is not connected on the web version yet. Pitch plans still work.');
       try { return json(200, await researchBusiness(b)); } catch (e) { fail(e.status || 400, e.message); }
+    }
+    if (path === '/api/leads/version' && req.method === 'GET') { owner(user); return json(200, await one("SELECT count(*)||':'||coalesce(max(updated_at),'') v FROM leads")); }
+    if (path === '/api/leads' && req.method === 'GET') {
+      owner(user); const [meta, list] = await Promise.all([hubMeta(), leadList(url.searchParams)]);
+      const lead = url.searchParams.get('id') ? await one('SELECT * FROM leads WHERE id=$1', Number(url.searchParams.get('id'))) : null;
+      return json(200, { ...meta, ...list, lead });
+    }
+    if (path === '/api/leads' && req.method === 'POST') {
+      owner(user); const f = leadFields(b);
+      if (await one('SELECT id FROM leads WHERE lower(name)=lower($1) AND phone=$2 AND kind=$3', f.name, f.phone, f.kind)) fail(409, 'That business is already in the hub.');
+      const { id } = await one(`INSERT INTO leads(${COLS},stage) VALUES(${COLS.split(',').map((_, i) => '$' + (i + 1)).join(',')},$18) RETURNING id`, ...colVals(f), f.kind === 'job' ? 'available' : 'new');
+      return json(200, { id });
+    }
+    if (path === '/api/lead/update' && req.method === 'POST') {
+      owner(user); const l = await one('SELECT * FROM leads WHERE id=$1', Number(b.lead_id)) || fail(404, 'Lead not found.');
+      const f = leadFields(b, l);
+      let stage = l.stage, closed = l.closed_at, assigned = l.assigned_client, setup = l.setup_cents, monthly = l.monthly_cents;
+      if (b.stage !== undefined) {
+        const allowed = l.kind === 'job' ? JOB_STAGES : LEAD_STAGES.filter(s => s !== 'closed');
+        if (!allowed.includes(b.stage)) fail(400, l.kind === 'job' ? 'Choose a lead status.' : 'Use "Mark closed" to close a sale.');
+        stage = b.stage; if (l.stage === 'closed') closed = null;
+      }
+      if (b.assigned_client !== undefined) {
+        assigned = Number(b.assigned_client) || null;
+        if (assigned && !(await one('SELECT id FROM clients WHERE id=$1', assigned))) fail(400, 'Choose a customer.');
+        if (l.kind === 'job' && assigned && stage === 'available') stage = 'assigned';
+      }
+      if (l.stage === 'closed' && b.setup !== undefined) { setup = dollarsToCents(b.setup); monthly = dollarsToCents(b.monthly); }
+      await q(`UPDATE leads SET ${COLS.split(',').map((c, i) => `${c}=$${i + 1}`).join(',')},stage=$18,closed_at=$19,assigned_client=$20,setup_cents=$21,monthly_cents=$22,updated_at=now()::text WHERE id=$23`,
+        ...colVals(f), stage, closed, assigned, setup, monthly, l.id);
+      if (l.stage === 'closed' && stage !== 'closed') await event(l.client_id, 'lead_reopened', `Sale reopened: ${l.name}`, 0, 'owner');
+      return json(200, { ok: true });
+    }
+    if (path === '/api/lead/close' && req.method === 'POST') {
+      owner(user); const l = await one("SELECT * FROM leads WHERE id=$1 AND kind='prospect'", Number(b.lead_id)) || fail(404, 'Lead not found.');
+      if (l.stage === 'closed') fail(409, 'This lead is already closed.');
+      const plan = PLANS.find(p => p.id === b.plan) || fail(400, 'Pick what they are paying for.');
+      const setup = plan.id === 'custom' ? dollarsToCents(b.setup) : plan.setup * 100;
+      const monthly = plan.id === 'custom' ? dollarsToCents(b.monthly) : plan.monthly * 100;
+      if (plan.founding) { const { n } = await one("SELECT count(*)::int n FROM leads WHERE stage='closed' AND plan=$1", plan.id); if (n >= plan.founding) fail(409, 'All founding spots for this plan are taken. Pick the standard price.'); }
+      let client = l.client_id;
+      if (b.create_account && !client) { client = (await one('INSERT INTO clients(name) VALUES($1) RETURNING id', l.name)).id; await event(client, 'client_created', `New account: ${l.name}`); }
+      await q("UPDATE leads SET stage='closed',plan=$1,setup_cents=$2,monthly_cents=$3,client_id=$4,closed_at=now()::text,updated_at=now()::text WHERE id=$5", plan.id, setup, monthly, client, l.id);
+      const price = [setup ? money(setup / 100) + (plan.id === 'fix_pack' ? ' one-time' : ' setup') : '', monthly ? money(monthly / 100) + '/mo' : ''].filter(Boolean).join(' + ') || 'free';
+      await event(client, 'lead_closed', `Closed: ${l.name} on ${plan.name} (${price})`, 1, 'owner');
+      return json(200, { client_id: client });
+    }
+    if (path === '/api/lead/delete' && req.method === 'POST') {
+      owner(user); await q('DELETE FROM leads WHERE id=$1', Number(b.lead_id)); return json(200, { ok: true });
     }
     fail(404, 'Action not found.');
   } catch (e) {

@@ -26,6 +26,20 @@ CREATE TABLE IF NOT EXISTS login_attempts(key text NOT NULL,at bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS login_attempts_key ON login_attempts(key,at);
 ALTER TABLE events ADD COLUMN IF NOT EXISTS audience text NOT NULL DEFAULT 'staff';
 CREATE TABLE IF NOT EXISTS password_resets(token_hash text PRIMARY KEY,user_id integer NOT NULL REFERENCES users(id),expires_at bigint NOT NULL,used_at text);
+CREATE TABLE IF NOT EXISTS leads(id serial PRIMARY KEY,name text NOT NULL,trade text NOT NULL DEFAULT '',phone text NOT NULL DEFAULT '',address text NOT NULL DEFAULT '',rating real,reviews integer NOT NULL DEFAULT 0,lane text NOT NULL DEFAULT 'no_site',need text NOT NULL DEFAULT 'website',stage text NOT NULL DEFAULT 'new',plan text NOT NULL DEFAULT '',setup_cents integer NOT NULL DEFAULT 0,monthly_cents integer NOT NULL DEFAULT 0,notes text NOT NULL DEFAULT '',source text NOT NULL DEFAULT '',client_id integer REFERENCES clients(id),created_at text DEFAULT ${NOW},updated_at text DEFAULT ${NOW},closed_at text);
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'prospect';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS email text NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS website text NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS contact_name text NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS score text NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS summary text NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS source_system text NOT NULL DEFAULT 'manual';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS source_ref text;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS dnc integer NOT NULL DEFAULT 0;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS assigned_client integer REFERENCES clients(id);
+CREATE UNIQUE INDEX IF NOT EXISTS leads_source ON leads(source_system,source_ref);
+CREATE INDEX IF NOT EXISTS leads_kind_stage ON leads(kind,stage);
 `;
 // Who can see an activity item (events.audience): all, staff (owner+salesperson), owner_client, owner. See AUDIENCE in api/index.js.
 // Existing rows default to 'staff' so nothing old becomes visible to clients.

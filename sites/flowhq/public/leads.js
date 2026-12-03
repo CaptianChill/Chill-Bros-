@@ -1,0 +1,238 @@
+// FlowHQ Lead finder (owner only). Uses h, api, action, toast, field, state, refresh, render, ownerGo from app.js.
+const LANE_NAMES = { all: 'All lanes', no_site: 'No website', leads: 'Needs leads', hot: 'New & shopping' };
+const LANE_HINT = { no_site: 'Busy, well-reviewed, no website of their own.', leads: 'Wants more jobs. Sell Fix List leads.', hot: 'Brand new, or asking for a site or leads.' };
+const NEED_NAMES = { website: 'New customers (website)', leads: 'More jobs (Fix List leads)', both: 'Both' };
+const LEAD_STAGE_NAMES = { new: 'To call', contacted: 'Contacted', interested: 'Interested', closed: 'Closed', lost: 'Lost' };
+const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'Sent', won: 'Won', dead: 'Dead' };
+const SOURCE_NAMES = { revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', places_research: 'No-website research', manual: 'Added by hand' };
+const HUB = { prospect: 'Sell FlowHQ', job: 'Job leads', customers: 'Customers' };
+const leadUI = { section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
+const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const stageNames = () => leadUI.section === 'job' ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
+
+function leadsPanel() {
+  const root = h('div', { id: 'leads-root', class: 'leads' });
+  if (state.practice) { root.append(h('section', { class: 'card' }, h('h2', { text: 'The Lead Hub uses live data.' }), h('p', { class: 'muted', text: 'Exit practice mode to work your leads.' }))); return root; }
+  if (leadUI.data) drawLeads(root); else root.append(h('p', { class: 'muted', text: 'Loading the hub…' }));
+  loadLeads().catch(e => { if (e.status === 401) return showLogin(); toast(e.message, true); });
+  startLeadPolling();
+  return root;
+}
+async function loadLeads(offset = 0) {
+  const p = new URLSearchParams({ kind: leadUI.section === 'job' ? 'job' : 'prospect', offset });
+  if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.lane !== 'all') p.set('lane', leadUI.lane); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.q) p.set('q', leadUI.q); }
+  else p.set('stage', 'closed');
+  if (leadUI.id) p.set('id', leadUI.id);
+  const d = await api('/api/leads?' + p);
+  if (offset) { leadUI.data.rows.push(...d.rows); leadUI.data.offset = d.offset; } else leadUI.data = d;
+  leadUI.lead = d.lead; leadUI.version = d.version;
+  const root = $('leads-root'); if (root) drawLeads(root, leadUI.dirty);
+}
+// Checks a tiny version stamp every 20 seconds and reloads only when something changed.
+function startLeadPolling() {
+  clearInterval(leadUI.timer);
+  leadUI.timer = setInterval(async () => {
+    if (state.view !== 'leads' || !$('leads-root')) return clearInterval(leadUI.timer);
+    if (document.hidden) return;
+    try { const { v } = await api('/api/leads/version'); if (v !== leadUI.version) await loadLeads(); } catch {}
+  }, 20000);
+}
+const go = patch => { Object.assign(leadUI, { id: null, lead: null, dirty: false, plan: null }, patch); loadLeads().catch(e => toast(e.message, true)); };
+
+function drawLeads(root, keepDetail = false) {
+  const d = leadUI.data, { counts, totals, plans, commission } = d;
+  const sum = f => counts.filter(f).reduce((a, c) => a + c.n, 0);
+  const cut = Math.round(totals.upfront * commission.setup) + Math.round(totals.mrr * commission.monthly);
+  const stat = (n, label) => h('div', { class: 'lead-stat' }, h('b', { text: n }), h('span', { text: label }));
+  const stats = h('section', { class: 'lead-stats', 'aria-label': 'Hub totals' },
+    stat(String(sum(c => c.kind === 'prospect' && !['closed', 'lost'].includes(c.stage))), 'Open prospects'),
+    stat(String(sum(c => c.kind === 'job' && c.stage === 'available')), 'Job leads available'),
+    stat(String(totals.customers), 'Customers'),
+    stat(usd(totals.mrr), 'Monthly recurring'),
+    stat(usd(totals.upfront), 'Setup & one-time'),
+    stat(usd(cut), 'Rep cut (first month)'),
+    ...plans.filter(p => p.founding).map(p => stat(`${p.spots_left}/${p.founding}`, p.name.split(' · ')[0] + ' founding left')));
+  const sections = h('div', { class: 'hub-sections', role: 'group', 'aria-label': 'Hub section' }, Object.entries(HUB).map(([k, t]) =>
+    h('button', { type: 'button', class: 'hub-section', 'aria-pressed': String(leadUI.section === k), onclick: () => go({ section: k, stage: k === 'job' ? 'available' : 'new', lane: 'all', source: '', q: '' }) },
+      t, h('span', { text: String(k === 'customers' ? totals.customers : sum(c => c.kind === k)) }))));
+  if (leadUI.section === 'customers') { root.replaceChildren(stats, sections, customersView(d)); return; }
+
+  const kind = leadUI.section, mine = counts.filter(c => c.kind === kind);
+  const filters = kind === 'prospect'
+    ? h('div', { class: 'lane-bar', role: 'group', 'aria-label': 'Lane' }, Object.keys(LANE_NAMES).map(k =>
+        h('button', { type: 'button', class: 'lane', 'aria-pressed': String(leadUI.lane === k), onclick: () => go({ lane: k }) },
+          h('b', { text: LANE_NAMES[k] }), h('span', { text: String(mine.filter(c => k === 'all' || c.lane === k).reduce((a, c) => a + c.n, 0)) }), LANE_HINT[k] ? h('small', { text: LANE_HINT[k] }) : null)))
+    : h('div', { class: 'source-bar', role: 'group', 'aria-label': 'Source' }, ['', ...new Set(mine.map(c => c.source_system))].map(k =>
+        h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.source === k), onclick: () => go({ source: k }) },
+          `${k ? SOURCE_NAMES[k] || k : 'All sources'} · ${mine.filter(c => !k || c.source_system === k).reduce((a, c) => a + c.n, 0)}`)));
+  const inView = mine.filter(c => (kind !== 'prospect' || leadUI.lane === 'all' || c.lane === leadUI.lane) && (!leadUI.source || c.source_system === leadUI.source));
+  const names = stageNames(), keys = Object.keys(names);
+  const pick = k => { go({ stage: k }); setTimeout(() => $('lead-tab-' + k)?.focus(), 300); };
+  const tabs = h('div', { class: 'tabs lead-tabs', role: 'tablist', 'aria-label': 'Lead status' }, keys.map((k, i) =>
+    h('button', { type: 'button', role: 'tab', id: 'lead-tab-' + k, 'aria-selected': String(leadUI.stage === k), tabindex: leadUI.stage === k ? 0 : -1, onclick: () => pick(k),
+      onkeydown: e => { const s = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (s) { e.preventDefault(); pick(keys[(i + s + keys.length) % keys.length]); } } },
+      names[k], h('span', { class: 'tab-count', text: String(inView.filter(c => c.stage === k).reduce((a, c) => a + c.n, 0)) }))));
+  let searchTimer;
+  const search = h('label', { class: 'search-line' }, h('span', { 'aria-hidden': 'true', text: '⌕' }),
+    h('input', { type: 'search', value: leadUI.q, placeholder: 'Search name, phone, trade, address…', 'aria-label': 'Search leads', oninput: e => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { leadUI.q = e.target.value.trim(); go({}); }, 350); } }));
+  const rows = d.rows;
+  const list = h('div', { class: 'lead-list' }, search,
+    rows.length ? rows.map(l => h('button', { type: 'button', class: 'lead-row' + (l.dnc ? ' dnc' : ''), 'aria-current': String(l.id === leadUI.id), onclick: () => { leadUI.id = l.id; leadUI.lead = l; leadUI.dirty = false; leadUI.plan = null; drawLeads(root); root.querySelector('.lead-detail h2')?.focus(); } },
+      h('span', { class: 'lead-id' }, h('b', { text: l.name }), h('small', { text: [l.category || l.trade, l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', l.score ? 'Score ' + l.score : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
+      h('span', { class: 'lead-side' }, h('span', { text: l.phone || (l.email ? 'Email only' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
+      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, lane or search, or add a lead below.' })),
+    h('p', { class: 'result-count', text: `Showing ${rows.length} of ${d.total}` }),
+    rows.length < d.total ? h('button', { type: 'button', class: 'ghost', onclick: action(async () => loadLeads(rows.length)) }, 'Show 100 more') : null,
+    addLeadForm(kind));
+  const lead = leadUI.lead && leadUI.lead.id === leadUI.id ? leadUI.lead : rows.find(l => l.id === leadUI.id);
+  const old = keepDetail ? root.querySelector('.lead-detail') : null;
+  root.replaceChildren(stats, sections, filters, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)));
+}
+
+function customersView(d) {
+  const { customers, commission } = d;
+  return h('section', { class: 'customer-ledger' }, h('h2', { text: 'Customers' }),
+    h('p', { class: 'muted', text: 'Everyone you closed, first customer first. Job leads you assign to them are counted here.' }),
+    customers.length ? h('ol', { class: 'customer-list' }, customers.map((c, i) => {
+      const setupIn = h('input', { type: 'number', min: 0, value: c.setup_cents / 100, 'aria-label': 'Up front, dollars' });
+      const monthlyIn = h('input', { type: 'number', min: 0, value: c.monthly_cents / 100, 'aria-label': 'Monthly, dollars' });
+      return h('li', { class: 'customer-row' },
+        h('span', { class: 'cust-num', text: '#' + (i + 1) }),
+        h('span', { class: 'lead-id' }, h('b', { text: c.name }), h('small', { text: `${(d.plans.find(p => p.id === c.plan) || {}).name || 'Custom'} · since ${when(c.closed_at).split(',')[0]} · ${c.leads_assigned} job leads assigned` })),
+        h('span', { class: 'cust-money' }, h('b', { text: [c.setup_cents ? usd(c.setup_cents) + ' up front' : '', c.monthly_cents ? usd(c.monthly_cents) + '/mo' : ''].filter(Boolean).join(' + ') || 'Amounts not set' }),
+          h('small', { text: `Rep cut ${usd(Math.round(c.setup_cents * commission.setup))} + ${usd(Math.round(c.monthly_cents * commission.monthly))}/mo` })),
+        h('details', { class: 'cust-edit' }, h('summary', { text: 'Edit' }),
+          h('div', { class: 'lead-grid' }, h('div', {}, ...field('Up front ($)', setupIn)), h('div', {}, ...field('Monthly ($)', monthlyIn))),
+          h('div', { class: 'row' }, h('button', { type: 'button', class: 'small', onclick: action(async () => { await api('/api/lead/update', { lead_id: c.id, setup: setupIn.value || 0, monthly: monthlyIn.value || 0 }); await loadLeads(); toast('Amounts saved.'); }) }, 'Save amounts'),
+            c.client_id ? h('button', { type: 'button', class: 'ghost small', onclick: () => ownerGo('client', c.client_id) }, 'Open account ↗') : null)));
+    })) : h('p', { class: 'muted', text: 'No customers yet. Close a sale in Sell FlowHQ.' }));
+}
+
+function addLeadForm(kind) {
+  const sel = (name, opts, v) => h('select', { name }, Object.entries(opts).filter(([k]) => k !== 'all').map(([k, t]) => h('option', { value: k, text: t, selected: k === v })));
+  const f = h('form', { class: 'lead-add', onsubmit: action(async () => {
+    const g = n => f.elements[n]?.value;
+    const { id } = await api('/api/leads', { kind, name: g('name'), trade: g('trade'), category: g('trade'), phone: g('phone'), email: g('email'), address: g('address'), rating: g('rating') ?? '', reviews: g('reviews') ?? 0, lane: g('lane'), need: g('need'), notes: g('notes') });
+    f.reset(); go({ id, stage: kind === 'job' ? 'available' : 'new', lane: kind === 'job' ? 'all' : g('lane') || 'all', q: '' }); toast('Added to the hub.');
+  }) },
+  ...field('Business name', inp('name', 'text', { maxlength: 160 })),
+  h('div', { class: 'lead-grid' }, h('div', {}, ...field(kind === 'job' ? 'What they need' : 'Trade', h('input', { name: 'trade', placeholder: kind === 'job' ? 'e.g. walk-in cooler repair' : 'e.g. mobile mechanic', maxlength: 80 }))), h('div', {}, ...field('Phone', h('input', { name: 'phone', type: 'tel', maxlength: 40 })))),
+  h('div', { class: 'lead-grid' }, h('div', {}, ...field('Email', h('input', { name: 'email', type: 'email', maxlength: 160 }))), h('div', {}, ...field('Address', h('input', { name: 'address', maxlength: 200 })))),
+  kind === 'prospect' ? [h('div', { class: 'lead-grid' }, h('div', {}, ...field('Google rating', h('input', { name: 'rating', type: 'number', min: 0, max: 5, step: 0.1 }))), h('div', {}, ...field('Reviews', h('input', { name: 'reviews', type: 'number', min: 0 })))),
+    h('div', { class: 'lead-grid' }, h('div', {}, ...field('Lane', sel('lane', LANE_NAMES, leadUI.lane === 'all' ? 'no_site' : leadUI.lane))), h('div', {}, ...field('They need', sel('need', NEED_NAMES, leadUI.lane === 'leads' ? 'leads' : 'website'))))] : null,
+  ...field('Notes', h('textarea', { name: 'notes', rows: 2, maxlength: 4000 })),
+  h('button', { type: 'submit', text: 'Add to hub ↗' }));
+  return h('details', { class: 'lead-add-wrap' }, h('summary', { text: kind === 'job' ? '+ Add a job lead' : '+ Add a prospect' }), f);
+}
+
+function leadDetail(l, d) {
+  if (!l) return h('section', { class: 'lead-detail empty' }, h('p', { class: 'eyebrow', text: 'LEAD / SELECT' }), h('h2', { tabindex: -1, text: 'Pick a lead to work it.' }),
+    h('p', { class: 'muted', text: leadUI.section === 'job' ? 'See why it is hot, the contact, and assign it to a customer.' : 'You get the call script, the prices to offer, and the button to mark the sale closed.' }),
+    h('p', { class: 'muted', text: 'The hub refreshes on its own when anything changes.' }));
+  const { plans, commission, customers } = d, job = l.kind === 'job';
+  const markDirty = () => { leadUI.dirty = true; };
+  const notes = h('textarea', { rows: 3, maxlength: 4000, oninput: markDirty, placeholder: 'What they said, best time to call back, owner name…' }); notes.value = l.notes || '';
+  const laneSel = job ? null : h('select', { onchange: markDirty }, Object.entries(LANE_NAMES).filter(([k]) => k !== 'all').map(([k, t]) => h('option', { value: k, text: t, selected: k === l.lane })));
+  const needSel = job ? null : h('select', { onchange: markDirty }, Object.entries(NEED_NAMES).map(([k, t]) => h('option', { value: k, text: t, selected: k === l.need })));
+  const save = async (extra = {}, msg = 'Saved.') => {
+    await api('/api/lead/update', { lead_id: l.id, notes: notes.value, ...(job ? {} : { lane: laneSel.value, need: needSel.value }), ...extra });
+    leadUI.dirty = false; if (extra.stage) leadUI.stage = extra.stage; await loadLeads(); toast(msg);
+  };
+  const tel = (l.phone || '').replace(/[^\d+]/g, '');
+  const names = job ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
+  const out = [h('p', { class: 'eyebrow', text: `${job ? 'JOB LEAD' : 'PROSPECT'} / ${(names[l.stage] || l.stage).toUpperCase()}${l.dnc ? ' / DO NOT CONTACT' : ''}` }),
+    h('h2', { tabindex: -1, text: l.name }),
+    h('p', { class: 'muted', text: [l.category || l.trade, l.rating ? `${l.rating}★ from ${l.reviews} Google reviews` : '', l.score ? 'Score ' + l.score : '', SOURCE_NAMES[l.source_system] || l.source_system].filter(Boolean).join(' · ') }),
+    h('dl', { class: 'lead-facts' }, [['Contact', l.contact_name], ['Phone', l.phone], ['Email', l.email], ['Address', l.address], ['Website', l.website]].filter(([, v]) => v).flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
+    l.summary ? h('p', { class: 'hint', text: l.summary }) : null,
+    h('div', { class: 'row lead-actions' },
+      tel && !l.dnc ? h('a', { class: 'button', href: 'tel:' + tel }, 'Call ' + l.phone) : null,
+      tel && !l.dnc ? h('a', { class: 'button ghost', href: 'sms:' + tel }, 'Text') : null,
+      /^https:\/\//.test(l.source) ? h('a', { class: 'button ghost', href: l.source, target: '_blank', rel: 'noopener noreferrer' }, 'Source ↗') : null,
+      l.client_id ? h('button', { type: 'button', class: 'ghost', onclick: () => ownerGo('client', l.client_id) }, 'Open account ↗') : null)];
+  if (job) {
+    const assign = h('select', { 'aria-label': 'Assign to customer' }, h('option', { value: '', text: 'Not assigned' }), customers.filter(c => c.client_id).map(c => h('option', { value: c.client_id, text: c.name, selected: c.client_id === l.assigned_client })));
+    out.push(h('div', { class: 'stage-buttons', role: 'group', 'aria-label': 'Lead status' }, Object.keys(JOB_STAGE_NAMES).map(s => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(l.stage === s), onclick: action(async () => save({ stage: s }, 'Marked ' + JOB_STAGE_NAMES[s] + '.')) }, JOB_STAGE_NAMES[s]))),
+      h('div', { class: 'assign-row' }, ...field('Customer this lead goes to', assign), h('button', { type: 'button', onclick: action(async () => save({ assigned_client: assign.value || null }, assign.value ? 'Assigned.' : 'Unassigned.')) }, 'Save assignment')),
+      h('p', { class: 'muted small-print', text: 'Sending leads to customers is the next step we are building. For now, assign and mark Sent when you hand it over.' }));
+  } else if (l.stage === 'closed') {
+    const plan = plans.find(p => p.id === l.plan);
+    out.push(h('div', { class: 'closed-banner' }, h('b', { text: '✓ Closed' }),
+      h('span', { text: `${plan?.name || 'Custom'} · ${[l.setup_cents ? usd(l.setup_cents) + ' up front' : '', l.monthly_cents ? usd(l.monthly_cents) + '/mo' : ''].filter(Boolean).join(' + ') || 'amounts not set'} · ${when(l.closed_at)}` }),
+      h('span', { class: 'muted', text: `Rep cut: ${usd(Math.round(l.setup_cents * commission.setup))} now, ${usd(Math.round(l.monthly_cents * commission.monthly))}/mo for 12 months` })),
+      h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { if (confirm('Reopen this sale? It moves back to Interested.')) await save({ stage: 'interested' }, 'Sale reopened.'); }) }, 'Reopen sale'));
+  } else {
+    const script = callScript(l);
+    out.push(h('div', { class: 'stage-buttons', role: 'group', 'aria-label': 'Move this lead' }, ['new', 'contacted', 'interested', 'lost'].map(s => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(l.stage === s), onclick: action(async () => save({ stage: s }, 'Moved to ' + LEAD_STAGE_NAMES[s] + '.')) }, LEAD_STAGE_NAMES[s]))),
+      h('div', { class: 'script-box' }, h('div', { class: 'section-head' }, h('h3', { text: 'Call script' }), h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { await navigator.clipboard.writeText(script); toast('Script copied.'); }) }, 'Copy')), h('pre', { text: script })),
+      pricing(l, plans, commission));
+  }
+  out.push(job ? null : h('div', { class: 'lead-grid' }, h('div', {}, ...field('Lane', laneSel)), h('div', {}, ...field('They need', needSel))), ...field('Notes', notes),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost', onclick: action(async () => save()) }, 'Save notes'),
+      h('button', { type: 'button', class: 'ghost small danger', onclick: action(async () => { if (!confirm(`Delete ${l.name} from the hub? This cannot be undone.`)) return; await api('/api/lead/delete', { lead_id: l.id }); go({}); toast('Deleted.'); }) }, 'Delete')));
+  return h('section', { class: 'lead-detail' }, out);
+}
+
+function pricing(l, plans, commission) {
+  const groups = l.need === 'website' ? ['website', 'custom'] : l.need === 'leads' ? ['leads', 'custom'] : ['website', 'leads', 'custom'];
+  const shown = plans.filter(p => groups.includes(p.group));
+  if (!shown.some(p => p.id === leadUI.plan)) leadUI.plan = (shown.find(p => p.id === (l.need === 'leads' ? 'fix_founding' : l.lane === 'hot' ? 'growth_founding' : 'launch') && !(p.founding && !p.spots_left)) || shown[0]).id;
+  const setupIn = h('input', { type: 'number', min: 0, step: 1, placeholder: '0', 'aria-label': 'Up front, dollars' });
+  const monthlyIn = h('input', { type: 'number', min: 0, step: 1, placeholder: '0', 'aria-label': 'Monthly, dollars' });
+  const summary = h('p', { class: 'deal-summary', 'aria-live': 'polite' });
+  const createAcct = h('input', { type: 'checkbox', checked: !l.client_id && l.need !== 'leads' });
+  const amounts = () => { const p = plans.find(x => x.id === leadUI.plan); return p.id === 'custom' ? [Math.round((Number(setupIn.value) || 0) * 100), Math.round((Number(monthlyIn.value) || 0) * 100)] : [p.setup * 100, p.monthly * 100]; };
+  const update = () => {
+    const [s, m] = amounts();
+    summary.textContent = `They pay ${[s ? usd(s) + ' up front' : '', m ? usd(m) + '/mo' : ''].filter(Boolean).join(' + ') || 'nothing yet'}. Rep cut: ${usd(Math.round(s * commission.setup))} now${m ? ` + ${usd(Math.round(m * commission.monthly))}/mo` : ''}.`;
+    custom.hidden = leadUI.plan !== 'custom';
+    boxes.querySelectorAll('.price-box').forEach(b => b.setAttribute('aria-checked', String(b.dataset.plan === leadUI.plan)));
+  };
+  const GROUP = { website: 'New customers · website plans', leads: 'More jobs · FlowHQ Fix List', custom: 'Something else' };
+  const boxes = h('div', { class: 'price-groups', role: 'radiogroup', 'aria-label': 'What they are paying for' }, groups.map(g => h('div', { class: 'price-group' },
+    h('p', { class: 'eyebrow', text: GROUP[g].toUpperCase() }),
+    h('div', { class: 'price-grid' }, shown.filter(p => p.group === g).map(p => {
+      const full = p.founding && !p.spots_left;
+      return h('button', { type: 'button', role: 'radio', class: 'price-box', 'data-plan': p.id, disabled: full, 'aria-checked': 'false', onclick: () => { leadUI.plan = p.id; update(); } },
+        h('span', { class: 'price-name', text: p.name }),
+        p.id === 'custom' ? h('b', { class: 'price', text: 'Your number' }) : h('b', { class: 'price', text: [p.setup ? `$${p.setup.toLocaleString()}${p.monthly ? ' +' : ' once'}` : '', p.monthly ? `$${p.monthly}/mo` : '', !p.setup && !p.monthly ? 'Free' : ''].filter(Boolean).join(' ') }),
+        h('small', { text: p.note }),
+        p.founding ? h('span', { class: 'spots', text: full ? 'Founding spots full' : `${p.spots_left} of ${p.founding} founding spots left` }) : null);
+    })))));
+  const custom = h('div', { class: 'lead-grid custom-price' }, h('div', {}, ...field('Up front ($)', setupIn)), h('div', {}, ...field('Monthly ($)', monthlyIn)));
+  setupIn.addEventListener('input', update); monthlyIn.addEventListener('input', update);
+  const close = h('button', { type: 'button', class: 'close-sale', onclick: action(async () => {
+    const [s, m] = amounts(); const p = plans.find(x => x.id === leadUI.plan);
+    if (!confirm(`Mark ${l.name} closed on ${p.name}? ${summary.textContent}`)) return;
+    await api('/api/lead/close', { lead_id: l.id, plan: p.id, setup: s / 100, monthly: m / 100, create_account: createAcct.checked });
+    leadUI.dirty = false; leadUI.stage = 'closed'; await refresh(); await loadLeads();
+    toast(createAcct.checked ? 'Sale closed. Their FlowHQ account is on Overview.' : 'Sale closed.');
+  }) }, '✓ Mark closed');
+  const wrap = h('div', { class: 'pricing' }, h('h3', { text: 'What are they paying?' }), boxes, custom, summary,
+    h('label', { class: 'check' }, createAcct, 'Also create their FlowHQ account (starts at Prospect)'), close);
+  update();
+  return wrap;
+}
+
+function callScript(l) {
+  const me = (state.dash?.user?.name || 'your name').split(' ')[0];
+  const trade = l.trade || 'local service';
+  const proof = l.rating && l.reviews ? `${l.rating} stars across ${l.reviews} reviews` : 'really strong reviews';
+  const site = l.need !== 'leads', leads = l.need !== 'website';
+  const lines = [];
+  lines.push(l.lane === 'hot'
+    ? `OPEN: "Hi, is this the owner of ${l.name}? This is ${me} with FlowHQ, here in San Antonio. I saw you're getting the business going and looking for more customers, so I'll keep this to 30 seconds."`
+    : `OPEN: "Hi, is this the owner of ${l.name}? This is ${me} with FlowHQ, here in San Antonio. I'll keep this to 30 seconds."`);
+  if (site) lines.push(`HOOK: "I was looking up ${trade} in town and you came up with ${proof}. That beats most companies with big websites. But when someone searches for you there's no website to land on, just the Google listing, and people comparing three companies usually call the one with a site."`,
+    `OFFER: "We build that for local ${trade} businesses: a clean site, a quote and booking page, and your reviews up front. Live in about a week, and we keep it running."`);
+  if (leads) lines.push(`${site ? 'ADD' : 'HOOK'}: "${site ? 'We also' : `You've clearly got the work down, ${proof}. We`} find ${trade} jobs before they hit the big lead sites, from San Antonio public records like permits, inspections and 311 reports, ranked by urgency. Each lead goes to no more than 3 companies, not 10."`);
+  lines.push(site ? `ASK: "Can I text you a quick example of what yours would look like?"` : `ASK: "Can I send you one free lead this week so you can judge it yourself?"`);
+  lines.push('', 'IF THEY SAY…',
+    `"Word of mouth keeps me busy." → "That's what your reviews say. This makes sure the people who hear about you can find you and book without a callback."`,
+    `"How much?" → ${site ? '"Launch is $297 a month and $599 to set up. We have 10 founding spots on Growth at $349 a month and $499 setup, locked for a year."' : ''}${site && leads ? ' ' : ''}${leads ? '"The first lead is free. After that it is $49 for 10, or $99 a month founding price for up to 4 every Monday."' : ''}`,
+    `"Send me some info." → "Sure. What's the best number to text, and is Thursday or Friday better for a 5-minute follow-up?"`,
+    `"Not interested." → "Fair enough. Is it timing, or just not a need right now?" Then thank them and mark the lead Lost if they say stop.`,
+    '', `CLOSE: ${site ? `"If I have a site with ${l.name} on it ready to show you by Friday, will you take a look?"` : '"Want me to send that free lead to this number?"'}`,
+    '', 'RULES: Call 9am–9pm Mon–Sat, noon–9pm Sun. If they ask you to stop, stop and mark them Lost. Only quote the prices on this page.');
+  return lines.join('\n');
+}
