@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const main = $('main');
 const STAGES = ['prospect', 'intake', 'review', 'approved', 'onboarding', 'launch_ready'];
 const STAGE_NAMES = { prospect: 'Prospect', intake: 'Intake', review: 'Review', approved: 'Approved', onboarding: 'Onboarding', launch_ready: 'Ready to launch', cancelled: 'Cancelled' };
-const state = { dash: null, clientId: null, tab: 'overview', view: 'client', lastNotified: 0, forms: null, policy: undefined };
+const state = { practice: false, tour: null, dash: null, clientId: null, tab: 'overview', view: 'client', lastNotified: 0, forms: null, policy: undefined };
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -26,7 +26,12 @@ function toast(text, bad = false) {
   const t = $('toast'); t.textContent = text; t.className = bad ? 'error' : ''; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
 }
+// Practice mode: every call goes to the in-browser sandbox (practice.js), never the server.
 async function api(path, body) {
+  if (state.practice) return window.Practice.handle(path, body, realApi);
+  return realApi(path, body);
+}
+async function realApi(path, body) {
   const opts = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   const r = await fetch(path, opts);
   const data = await r.json().catch(() => ({}));
@@ -96,12 +101,13 @@ async function loadApp() {
   await refresh();
   const { user } = state.dash;
   $('topnav').hidden = false;
+  practiceControls();
   $('who').textContent = `${user.name} · ${user.role === 'rep' ? 'Salesperson' : user.role === 'owner' ? 'Owner' : 'Client'}`;
   render(); startPolling();
 }
 function render() {
   const { user } = state.dash;
-  updateBell();
+  updateBell(); practiceBanner(); tourCard();
   if (user.role === 'client') { main.replaceChildren(h('div', { class: 'grid' }, h('div', {}, feedCard()), h('div', {}, clientPanel()))); return; }
   const right = state.view === 'team' && user.role === 'owner' ? teamPanel() : state.clientId ? clientPanel() : welcome();
   main.replaceChildren(h('div', { class: 'grid' }, h('div', {}, accountsCard(), feedCard()), h('div', {}, right)));
@@ -372,7 +378,56 @@ async function checkUpdates() {
   } catch (e) { if (e.status === 401) showLogin(); }
 }
 
-$('logout').addEventListener('click', action(async () => { await api('/api/auth/logout', {}); state.dash = null; state.clientId = null; showLogin(); }));
+// ---------- practice mode ----------
+function practiceControls() {
+  const btn = $('practice'), help = $('tour-btn');
+  btn.hidden = state.dash.user.role !== 'owner' && !state.practice;
+  btn.textContent = state.practice ? 'Exit practice' : 'Practice mode';
+  btn.setAttribute('aria-pressed', String(state.practice));
+  help.hidden = !state.practice;
+}
+async function setPractice(on) {
+  if (on) { const real = (await realApi('/api/dashboard')).user; if (real.role !== 'owner') throw Error('Practice mode is for the owner.'); window.Practice.seed(real); }
+  state.practice = on; state.clientId = on ? 9001 : null; state.view = 'client'; state.tab = 'overview'; state.lastNotified = 0;
+  state.tour = on ? 0 : null;
+  await refresh(); state.lastNotified = maxAttention(); practiceControls(); render();
+  toast(on ? 'Practice mode on. Nothing you do here is saved or sent.' : 'Back to your live accounts.');
+}
+function practiceBanner() {
+  let bar = $('practice-bar');
+  if (!state.practice) { bar?.remove(); document.body.classList.remove('practicing'); return; }
+  document.body.classList.add('practicing');
+  if (bar) return;
+  bar = h('div', { id: 'practice-bar', role: 'status' },
+    h('b', { text: 'PRACTICE' }), h('span', { text: ' Sample data only. Nothing is sent or saved to real accounts.' }),
+    h('button', { type: 'button', class: 'small ghost', onclick: action(async () => { window.Practice.reset(); state.clientId = 9001; state.tab = 'overview'; await refresh(); render(); toast('Practice data reset.'); }) }, 'Reset practice data'),
+    h('button', { type: 'button', class: 'small', onclick: action(async () => setPractice(false)) }, 'Exit practice'));
+  document.querySelector('header.top').after(bar);
+}
+const TOUR = [
+  { title: 'Your accounts', text: 'Every business you work with is listed on the left with its stage. "Sample Shop Co." is open now. Click any account to switch.', go: { tab: 'overview' } },
+  { title: '1. Intake', text: 'Open the Forms tab. Pat\'s intake form is already in. Click it to read the answers. You can also fill in a form for the client here.', go: { tab: 'forms' } },
+  { title: '2. Messages', text: 'In Messages, click "Question about start date" to read it, then post a reply at the bottom. Practice messages are never emailed or texted.', go: { tab: 'messages' } },
+  { title: '3. Approvals', text: 'Click "Sample Shop wants the Launch package" and press Approve. Approvals are what let an account move to the Approved stage.', go: { tab: 'messages' } },
+  { title: '4. Stage tracker and Next line', text: 'Back on Overview, the row of 6 stages shows where the account is, and the "Next" line tells you what to do. Write what happened in "Evidence" and press "Move to Review". Try Demo Detailing too: approve its request, then move it to Approved.', go: { tab: 'overview' } },
+  { title: 'You\'re done', text: 'Press "Reset practice data" any time to start over, or "Exit practice" to go back to your real accounts. Reopen this guide with the ? button.', go: null },
+];
+function tourCard() {
+  $('tour')?.remove();
+  if (!state.practice || state.tour === null) return;
+  const i = state.tour, step = TOUR[i];
+  const goto = n => () => { state.tour = n; const g = TOUR[n]?.go; if (g) { state.view = 'client'; state.clientId = state.clientId || 9001; state.tab = g.tab; } render(); };
+  document.body.append(h('aside', { id: 'tour', 'aria-label': 'Practice walkthrough' },
+    h('span', { class: 'muted', text: `Step ${i + 1} of ${TOUR.length}` }), h('h3', { text: step.title }), h('p', { text: step.text }),
+    h('div', { class: 'row' },
+      i > 0 ? h('button', { type: 'button', class: 'ghost small', onclick: goto(i - 1) }, 'Back') : null,
+      i < TOUR.length - 1 ? h('button', { type: 'button', class: 'small', onclick: goto(i + 1) }, 'Next') : null,
+      h('button', { type: 'button', class: 'ghost small', onclick: () => { state.tour = null; render(); } }, i < TOUR.length - 1 ? 'Skip' : 'Close'))));
+}
+$('practice').addEventListener('click', action(async () => setPractice(!state.practice)));
+$('tour-btn').addEventListener('click', () => { state.tour = 0; render(); });
+
+$('logout').addEventListener('click', action(async () => { await realApi('/api/auth/logout', {}); state.practice = false; state.tour = null; practiceBanner(); tourCard(); state.dash = null; state.clientId = null; showLogin(); }));
 $('bell').addEventListener('click', () => { if (state.dash) { state.view = 'client'; render(); $('feed')?.scrollIntoView({ behavior: 'smooth' }); } });
 
 (async function boot() {

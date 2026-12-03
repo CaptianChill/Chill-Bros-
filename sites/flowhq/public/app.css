@@ -132,3 +132,11 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 }
 .grid>div:first-child .row{gap:8px;flex-wrap:nowrap}
 .grid>div:first-child .row button.ghost{flex:1;width:auto;margin-top:6px}
+
+/* practice mode */
+#practice-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(24px,calc((100% - var(--w))/2 + 24px));background:#ffd400;color:#111;font-size:13px}
+#practice-bar b{letter-spacing:.08em}#practice-bar span{flex:1}
+#practice-bar button{color:#111;border-color:#111}#practice-bar button:not(.ghost){background:#111;color:#ffd400}
+body.practicing .grid{border-color:#ffd400}
+#tour{position:fixed;right:20px;bottom:20px;z-index:20;width:min(360px,calc(100vw - 40px));background:var(--raise);border:1px solid #ffd400;border-radius:12px;padding:18px 20px}
+#tour h3{margin:6px 0 8px;color:var(--text);text-transform:none;letter-spacing:0;font-size:15px}#tour p{margin:0 0 14px;font-size:13px}
