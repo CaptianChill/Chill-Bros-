@@ -1,0 +1,146 @@
+// FlowHQ API tests. Run against a fresh local server: node tests/api.test.mjs http://localhost:4310
+// (start one with the dev harness; the setup token there is "dev-setup-token").
+const base = process.argv[2] || 'http://localhost:4310';
+const jar = {};
+let passed = 0, failed = 0;
+async function call(who, path, body, expectStatus = 200) {
+  const r = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Origin: base, Cookie: jar[who] || '' }, body: body ? JSON.stringify(body) : undefined });
+  const c = r.headers.get('set-cookie'); if (c) jar[who] = c.split(';')[0];
+  const d = await r.json().catch(() => ({}));
+  if (r.status !== expectStatus) throw Error(`${who} ${path}: expected ${expectStatus}, got ${r.status} ${d.error || ''}`);
+  return d;
+}
+async function test(name, fn) {
+  try { await fn(); passed++; console.log('  ok   ' + name); } catch (e) { failed++; console.log('  FAIL ' + name + ' -> ' + e.message); }
+}
+const ok = (cond, msg) => { if (!cond) throw Error(msg); };
+const PW = 'Test-Password-2026';
+const uuid = () => crypto.randomUUID();
+
+let ids = {}, form, answers;
+await test('owner setup needs the private token', async () => {
+  await call('x', '/api/auth/setup', { setup_token: 'wrong', name: 'Owner', email: 'owner@t.dev', password: PW }, 403);
+  await call('owner', '/api/auth/setup', { setup_token: 'dev-setup-token', name: 'Owner', email: 'owner@t.dev', password: PW });
+  await call('x', '/api/auth/setup', { setup_token: 'dev-setup-token', name: 'Again', email: 'o2@t.dev', password: PW }, 409);
+});
+await test('requests from another site are refused', async () => {
+  const r = await fetch(base + '/api/clients', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', Cookie: jar.owner }, body: '{"name":"x"}' });
+  ok(r.status === 403, 'cross-site POST got ' + r.status);
+});
+await test('invite links work once and create salesperson + client logins', async () => {
+  const rep = await call('owner', '/api/invites', { role: 'rep', email: 'rep@t.dev' });
+  const token = rep.invitation.split('#invite=')[1];
+  await call('rep', '/api/auth/join', { token, name: 'Rep', password: PW });
+  await call('x', '/api/auth/join', { token, name: 'Again', password: PW }, 401);
+  const { reps } = await call('owner', '/api/dashboard');
+  ids.rep = reps[0].id;
+  ids.a = (await call('owner', '/api/clients', { name: 'Account A', rep_id: ids.rep })).id;
+  ids.b = (await call('owner', '/api/clients', { name: 'Account B' })).id;
+  const cl = await call('owner', '/api/invites', { role: 'client', email: 'client@t.dev', client_id: ids.a });
+  await call('client', '/api/auth/join', { token: cl.invitation.split('#invite=')[1], name: 'Client', password: PW });
+});
+await test('client only sees their own account; salesperson only assigned ones', async () => {
+  const c = await call('client', '/api/dashboard'); ok(c.clients.length === 1 && c.clients[0].id === ids.a, 'client sees ' + c.clients.length);
+  const r = await call('rep', '/api/dashboard'); ok(r.clients.length === 1 && r.clients[0].id === ids.a, 'rep sees ' + r.clients.length);
+  await call('client', '/api/client?id=' + ids.b, undefined, 404);
+  await call('rep', '/api/client?id=' + ids.b, undefined, 404);
+});
+await test('PRIVACY: private salesperson->owner message subjects never reach the client feed', async () => {
+  await call('rep', '/api/messages', { client_id: ids.a, target: 'owner', subject: 'SECRET margin question', body: 'internal', approval: true });
+  const c = await call('client', '/api/dashboard');
+  ok(!JSON.stringify(c.events).includes('SECRET'), 'client feed leaks the private subject');
+  const o = await call('owner', '/api/dashboard'); ok(JSON.stringify(o.events).includes('SECRET'), 'owner should see it');
+});
+await test('PRIVACY: client->owner message subjects do not reach the salesperson feed', async () => {
+  await call('client', '/api/messages', { client_id: ids.a, target: 'owner', subject: 'PRIVATE note to owner', body: 'hi' });
+  const r = await call('rep', '/api/dashboard'); ok(!JSON.stringify(r.events).includes('PRIVATE note'), 'rep feed leaks client->owner subject');
+});
+await test('PRIVACY: stage-change notes stay with staff', async () => {
+  await call('owner', '/api/client/status', { client_id: ids.a, status: 'intake', evidence: 'INTERNAL evidence note' });
+  const c = await call('client', '/api/dashboard'); ok(!JSON.stringify(c.events).includes('INTERNAL evidence'), 'client sees internal evidence');
+});
+await test('PRIVACY: clients cannot read approved prices and claims', async () => {
+  await call('client', '/api/brain/policy', undefined, 403);
+  await call('rep', '/api/brain/policy');
+});
+await test('stage gates: no skipping, Review needs an intake, Approved needs an approval', async () => {
+  await call('owner', '/api/client/status', { client_id: ids.a, status: 'approved', evidence: 'x' }, 409);
+  await call('owner', '/api/client/status', { client_id: ids.a, status: 'review', evidence: 'x' }, 409);
+  ({ forms: [form] } = await call('client', '/api/forms'));
+  answers = {}; for (const f of form.sections.flatMap(s => s.fields)) if (f.required) answers[f.id] = 'Answer';
+  await call('client', '/api/intake', { form_id: form.id, version: form.version, client_id: ids.a, answers, submission_key: uuid() });
+  await call('owner', '/api/client/status', { client_id: ids.a, status: 'review', evidence: 'Intake checked' });
+  await call('owner', '/api/client/status', { client_id: ids.a, status: 'approved', evidence: 'x' }, 409);
+});
+await test('intake activity names the account and is visible to the client', async () => {
+  const c = await call('client', '/api/dashboard');
+  ok(c.events.some(e => e.subject.startsWith('Account A: ') && e.kind === 'intake_submitted'), 'missing account name on intake event');
+});
+await test('salespeople cannot fill in a client intake; same submission key is not double-counted', async () => {
+  await call('rep', '/api/intake', { form_id: form.id, version: form.version, client_id: ids.a, answers, submission_key: uuid() }, 403);
+  const key = uuid();
+  const first = await call('client', '/api/intake', { form_id: form.id, version: form.version, client_id: ids.a, answers, submission_key: key });
+  const again = await call('client', '/api/intake', { form_id: form.id, version: form.version, client_id: ids.a, answers, submission_key: key });
+  ok(again.duplicate && again.id === first.id, 'duplicate submission created a second record');
+});
+await test('approvals: only the intended recipient decides, once', async () => {
+  const { messages } = await call('owner', '/api/client?id=' + ids.a);
+  const m = messages.find(x => x.subject.startsWith('SECRET'));
+  ok(m.sender_name === 'Rep' && m.sender_role === 'rep', 'message list should say who sent it');
+  await call('rep', '/api/message/decision', { message_id: m.id, decision: 'approved' }, 403);
+  await call('owner', '/api/message/decision', { message_id: m.id, decision: 'approved' });
+  await call('owner', '/api/message/decision', { message_id: m.id, decision: 'declined' }, 409);
+  await call('owner', '/api/client/status', { client_id: ids.a, status: 'approved', evidence: 'Approved by owner' });
+});
+await test('messages to a salesperson need one assigned; no messaging yourself', async () => {
+  await call('owner', '/api/messages', { client_id: ids.b, target: 'rep', subject: 's', body: 'b' }, 400);
+  await call('owner', '/api/messages', { client_id: ids.a, target: 'owner', subject: 's', body: 'b' }, 400);
+});
+await test('owner can rename an account and change its salesperson', async () => {
+  await call('rep', '/api/client/update', { client_id: ids.b, name: 'Hack' }, 403);
+  await call('owner', '/api/client/update', { client_id: ids.b, name: 'Account B2', rep_id: ids.rep });
+  const r = await call('rep', '/api/dashboard'); ok(r.clients.some(c => c.name === 'Account B2'), 'reassigned account not visible to rep');
+  await call('owner', '/api/client/update', { client_id: ids.b, rep_id: null });
+  const r2 = await call('rep', '/api/dashboard'); ok(!r2.clients.some(c => c.id === ids.b), 'unassigned account still visible');
+});
+await test('change password: needs the current one and signs out other devices', async () => {
+  jar.rep2 = undefined; await call('rep2', '/api/auth/login', { email: 'rep@t.dev', password: PW });
+  await call('rep', '/api/auth/password', { current_password: 'wrong-password-x', new_password: 'New-Password-2026' }, 401);
+  await call('rep', '/api/auth/password', { current_password: PW, new_password: 'short' }, 400);
+  await call('rep', '/api/auth/password', { current_password: PW, new_password: 'New-Password-2026' });
+  await call('rep', '/api/dashboard');
+  await call('rep2', '/api/dashboard', undefined, 401);
+  await call('x', '/api/auth/login', { email: 'rep@t.dev', password: PW }, 401);
+  await call('rep', '/api/auth/login', { email: 'rep@t.dev', password: 'New-Password-2026' });
+});
+await test('owner reset link: works once, sets a new password, signs the person in', async () => {
+  const { client_users } = await call('owner', '/api/dashboard');
+  ok(client_users.length === 1 && client_users[0].client_name === 'Account A', 'owner should see client logins');
+  await call('rep', '/api/users/reset', { user_id: client_users[0].id }, 403);
+  const { link } = await call('owner', '/api/users/reset', { user_id: client_users[0].id });
+  const token = link.split('#reset=')[1];
+  await call('client', '/api/auth/reset', { token, password: 'short' }, 400);
+  await call('client', '/api/auth/reset', { token, password: 'Reset-Password-2026' });
+  await call('x', '/api/auth/reset', { token, password: 'Another-Password-26' }, 401);
+  await call('client', '/api/dashboard');
+});
+await test('turning access off signs them out; turning it back on lets them in', async () => {
+  const { client_users } = await call('owner', '/api/dashboard');
+  await call('owner', '/api/users/disable', { user_id: client_users[0].id });
+  await call('client', '/api/dashboard', undefined, 401);
+  await call('client', '/api/auth/login', { email: 'client@t.dev', password: 'Reset-Password-2026' }, 401);
+  await call('owner', '/api/users/enable', { user_id: client_users[0].id });
+  await call('client', '/api/auth/login', { email: 'client@t.dev', password: 'Reset-Password-2026' });
+});
+await test('sign-in locks after 10 wrong passwords', async () => {
+  for (let i = 0; i < 10; i++) await call('x', '/api/auth/login', { email: 'owner@t.dev', password: 'wrong-' + i }, 401);
+  await call('x', '/api/auth/login', { email: 'owner@t.dev', password: PW }, 429);
+});
+await test('clients cannot use FlowBrain or owner actions', async () => {
+  await call('client', '/api/brain/plan', { client_id: ids.a }, 403);
+  await call('client', '/api/clients', { name: 'x' }, 403);
+  await call('client', '/api/invites', { role: 'rep', email: 'a@b.co' }, 403);
+  await call('rep', '/api/client/status', { client_id: ids.a, status: 'onboarding', evidence: 'x' }, 403);
+});
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

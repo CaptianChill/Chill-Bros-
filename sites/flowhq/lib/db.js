@@ -24,4 +24,8 @@ CREATE TABLE IF NOT EXISTS preferences(user_id integer PRIMARY KEY REFERENCES us
 CREATE TABLE IF NOT EXISTS policies(id serial PRIMARY KEY,policy text NOT NULL,created_at text DEFAULT ${NOW});
 CREATE TABLE IF NOT EXISTS login_attempts(key text NOT NULL,at bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS login_attempts_key ON login_attempts(key,at);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS audience text NOT NULL DEFAULT 'staff';
+CREATE TABLE IF NOT EXISTS password_resets(token_hash text PRIMARY KEY,user_id integer NOT NULL REFERENCES users(id),expires_at bigint NOT NULL,used_at text);
 `;
+// Who can see an activity item (events.audience): all, staff (owner+salesperson), owner_client, owner. See AUDIENCE in api/index.js.
+// Existing rows default to 'staff' so nothing old becomes visible to clients.

@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const main = $('main');
 const STAGES = ['prospect', 'intake', 'review', 'approved', 'onboarding', 'launch_ready'];
+const ROLE_NAMES = { owner: 'Owner', rep: 'Salesperson', client: 'Client' };
 const STAGE_NAMES = { prospect: 'Prospect', intake: 'Intake', review: 'Review', approved: 'Approved', onboarding: 'Onboarding', launch_ready: 'Ready to launch', cancelled: 'Cancelled' };
 const state = { practice: false, tour: null, dash: null, clientId: null, tab: 'overview', view: 'client', stageFilter: null, search: '', lastNotified: 0, forms: null, policy: undefined };
 
@@ -78,6 +79,14 @@ function showJoin(token) {
     await loadApp();
   });
 }
+function showReset(token) {
+  authCard('Set a new password', 'This link works once. Choose a new password for your FlowHQ login.', [
+    ...field('New password (12 or more characters)', inp('password', 'password', { minlength: 12, autocomplete: 'new-password' })),
+  ], 'Save and sign in', async f => {
+    await api('/api/auth/reset', { token, password: val(f, 'password') });
+    toast('Password saved. You are signed in.'); await loadApp();
+  });
+}
 function showLogin() {
   stopPolling();
   authCard('Sign in', null, [
@@ -107,25 +116,36 @@ async function loadApp() {
 }
 function render() {
   const { user } = state.dash;
-  document.body.dataset.role = user.role;
+  document.body.dataset.role = user.role; document.body.classList.add('studio');
   updateBell(); practiceBanner(); tourCard();
-  if (user.role === 'client') { main.replaceChildren(h('div', { class: 'grid' }, h('div', {}, feedCard()), h('div', {}, clientPanel()))); return; }
-  if(user.role === 'owner') {
-    const right=state.view==='team'?teamPanel():state.view==='updates'?feedCard():state.view==='new'?newAccountPanel():state.clientId?clientPanel():workflowHome();
-    main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
-    return;
-  }
-  const right = state.view === 'team' && user.role === 'owner' ? teamPanel() : state.clientId ? clientPanel() : welcome();
-  main.replaceChildren(...(user.role === 'owner' ? [ownerHeader()] : []),
-    h('div', { class: 'grid' }, h('div', { class: 'sidebar' }, accountsCard(), feedCard()), h('div', { class: 'workspace' }, right)));
+  // Clients always work inside their one account.
+  if (user.role === 'client' && state.view === 'client') state.clientId = state.dash.clients[0]?.id ?? null;
+  const v = state.view;
+  const right = v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
+    : v === 'updates' ? feedCard() : v === 'login' ? loginPanel() : state.clientId ? clientPanel()
+    : user.role === 'client' ? h('section', { class: 'card' }, h('h2', { text: 'Your account is being set up.' }), h('p', { class: 'muted', text: 'Your FlowHQ contact will link it shortly.' })) : workflowHome();
+  main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
 }
+const ROLE_COPY = {
+  owner: { eyebrow: 'FLOWHQ / OWNER WORKSPACE', lead: 'Control the ', pop: 'flow.', label: 'Owner workspace' },
+  rep: { eyebrow: 'FLOWHQ / SALES WORKSPACE', lead: 'Move the ', pop: 'work.', label: 'Sales workspace' },
+  client: { eyebrow: 'FLOWHQ / CLIENT PORTAL', lead: '', pop: '', label: 'Client portal' },
+};
 function ownerHeader() {
-  const {clients, notification_count} = state.dash;
+  const {clients, notification_count, user} = state.dash;
+  const copy = ROLE_COPY[user.role];
   const home=state.view==='client'&&!state.clientId;
-  const titles={team:'Team & access.',updates:'Your attention.',new:'A new beginning.'};
-  return h('header', {class:'owner-header'+(home?'':' compact'), 'aria-label':'Owner workspace'},
-    h('div',{},h('p',{class:'eyebrow',text:'FLOWHQ / OWNER WORKSPACE'}),
-      home?h('h1',{class:'display-title'},'Control the ',h('span',{text:'flow.'})):h(state.clientId?'p':'h1',{class:'context-title',text:titles[state.view]||'Account workspace.'})),
+  const titles={team:'Team & access.',updates:user.role==='client'?'Your updates.':'Your attention.',new:'A new beginning.',login:'Your login.'};
+  const aside = user.role === 'client'
+    ? h('div',{class:'owner-header-aside'},h('span',{class:'system-label'},h('i',{'aria-hidden':'true'}),'YOUR PROJECT, IN VIEW'),
+        h('div',{class:'owner-metrics'},h('span',{},h('b',{text:STAGES.indexOf(clients[0]?.status)+1||'—'}),` of ${STAGES.length} steps`),
+          h('button',{class:'attention-link',type:'button',onclick:()=>ownerGo('updates')},h('b',{text:notification_count}),' new')))
+    : null;
+  if (aside) return h('header', {class:'owner-header compact', 'aria-label':copy.label},
+    h('div',{},h('p',{class:'eyebrow',text:copy.eyebrow}),h('h1',{class:'context-title',text:titles[state.view]||'Your project.'})), aside);
+  return h('header', {class:'owner-header'+(home?'':' compact'), 'aria-label':copy.label},
+    h('div',{},h('p',{class:'eyebrow',text:copy.eyebrow}),
+      home?h('h1',{class:'display-title'},copy.lead,h('span',{text:copy.pop})):h(state.clientId?'p':'h1',{class:'context-title',text:titles[state.view]||'Account workspace.'})),
     h('div',{class:'owner-header-aside'},
       h('span',{class:'system-label'},h('i',{'aria-hidden':'true'}),'YOUR WORK, IN VIEW'),
       h('div',{class:'owner-metrics'},h('span',{},h('b',{text:clients.filter(c=>c.status!=='cancelled').length}),' active'),
@@ -133,13 +153,16 @@ function ownerHeader() {
 }
 function ownerGo(view='client',clientId=null,tab='overview'){state.view=view;state.clientId=clientId;state.tab=tab;render();window.scrollTo(0,0);const target=main.querySelector(clientId?'.client-detail>h1':'.context-title,.display-title');if(target){target.tabIndex=-1;target.focus({preventScroll:true});}}
 function ownerNavigation(){
-  const current=state.clientId?'account':state.view;
-  const items=[['client','01','Overview'],['updates','02','Activity'],['team','03','Team & access']];
-  return h('aside',{class:'owner-navigation','aria-label':'Owner navigation'},
+  const role=state.dash.user.role;
+  const current=state.view==='client'?(state.clientId&&role!=='client'?'account':'client'):state.view;
+  const items=role==='owner'?[['client','01','Overview'],['updates','02','Activity'],['team','03','Team & access'],['login','04','My login']]
+    :role==='rep'?[['client','01','My accounts'],['updates','02','Activity'],['login','03','My login']]
+    :[['client','01','My project'],['updates','02','Updates'],['login','03','My login']];
+  return h('aside',{class:'owner-navigation','aria-label':ROLE_COPY[role].label+' navigation'},
     h('div',{class:'nav-caption',text:'THE WORKSPACE'}),
     h('nav',{'aria-label':'Workspace sections'},items.map(([id,number,label])=>h('button',{type:'button',class:'owner-nav-item','aria-current':current===id?'page':null,onclick:()=>ownerGo(id)},
       h('span',{class:'nav-index',text:number}),label,id==='updates'&&state.dash.notification_count?h('span',{class:'nav-badge',text:state.dash.notification_count}):null))),
-    h('button',{type:'button',class:'new-account-button',onclick:()=>ownerGo('new')},h('span',{'aria-hidden':'true',text:'+'}),' New account'),
+    role==='owner'?h('button',{type:'button',class:'new-account-button',onclick:()=>ownerGo('new')},h('span',{'aria-hidden':'true',text:'+'}),' New account'):null,
     h('div',{class:'nav-bottom'},h('span',{class:'nav-orbit','aria-hidden':'true',text:'✳'}),h('p',{},'Less noise.',h('br'),'More momentum.')));
 }
 function newAccountPanel(){
@@ -181,7 +204,7 @@ function workflowHome() {
 function fillAccounts(holder){
   const clients=state.dash.clients;
   const matching=clients.filter(c=>(state.stageFilter?c.status===state.stageFilter:c.status!=='cancelled')&&c.name.toLowerCase().includes(state.search.trim().toLowerCase()));
-  const actions={prospect:'View prospect',intake:'Open intake',review:'Review account',approved:'View onboarding',onboarding:'View onboarding',launch_ready:'Review readiness'};
+  const actions={prospect:'View prospect',intake:'Open intake',review:'Review account',approved:'Start onboarding',onboarding:'View onboarding',launch_ready:'Review readiness'};
   holder.replaceChildren(h('div',{class:'ledger-columns','aria-hidden':'true'},h('span',{text:'ACCOUNT / STAGE'}),h('span',{text:'NEXT ACTION'})),
     matching.length?h('div',{class:'ledger-rows'},matching.map(c=>h('button',{type:'button',class:'ledger-row',onclick:()=>ownerGo('client',c.id,c.status==='intake'?'forms':'overview')},
       h('span',{class:'ledger-identity'},h('b',{text:c.name}),h('span',{class:'ledger-stage'},h('i',{'aria-hidden':'true'}),STAGE_NAMES[c.status]||c.status)),
@@ -222,8 +245,11 @@ function feedCard() {
     await refresh(); render();
   }) }, notifyOn ? 'Alerts: on' : 'Turn on alerts');
   const seen = h('button', { class: 'ghost small', type: 'button', onclick: action(async () => { await api('/api/preferences', { mark_seen: true, notify_open: notifyOn }); await refresh(); render(); }) }, 'Mark all seen');
-  const items = events.slice(0, 15).map(e => h('li', { class: e.attention && e.id > preferences.seen_event ? 'attn' : '' },
-    h('div', { text: e.subject }), h('span', { class: 'muted', text: when(e.created_at) })));
+  const items = events.slice(0, 30).map(e => h('li', { class: 'feed-item' + (e.attention && e.id > preferences.seen_event ? ' attn' : '') },
+    e.client_id && state.dash.clients.some(c => c.id === e.client_id)
+      ? h('button', { type: 'button', class: 'feed-open', onclick: () => ownerGo('client', e.client_id, /approval|message/.test(e.kind) ? 'messages' : e.kind === 'intake_submitted' ? 'forms' : 'overview') },
+          h('span', { text: e.subject }), h('span', { class: 'muted', text: when(e.created_at) }))
+      : h('div', { class: 'feed-open' }, h('span', { text: e.subject }), h('span', { class: 'muted', text: when(e.created_at) }))));
   return h('section', { class: 'card', id: 'feed' }, h('h2', { text: 'Updates' }), h('div', { class: 'row' }, toggle, seen),
     items.length ? h('ul', { class: 'list' }, items) : h('p', { class: 'muted', text: 'Nothing yet.' }));
 }
@@ -239,7 +265,7 @@ function clientPanel() {
   const selectTab=id=>{state.tab=id;render();$('client-tab-'+id)?.focus({preventScroll:true});};
   const tabKey=(e,id)=>{const at=tabs.findIndex(([name])=>name===id);let next;if(e.key==='ArrowRight')next=(at+1)%tabs.length;else if(e.key==='ArrowLeft')next=(at+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();selectTab(tabs[next][0]);};
   const panel = h('section', { class: 'card client-detail' },
-    role !== 'client' ? h('button',{class:'ghost small back-to-workflow',type:'button',onclick:()=>{state.clientId=null;state.view='client';render();}},'← Workflow') : null,
+    role !== 'client' ? h('button',{class:'ghost small back-to-workflow',type:'button',onclick:()=>{state.clientId=null;state.view='client';render();}},role === 'rep' ? '← My accounts' : '← Workflow') : null,
     h('h1', { text: client.name }),
     h('p', {}, h('span', { class: 'pill lime', text: STAGE_NAMES[client.status] || client.status })),
     h('div', { class: 'tabs', role: 'tablist','aria-label':'Account sections' }, tabs.map(([id, label]) => h('button', { id:'client-tab-'+id,type: 'button', role: 'tab','aria-controls':'client-tab-panel',tabindex:state.tab===id?0:-1,'aria-selected': String(state.tab === id), onclick: () => selectTab(id),onkeydown:e=>tabKey(e,id) }, label))),
@@ -268,8 +294,24 @@ function overviewTab({ client, messages, intakes }) {
     h('button', { type: 'button', class: 'stat', onclick: go('forms') }, h('b', { text: String(intakes.length) }), h('span', { text: 'Forms sent in' })),
     h('button', { type: 'button', class: 'stat', onclick: go('messages') }, h('b', { text: String(messages.length) }), h('span', { text: 'Messages' })),
     h('button', { type: 'button', class: 'stat', onclick: go('messages') }, h('b', { text: String(pending) }), h('span', { text: 'Approvals waiting' })));
-  const hints = {
-    prospect: 'Next: invite the client from Team & settings, then move this account to Intake.',
+  const hints = role === 'client' ? {
+    prospect: 'Welcome. Your FlowHQ contact is getting your project ready.',
+    intake: intakes.length ? 'Thanks, your form is in. We are reviewing it now.' : 'Next: open Forms and fill in your intake so we can get started.',
+    review: 'We are reviewing your details. Watch Messages for anything we need from you.',
+    approved: 'Approved. Onboarding starts next.',
+    onboarding: 'We are setting everything up. Check Messages for updates.',
+    launch_ready: 'Everything is ready to launch.',
+    cancelled: 'This project is closed.',
+  } : role === 'rep' ? {
+    prospect: 'Next: qualify the fit. The owner sends the client their invite.',
+    intake: intakes.length ? 'The client sent in a form. The owner moves the account to Review.' : 'Waiting on the client to send in a form under Forms.',
+    review: approved ? 'Approval received. The owner can move this to Approved.' : 'Ask for the decision in Messages (tick "Ask the recipient to approve").',
+    approved: 'Approved. Onboarding is next.',
+    onboarding: 'Setup in progress with the client.',
+    launch_ready: 'This account is ready to launch.',
+    cancelled: 'This account was cancelled.',
+  } : {
+    prospect: 'Next: invite the client from Team & access, then move this account to Intake.',
     intake: intakes.length ? 'A form is in. Check it under Forms, then move to Review.' : 'Waiting on the client to send in a form under Forms.',
     review: approved ? 'Approval received. Move to Approved.' : 'Send an approval request in Messages. The recipient must approve it before this can move to Approved.',
     approved: 'Start onboarding, then move to Onboarding.',
@@ -293,18 +335,30 @@ function overviewTab({ client, messages, intakes }) {
         h('button', { type: 'button', class: 'ghost', onclick: move('cancelled') }, 'Cancel account')),
       h('p', { class: 'muted', text: 'Review needs a customer intake. Approved needs a recipient to approve a request in Messages.' }));
   }
+  if (role === 'owner') {
+    const reps = state.dash.reps.filter(r => r.active || r.id === client.rep_id);
+    const repSel = h('select', { name: 'rep' }, h('option', { value: '', text: 'No salesperson' }), reps.map(r => h('option', { value: r.id, text: r.name, selected: r.id === client.rep_id })));
+    const ef = h('form', { class: 'account-edit', onsubmit: action(async () => {
+      await api('/api/client/update', { client_id: client.id, name: val(ef, 'name'), rep_id: Number(repSel.value) || null });
+      await refresh(); render(); toast('Account updated.');
+    }) }, ...field('Business name', inp('name', 'text', { value: client.name, maxlength: 160 })), ...field('Salesperson', repSel), h('button', { type: 'submit', class: 'ghost', text: 'Save account details' }));
+    out.push(h('details', { class: 'account-details' }, h('summary', { text: 'Account details' }), ef));
+  }
   return out;
 }
 
 function messagesTab({ client, messages }) {
   const role = state.dash.user.role;
   const viewer = h('div');
-  const list = h('ul', { class: 'list' }, messages.map(m => h('li', {}, h('button', { type: 'button', class: 'pick', onclick: action(async () => openMessage(m.id, viewer, client)) },
-    h('div', { text: m.subject }),
-    h('span', { class: 'muted', text: `To ${m.target} · ${when(m.created_at)}` }), ' ',
-    m.approval ? h('span', { class: 'pill' + (m.decision === 'pending' ? ' lime' : ''), text: 'Approval: ' + m.decision }) : null))));
-  const targets = role === 'client' ? [['owner', 'Owner'], ['rep', 'Salesperson']] : [['client', 'Client'], ['owner', 'Owner'], ['rep', 'Salesperson']];
-  const targetSel = h('select', { name: 'target' }, targets.filter(([t]) => t !== role).map(([v, l]) => h('option', { value: v, text: l })));
+  const list = h('ul', { class: 'list message-list' }, messages.map(m => h('li', {}, h('button', { type: 'button', class: 'pick message-row', 'data-id': m.id, onclick: action(async e => {
+      list.querySelectorAll('.message-row').forEach(b => b.setAttribute('aria-current', String(b.dataset.id === String(m.id))));
+      await openMessage(m.id, viewer, client); }) },
+    h('span', { class: 'message-subject', text: m.subject }),
+    h('span', { class: 'muted message-meta', text: `${m.sender_name || 'Someone'} → ${ROLE_NAMES[m.target]} · ${when(m.created_at)}` }),
+    h('span', { class: 'message-state' }, m.approval ? h('span', { class: 'pill' + (m.decision === 'pending' ? ' lime' : ''), text: 'Approval: ' + m.decision }) : null)))));
+  const targets = (role === 'client' ? [['owner', 'Owner'], ['rep', 'Salesperson']] : [['client', 'Client'], ['owner', 'Owner'], ['rep', 'Salesperson']])
+    .filter(([t]) => t !== role && (t !== 'rep' || client.rep_id));
+  const targetSel = h('select', { name: 'target' }, targets.map(([v, l]) => h('option', { value: v, text: l })));
   const approval = h('input', { type: 'checkbox', name: 'approval' });
   const form = h('form', { onsubmit: action(async () => {
     await api('/api/messages', { client_id: client.id, target: targetSel.value, subject: val(form, 'subject'), body: val(form, 'body'), approval: approval.checked });
@@ -318,24 +372,29 @@ function messagesTab({ client, messages }) {
 async function openMessage(id, viewer, client) {
   const { message: m, can_decide } = await api('/api/message?id=' + id);
   const decide = d => action(async () => { await api('/api/message/decision', { message_id: m.id, decision: d }); await refresh(); render(); toast('Decision recorded: ' + d + '.'); });
-  viewer.replaceChildren(h('div', { class: 'card' }, h('h3', { text: m.subject }), h('p', { class: 'muted', text: `To ${m.target} · ${when(m.created_at)}` }), h('pre', { text: m.body }),
+  viewer.replaceChildren(h('div', { class: 'card message-open' }, h('h3', { text: m.subject }), h('p', { class: 'muted', text: `From ${m.sender_name || 'someone'} to ${ROLE_NAMES[m.target]} · ${when(m.created_at)}` }), h('pre', { text: m.body }),
     can_decide ? h('div', { class: 'row' }, h('button', { type: 'button', onclick: decide('approved') }, 'Approve'), h('button', { type: 'button', class: 'ghost', onclick: decide('declined') }, 'Decline')) : null));
   viewer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 async function formsTab({ client, intakes }) {
   const role = state.dash.user.role;
+  if (!state.forms) state.forms = (await api('/api/forms')).forms;
+  const labelOf = (formId, key) => state.forms.find(f => f.id === formId)?.sections.flatMap(s => s.fields).find(x => x.id === key)?.label || key.replaceAll('_', ' ');
   const done = h('ul', { class: 'list' }, intakes.map(i => h('li', {}, h('details', {}, h('summary', { text: `${formTitle(i.form_id)} · ${when(i.created_at)}` }),
-    h('dl', {}, Object.entries(i.answers).flatMap(([k, v]) => [h('dt', { class: 'muted', text: k.replaceAll('_', ' ') }), h('dd', { text: v || '—' })]))))));
+    h('dl', { class: 'answers' }, Object.entries(i.answers).flatMap(([k, v]) => [h('dt', { class: 'muted', text: labelOf(i.form_id, k) }), h('dd', { text: v || '—' })]))))));
   const out = [h('h2', { text: 'Forms sent in' }), intakes.length ? done : h('p', { class: 'muted', text: 'None yet.' })];
   if (role === 'rep') { out.push(h('p', { class: 'muted', text: 'Clients fill in their own forms. Invite them through the owner, or ask them in Messages.' })); return out; }
-  if (!state.forms) state.forms = (await api('/api/forms')).forms;
   const forms = state.forms.filter(f => f.group !== 'company');
-  const pick = h('select', {}, forms.map(f => h('option', { value: f.id, text: `${f.title} (${f.group})` })));
+  const GROUPS = { customer: 'Customer forms', industry: 'Industry questionnaires' };
+  const pick = h('select', {}, Object.entries(GROUPS).map(([g, label]) => h('optgroup', { label }, forms.filter(f => f.group === g).map(f => h('option', { value: f.id, text: `${f.documentId} · ${f.title}` })))));
   const holder = h('div');
   const show = () => holder.replaceChildren(intakeForm(forms.find(f => f.id === pick.value), client.id));
-  pick.addEventListener('change', show); show();
-  out.push(h('h2', { text: 'Fill in a form' }), ...field('Form', pick), holder);
+  pick.addEventListener('change', show);
+  const start = h('button', { type: 'button', onclick: () => { start.hidden = true; show(); holder.scrollIntoView({ block: 'start' }); } }, role === 'client' ? 'Open this form' : 'Open this form for the client');
+  out.push(h('h2', { class: 'subhead', text: 'Fill in a form' }), h('p', { class: 'muted', text: role === 'client' ? 'Pick a form, open it, and send it in. Your answers go only to your FlowHQ team.' : 'Clients usually fill these in themselves. You can also fill one in for them here.' }),
+    ...field('Form', pick), start, holder);
+  pick.addEventListener('change', () => { start.hidden = true; });
   return out;
 }
 const formTitle = id => state.forms?.find(f => f.id === id)?.title || id.replaceAll('-', ' ');
@@ -364,7 +423,8 @@ async function brainTab({ client }) {
   const rf = h('form', { onsubmit: action(async () => {
     notesOut.replaceChildren(h('p', { class: 'muted', text: 'Drafting call prep. This can take up to a minute...' }));
     const r = await api('/api/brain/research', { client_id: client.id, business_name: val(rf, 'business_name'), industry: val(rf, 'industry'), location: rf.elements.location.value, notes: rf.elements.notes.value });
-    notesOut.replaceChildren(h('p', { class: 'error', text: r.note }), h('pre', { text: r.findings }));
+    notesOut.replaceChildren(h('p', { class: 'hint', text: 'AI draft. Check every fact before you use it with a client.' }), h('pre', { text: r.findings || 'No findings returned.' }),
+      r.sources?.length ? h('ul', { class: 'list sources' }, r.sources.map(x => h('li', {}, h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer', text: x.title || x.url })))) : null);
   }) }, h('h3', { text: '1. Call prep (AI draft)' }),
   ...field('Business name', inp('business_name', 'text', { value: client.name })), ...field('Industry', inp('industry', 'text', { placeholder: 'e.g. plumbing, auto detailing' })),
   ...field('Location (optional)', h('input', { name: 'location', placeholder: 'San Antonio, TX' })), ...field('Your notes (optional)', h('textarea', { name: 'notes' })),
@@ -388,12 +448,28 @@ async function brainTab({ client }) {
   return out;
 }
 
+// ---------- my login (every role) ----------
+function loginPanel() {
+  const { user } = state.dash;
+  const f = h('form', { onsubmit: action(async () => {
+    if (val(f, 'next') !== val(f, 'again')) throw Error('The two new passwords do not match.');
+    await api('/api/auth/password', { current_password: val(f, 'current'), new_password: val(f, 'next') });
+    f.reset(); toast('Password changed. Your other devices were signed out.');
+  }) }, h('h2', { text: 'Change password' }),
+    h('p', { class: 'muted', text: `Signed in as ${user.name} (${user.email}).` }),
+    ...field('Current password', inp('current', 'password', { autocomplete: 'current-password' })),
+    ...field('New password (12 or more characters)', inp('next', 'password', { minlength: 12, maxlength: 128, autocomplete: 'new-password' })),
+    ...field('New password again', inp('again', 'password', { minlength: 12, maxlength: 128, autocomplete: 'new-password' })),
+    h('button', { type: 'submit', text: 'Change password' }));
+  return h('div', {}, h('section', { class: 'card login-card' }, f));
+}
+
 // ---------- owner: team & settings ----------
 function teamPanel() {
   const { reps, clients } = state.dash;
   const linkOut = h('div');
   const roleSel = h('select', { name: 'role' }, h('option', { value: 'rep', text: 'Salesperson' }), h('option', { value: 'client', text: 'Client' }));
-  const clientSel = h('select', { name: 'client' }, clients.map(c => h('option', { value: c.id, text: c.name })));
+  const clientSel = h('select', { name: 'client' }, clients.filter(c => c.status !== 'cancelled').map(c => h('option', { value: c.id, text: c.name })));
   const clientWrap = h('div', {}, ...field('Their account', clientSel)); clientWrap.hidden = true;
   roleSel.addEventListener('change', () => { clientWrap.hidden = roleSel.value !== 'client'; });
   const inv = h('form', { onsubmit: action(async () => {
@@ -403,11 +479,26 @@ function teamPanel() {
   }) }, h('h2', { text: 'Invite someone' }), ...field('They are a', roleSel), clientWrap, ...field('Their email', inp('email', 'email')),
   h('button', { type: 'submit', text: 'Make invite link' }), linkOut);
 
-  const team = h('section', { class: 'card' }, h('h2', { text: 'Salespeople' }), reps.length ? h('ul', { class: 'list' }, reps.map(r => h('li', { class: 'row' },
-    h('span', { text: `${r.name} (${r.email})` }), r.active ? h('button', { type: 'button', class: 'ghost small', onclick: action(async () => {
-      if (!confirm(`Turn off ${r.name}'s access? They are signed out right away.`)) return;
-      await api('/api/users/disable', { user_id: r.id }); await refresh(); render(); toast('Access turned off.');
-    }) }, 'Turn off access') : h('span', { class: 'pill', text: 'Off' })))) : h('p', { class: 'muted', text: 'No salespeople yet. Invite one above.' }));
+  const resetOut = h('div');
+  const person = (u, detail) => h('li', { class: 'person-row' },
+    h('span', { class: 'person-id' }, h('b', { text: u.name }), h('small', { text: detail })),
+    h('span', { class: 'person-actions' }, u.active ? [
+      h('button', { type: 'button', class: 'ghost small', onclick: action(async () => {
+        const r = await api('/api/users/reset', { user_id: u.id });
+        resetOut.replaceChildren(h('p', { class: 'muted', text: `Password reset link for ${u.name}:` }), h('p', { class: 'copy' }, h('code', { text: r.link })),
+          h('button', { type: 'button', class: 'small', onclick: action(async () => { await navigator.clipboard.writeText(r.link); toast('Link copied.'); }) }, 'Copy link'),
+          h('p', { class: 'muted', text: `Works once, for ${r.expires_in_hours} hours. ${r.delivery}` }));
+        resetOut.scrollIntoView({ block: 'nearest' });
+      }) }, 'Reset password'),
+      h('button', { type: 'button', class: 'ghost small', onclick: action(async () => {
+        if (!confirm(`Turn off ${u.name}'s access? They are signed out right away.`)) return;
+        await api('/api/users/disable', { user_id: u.id }); await refresh(); render(); toast('Access turned off.');
+      }) }, 'Turn off access')] : [h('span', { class: 'pill', text: 'Off' }),
+      h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { await api('/api/users/enable', { user_id: u.id }); await refresh(); render(); toast('Access turned back on.'); }) }, 'Turn back on')]));
+  const clientUsers = state.dash.client_users || [];
+  const team = h('section', { class: 'card' }, h('h2', { text: 'Salespeople' }), reps.length ? h('ul', { class: 'list people' }, reps.map(r => person(r, r.email))) : h('p', { class: 'muted', text: 'No salespeople yet. Invite one above.' }),
+    h('h2', { class: 'subhead', text: 'Client logins' }), clientUsers.length ? h('ul', { class: 'list people' }, clientUsers.map(u => person(u, `${u.email} · ${u.client_name || 'No account'}`))) : h('p', { class: 'muted', text: 'No client logins yet. Invite a client above.' }),
+    resetOut);
 
   return h('div', {}, h('section', { class: 'card' }, inv), team, policyCard());
 }
@@ -482,7 +573,7 @@ function practiceBanner() {
   document.querySelector('header.top').after(bar);
 }
 const TOUR = [
-  { title: 'Your accounts', text: 'Every business you work with is listed on the left with its stage. "Sample Shop Co." is open now. Click any account to switch.', go: { tab: 'overview' } },
+  { title: 'Your accounts', text: 'Every business you work with is on Overview with its stage. "Sample Shop Co." is open now. Use "← Workflow" to see them all.', go: { tab: 'overview' } },
   { title: '1. Intake', text: 'Open the Forms tab. Pat\'s intake form is already in. Click it to read the answers. You can also fill in a form for the client here.', go: { tab: 'forms' } },
   { title: '2. Messages', text: 'In Messages, click "Question about start date" to read it, then post a reply at the bottom. Practice messages are never emailed or texted.', go: { tab: 'messages' } },
   { title: '3. Approvals', text: 'Click "Sample Shop wants the Launch package" and press Approve. Approvals are what let an account move to the Approved stage.', go: { tab: 'messages' } },
@@ -510,12 +601,13 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&
 
 (async function boot() {
   const hash = new URLSearchParams(location.hash.slice(1));
-  const setup = hash.get('setup'), invite = hash.get('invite');
-  if (setup || invite) history.replaceState(null, '', location.pathname); // keep tokens out of the address bar
+  const setup = hash.get('setup'), invite = hash.get('invite'), reset = hash.get('reset');
+  if (setup || invite || reset) history.replaceState(null, '', location.pathname); // keep tokens out of the address bar
   try {
     const { setup_required } = await api('/api/auth/status');
-    if (setup_required) return setup ? showSetup(setup) : authCard('Setup needed', 'Open FlowHQ with the "Open FlowHQ" shortcut in the desktop folder to create the owner account.', [], 'Reload', async () => location.reload());
+    if (setup_required) return setup ? showSetup(setup) : authCard('Setup needed', 'Open the private setup link to create the owner account.', [], 'Reload', async () => location.reload());
     if (invite) return showJoin(invite);
+    if (reset) return showReset(reset);
     await loadApp();
   } catch (e) { if (e.status === 401) showLogin(); else main.replaceChildren(h('p', { class: 'error', text: e.message })); }
 })();

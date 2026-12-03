@@ -26,9 +26,9 @@
           answers: { business_name: 'Demo Detailing LLC', contact_name: 'Jordan Test', goals: 'Booking page and reviews' } },
       ],
       messages: [
-        { id: 1, client_id: 9001, sender_id: rep.id, target: 'owner', subject: 'Sample Shop wants the Launch package', body: 'They filled in the intake. Can I quote them the Launch package?', approval: 1, decision: 'pending', created_at: iso(30) },
-        { id: 2, client_id: 9002, sender_id: rep.id, target: 'owner', subject: 'OK to send Demo Detailing the proposal?', body: 'Proposal is ready. Please approve so the account can move to Approved.', approval: 1, decision: 'pending', created_at: iso(200) },
-        { id: 3, client_id: 9001, sender_id: client, target: 'owner', subject: 'Question about start date', body: 'Hi, can we start the week after next? — Pat (sample client)', approval: 0, decision: 'none', created_at: iso(20) },
+        { id: 1, client_id: 9001, sender_id: rep.id, sender_name: rep.name, target: 'owner', subject: 'Sample Shop wants the Launch package', body: 'They filled in the intake. Can I quote them the Launch package?', approval: 1, decision: 'pending', created_at: iso(30) },
+        { id: 2, client_id: 9002, sender_id: rep.id, sender_name: rep.name, target: 'owner', subject: 'OK to send Demo Detailing the proposal?', body: 'Proposal is ready. Please approve so the account can move to Approved.', approval: 1, decision: 'pending', created_at: iso(200) },
+        { id: 3, client_id: 9001, sender_id: client, sender_name: 'Pat Example (sample client)', target: 'owner', subject: 'Question about start date', body: 'Hi, can we start the week after next? — Pat (sample client)', approval: 0, decision: 'none', created_at: iso(20) },
       ],
       events: [],
       seen: 0,
@@ -52,13 +52,18 @@
     if (p === '/api/auth/logout') return realApi(path, body);
     if (p === '/api/dashboard') {
       const notification_count = db.events.filter(e => e.attention && e.id > db.seen).length;
-      return { user: me, clients: db.clients.slice(), events: db.events.slice(0, 50), reps: db.reps.slice(), preferences: { seen_event: db.seen, notify_open: 0 }, notification_count, practice: true };
+      return { user: me, clients: db.clients.slice(), events: db.events.slice(0, 50), reps: db.reps.slice(), client_users: [], preferences: { seen_event: db.seen, notify_open: 0 }, notification_count, practice: true };
     }
     if (p === '/api/preferences') { if (b.mark_seen) db.seen = db.seq; return { ok: true }; }
     if (p === '/api/clients') {
       const name = String(b.name || '').trim(); if (!name) fail(400, 'Enter the business name.');
       const id = ++db.seq; db.clients.unshift({ id, name, status: 'prospect', rep_id: b.rep_id || null, updated_at: iso() });
       ev(id, 'client_created', `New account: ${name}`); return { id };
+    }
+    if (p === '/api/client/update') {
+      const c = getClient(b.client_id); const name = String(b.name || '').trim() || c.name;
+      if (name !== c.name) ev(c.id, 'client_updated', `${c.name} renamed to ${name}`);
+      c.name = name; c.rep_id = b.rep_id || null; return { ok: true };
     }
     if (p === '/api/client' && body === undefined) {
       const c = getClient(params.get('id'));
@@ -78,7 +83,7 @@
       const c = getClient(b.client_id);
       const subject = String(b.subject || '').trim(), text = String(b.body || '').trim(); if (!subject || !text) fail(400, 'Enter a subject and message.');
       const id = ++db.seq;
-      db.messages.push({ id, client_id: c.id, sender_id: me.id, target: b.target, subject, body: text, approval: b.approval ? 1 : 0, decision: b.approval ? 'pending' : 'none', created_at: iso() });
+      db.messages.push({ id, client_id: c.id, sender_id: me.id, sender_name: me.name, target: b.target, subject, body: text, approval: b.approval ? 1 : 0, decision: b.approval ? 'pending' : 'none', created_at: iso() });
       ev(c.id, b.approval ? 'approval_requested' : 'message_received', `${c.name}: ${b.approval ? 'approval requested' : 'new message'} - ${subject}`, 1);
       // Simulate the other side so the owner can see the full approval loop.
       if (b.approval && b.target !== 'owner') setTimeout(() => {
