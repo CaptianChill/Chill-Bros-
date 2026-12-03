@@ -2,7 +2,7 @@
 const LANE_NAMES = { all: 'All lanes', no_site: 'No website', leads: 'Needs leads', hot: 'New & shopping' };
 const LANE_HINT = { no_site: 'Busy, well-reviewed, no website of their own.', leads: 'Wants more jobs. Sell Fix List leads.', hot: 'Brand new, or asking for a site or leads.' };
 const NEED_NAMES = { website: 'New customers (website)', leads: 'More jobs (Fix List leads)', both: 'Both' };
-const LEAD_STAGE_NAMES = { new: 'To call', contacted: 'Contacted', interested: 'Interested', closed: 'Closed', lost: 'Lost' };
+const LEAD_STAGE_NAMES = { new: 'To call', contacted: 'Contacted', interested: 'Interested', closed: 'Closed', lost: 'Lost', archived:'Archived' };
 const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'Sent', won: 'Won', dead: 'Dead' };
 const SOURCE_NAMES = { revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', places_research: 'No-website research', manual: 'Added by hand' };
 const HUB = { prospect: 'Sell FlowHQ', job: 'Job leads', customers: 'Customers' };
@@ -46,7 +46,7 @@ function drawLeads(root, keepDetail = false) {
   const cut = Math.round(totals.upfront * commission.setup) + Math.round(totals.mrr * commission.monthly);
   const stat = (n, label) => h('div', { class: 'lead-stat' }, h('b', { text: n }), h('span', { text: label }));
   const stats = h('section', { class: 'lead-stats', 'aria-label': 'Hub totals' },
-    stat(String(sum(c => c.kind === 'prospect' && !['closed', 'lost'].includes(c.stage))), 'Open prospects'),
+    stat(String(sum(c => c.kind === 'prospect' && !['closed', 'lost', 'archived'].includes(c.stage))), 'Open prospects'),
     stat(String(sum(c => c.kind === 'job' && c.stage === 'available')), 'Job leads available'),
     stat(String(totals.customers), 'Customers'),
     stat(usd(totals.mrr), 'Monthly recurring'),

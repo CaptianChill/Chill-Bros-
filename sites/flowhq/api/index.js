@@ -64,7 +64,7 @@ async function session(res, id) {
 // ---------- Lead finder (owner only) ----------
 const LANES = ['no_site', 'leads', 'hot'];
 const NEEDS = ['website', 'leads', 'both'];
-const LEAD_STAGES = ['new', 'contacted', 'interested', 'closed', 'lost'];
+const LEAD_STAGES = ['new', 'contacted', 'interested', 'closed', 'lost', 'archived'];
 // Prices in whole dollars. Rep commission: 20% of setup or one-time, 15% of monthly (first 12 months).
 const PLANS = [
   { id: 'software', group: 'website', name: 'Software', setup: 0, monthly: 149, note: 'The FlowHQ app only. For a business that already has a site.' },
@@ -189,6 +189,9 @@ async function ingest(source, rows) {
       stage=CASE WHEN leads.stage IN ('available','new') AND EXCLUDED.stage IN ('won','dead') THEN EXCLUDED.stage ELSE leads.stage END,
       qualification=jsonb_set(leads.qualification::jsonb,'{recheck_required}','true'::jsonb)::text,
       complete=0,tier=CASE WHEN GREATEST(leads.dnc,EXCLUDED.dnc)=1 THEN 'blocked' ELSE 'hold' END,updated_at=now()::text
+    WHERE (leads.name,leads.trade,leads.category,leads.address,leads.summary,leads.score,leads.source,leads.signal_at,leads.verified,leads.dnc,leads.phone,leads.email,leads.contact_name)
+      IS DISTINCT FROM (EXCLUDED.name,EXCLUDED.trade,EXCLUDED.category,EXCLUDED.address,EXCLUDED.summary,EXCLUDED.score,EXCLUDED.source,EXCLUDED.signal_at,EXCLUDED.verified,GREATEST(leads.dnc,EXCLUDED.dnc),
+      CASE WHEN EXCLUDED.phone<>'' THEN EXCLUDED.phone ELSE leads.phone END,CASE WHEN EXCLUDED.email<>'' THEN EXCLUDED.email ELSE leads.email END,CASE WHEN EXCLUDED.contact_name<>'' THEN EXCLUDED.contact_name ELSE leads.contact_name END)
     RETURNING id`, source, JSON.stringify(clean1));
   return r.length;
 }

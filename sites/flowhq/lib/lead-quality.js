@@ -42,6 +42,6 @@ export function assessLead(lead, now = new Date()) {
   need(known(data[lead.kind==='job'?'job_details':'offer_fit']),lead.kind==='job'?'Equipment / asset and problem details':'Matching offer and fit');
   need(!lead.dnc,'Not marked do-not-contact');
   need(data.recheck_required!==true,'Recheck the checklist after the source update');
-  need(!['dead','lost','won','closed','sent'].includes(lead.stage),'Lead is still open');
+  need(!['dead','lost','won','closed','sent','archived'].includes(lead.stage),'Lead is still open');
   return {version:QUALITY_VERSION,complete:missing.length===0,missing,data,verificationWindowDays:windowDays};
 }
