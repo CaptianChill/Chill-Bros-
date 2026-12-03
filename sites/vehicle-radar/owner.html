@@ -23,6 +23,7 @@
   <button class="tab" data-t="new">New leads <span class="n" id="n-new">0</span></button>
   <button class="tab" data-t="quotes">Assign leads <span class="n" id="n-quotes">0</span></button>
   <button class="tab" data-t="buyers">Clients <span class="n" id="n-buyers">0</span></button>
+  <button class="tab" data-t="approvals">Needs your OK <span class="n" id="n-ok">0</span></button>
   <button class="tab" data-t="billing">Plans &amp; billing</button>
   <button class="tab" data-t="cards">Prospects <span class="n" id="n-cards">0</span></button>
   <button class="tab" data-t="pages">Pages &amp; links</button>
@@ -44,7 +45,7 @@
 const { esc, tel, when, pill, toast, card } = VR;
 let PIN = sessionStorage.getItem('vr_pin') || '';
 let D = { leads: [], prospects: [], buyers: [], assignments: [] };
-const TABS = ['overview', 'new', 'cards', 'quotes', 'buyers', 'billing', 'pages'];
+const TABS = ['overview', 'new', 'cards', 'quotes', 'buyers', 'approvals', 'billing', 'pages'];
 const leadHash = () => { const m = location.hash.match(/^#lead\/(\d+)$/); return m ? Number(m[1]) : null; };
 const currentTab = () => leadHash() ? 'lead' : TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
 let TAB = currentTab(), CF = 'new', QF = 'unassigned', KF = 'all', SEARCH = '';
@@ -91,6 +92,7 @@ async function load(keepScroll) {
   VPAlerts.start();
   if (TAB === 'lead') openLead(leadHash(), true);
   document.getElementById('n-buyers').textContent = D.buyers.filter((b) => b.active).length;
+  setOkCount();
   render(keepScroll);
 }
 const unassigned = () => D.leads.filter((l) => !l.buyer_id && !['sold', 'junk'].includes(l.status));
@@ -383,20 +385,55 @@ function billing() {
       ${b.active ? billingForm(b) : '<p class="meta">Turn their access back on to bill them.</p>'}</div>`;
   }).join('');
   const billRows = (D.bills || []).filter((x) => x.status !== 'void').slice(0, 60).map((x) => `<tr><td><b>${esc(buyerName(x.buyer_id))}</b><div class="meta">${esc(x.description)}</div></td><td class="r">${money2(x.amount_cents)}</td><td>${esc(String(x.due_at).slice(0, 10))}</td>
-    <td>${x.status === 'paid' ? pill('paid') + `<div class="meta">${esc(x.paid_method === 'card_online' ? 'card online' : x.paid_method || '')}</div>` : new Date(x.due_at) < Date.now() - 7 * 86400000 ? '<span class="pill hot">overdue</span>' : pill('open')}</td>
+    <td>${x.status === 'draft' ? '<a class="pill hot" href="#approvals">needs your OK</a>' : x.status === 'paid' ? pill('paid') + `<div class="meta">${esc(x.paid_method === 'card_online' ? 'card online' : x.paid_method || '')}</div>` : new Date(x.due_at) < Date.now() - 7 * 86400000 ? '<span class="pill hot">overdue</span>' : pill('open')}</td>
     <td>${x.status === 'open' ? `<div class="actions" style="margin:0"><button class="btn sm" data-copy="${billLink(x.bill_token)}">Copy pay link</button><button class="btn sm" data-billsend="${x.id}">Send again</button>
       <select data-billpaid="${x.id}" aria-label="Mark paid"><option value="">Mark paid…</option><option value="cash">Cash</option><option value="check">Check</option><option value="zelle">Zelle</option><option value="card">Card (in person)</option><option value="other">Other</option></select><button class="btn sm" data-billvoid="${x.id}">Cancel</button></div>` : x.receipt_url ? `<a href="${esc(x.receipt_url)}" target="_blank" rel="noopener">Receipt</a>` : ''}</td></tr>`).join('');
-  return `<h2 class="sec">Plans &amp; billing</h2><p class="sub">Start billing a client once and BookedUp sends them a pay-by-card bill every month (or year). Pause a client's access on <a href="#buyers">Clients</a> if they stop paying.</p>
+  return `<h2 class="sec">Plans &amp; billing</h2><p class="sub">Start billing a client once. Their first bill goes out right away, and each later bill waits in <a href="#approvals">Needs your OK</a> until you approve it. Pause a client's access on <a href="#buyers">Clients</a> if they stop paying.</p>
   <div class="stats">
     <div class="stat"><div class="v">$${mrr.toLocaleString()}</div><div class="l">Monthly recurring, clients being billed</div></div>
     <div class="stat"><div class="v">${money(paidMonth)}</div><div class="l">Collected this month</div></div>
     <div class="stat"><div class="v">${money(open.reduce((n, x) => n + Number(x.amount_cents), 0))}</div><div class="l">Open bills${overdue.length ? ` · <b style="color:#b91c1c">${overdue.length} overdue</b>` : ''}</div></div>
     <div class="stat"><div class="v">${foundingUsed} / ${D.founding?.limit || 10}</div><div class="l">Founding spots used</div></div>
   </div>
-  <div class="panel"><b>How shops pay you</b><p class="meta" style="margin:6px 0 0">${cardNote} New bills go out on each client's billing date (daily run${D.status?.cron ? '' : ', <b>needs CRON_SECRET set to run on its own</b>'}). <button class="btn sm" id="run-daily">Run it now</button></p></div>
+  <div class="panel"><b>How shops pay you</b><p class="meta" style="margin:6px 0 0">${cardNote} New bills are made on each client's billing date and wait for your OK (daily run${D.status?.cron ? '' : ', <b>needs CRON_SECRET set to run on its own</b>'}). <button class="btn sm" id="run-daily">Run it now</button></p></div>
   ${rows || '<div class="empty">No clients yet.</div>'}
   <div class="panel"><b>Bills</b><div class="scroll"><table class="items"><thead><tr><th>Client</th><th class="r">Amount</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${billRows || '<tr><td colspan="5" class="meta">No bills yet. Start billing a client above.</td></tr>'}</tbody></table></div></div>
   <div class="panel"><b>Your plans</b> <span class="meta">(set Dec 1, 2026 · edit in api/_plans.js)</span><div class="plans">${plans.map((p) => `<div><b>${esc(p.name)}</b><div style="font-size:22px;font-weight:800;margin:4px 0">$${p.price_month}<span class="meta">/month</span></div><div class="meta">${p.price_year_month ? `or $${p.price_year_month}/month billed yearly · ` : ''}${p.setup_fee ? `$${p.setup_fee.toLocaleString()} setup${p.setup_fee_year && p.setup_fee_year !== p.setup_fee ? ` ($${p.setup_fee_year.toLocaleString()} on yearly)` : ''}` : 'No setup fee'} · ${esc(p.blurb)}</div></div>`).join('')}</div></div>`;
+}
+// ---- Needs your OK: every money step waits here for one click. Nothing on this tab sends money by itself.
+const drafts = () => (D.bills || []).filter((x) => x.status === 'draft');
+const owed = () => (D.payouts || []).filter((x) => x.status === 'owed');
+const repName = (id) => (D.reps || []).find((r) => String(r.id) === String(id))?.name || 'Rep #' + id;
+const repOf = (buyerId) => (D.repClients || []).find((x) => String(x.buyer_id) === String(buyerId));
+function setOkCount() { const n = drafts().length + owed().length, el = document.getElementById('n-ok'); if (el) { el.textContent = n; el.classList.toggle('hot', n > 0); } }
+function approvals() {
+  const ds = drafts(), os = owed(), R = D.rates || {};
+  const pct = (bp) => `${(Number(bp) / 100).toFixed(0)}%`;
+  const draftRows = ds.map((x) => `<tr><td><b>${esc(buyerName(x.buyer_id))}</b><div class="meta">${esc(x.description)}</div></td><td class="r">${money2(x.amount_cents)}</td><td>${esc(String(x.due_at).slice(0, 10))}</td>
+    <td><div class="actions" style="margin:0"><button class="btn sm gold" data-okbill="${x.id}">Approve &amp; send</button><button class="btn sm" data-skipbill="${x.id}">Skip</button></div></td></tr>`).join('');
+  const byRep = {};
+  for (const x of os) (byRep[x.rep_id] ||= []).push(x);
+  const payoutBlocks = Object.entries(byRep).map(([rid, list]) => `<div class="alertmsg"><div class="row"><div><b>${esc(repName(rid))}</b> <span class="meta">is owed</span> <b>${money2(list.reduce((n, x) => n + Number(x.amount_cents), 0))}</b></div></div>
+    <div class="scroll"><table class="items"><thead><tr><th>From client payment</th><th class="r">Paid</th><th>Rate</th><th class="r">Owed</th><th></th></tr></thead><tbody>${list.map((x) => `<tr><td><b>${esc(buyerName(x.buyer_id))}</b><div class="meta">${esc(x.bill_description)} · paid ${esc(String(x.bill_paid_at || '').slice(0, 10))}</div></td><td class="r">${money2(x.bill_cents)}</td><td>${pct(x.rate_bp)}</td><td class="r"><b>${money2(x.amount_cents)}</b></td>
+      <td><div class="actions" style="margin:0"><button class="btn sm gold" data-paidout="${x.id}">Mark paid (check #)</button><button class="btn sm" data-voidout="${x.id}">Void</button></div></td></tr>`).join('')}</tbody></table></div></div>`).join('');
+  const paidRecent = (D.payouts || []).filter((x) => x.status !== 'owed').slice(0, 20).map((x) => `<tr><td>${esc(repName(x.rep_id))}</td><td>${esc(buyerName(x.buyer_id))}</td><td class="r">${money2(x.amount_cents)}</td><td>${x.status === 'paid' ? `Check ${esc(x.check_no)} · ${esc(String(x.paid_at || '').slice(0, 10))}` : `Void: ${esc(x.note)}`}</td></tr>`).join('');
+  const reps = D.reps || [];
+  const repOptions = (sel) => `<option value="">No rep</option>${reps.filter((r) => r.active || String(r.id) === String(sel)).map((r) => `<option value="${r.id}" ${String(r.id) === String(sel) ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}`;
+  return `<h2 class="sec">Needs your OK</h2><p class="sub">Everything else runs on its own. Money only moves when you click here. Clients pay on Square's secure page, refunds are done inside Square, and rep checks are written by you.</p>
+  ${D.repsReady === false ? '<div class="panel"><b>One-time setup pending.</b> <span class="meta">Reload this page to finish creating the approval tables.</span></div>' : ''}
+  ${!ds.length && !os.length ? '<div class="empty">All caught up. Nothing needs your OK right now.</div>' : ''}
+  <div class="panel"><div class="row"><div><b>Bills ready to send</b> <span class="meta">${ds.length ? `${ds.length} · ${money2(ds.reduce((n, x) => n + Number(x.amount_cents), 0))}` : 'none'}</span><div class="meta">The daily run makes each client's next bill on their billing date. It stays here until you approve it, then the client gets a pay link.</div></div>
+    ${ds.length > 1 ? `<button class="btn sm gold" data-okall="1">Approve all ${ds.length}</button>` : ''}</div>
+    ${ds.length ? `<div class="scroll"><table class="items"><thead><tr><th>Client</th><th class="r">Amount</th><th>Billing date</th><th></th></tr></thead><tbody>${draftRows}</tbody></table></div>` : ''}</div>
+  <div class="panel"><b>Rep payouts owed</b> <span class="meta">${os.length ? money2(os.reduce((n, x) => n + Number(x.amount_cents), 0)) + ' total' : 'none'}</span>
+    <div class="meta">Made automatically when a client's payment clears: ${pct(R.setup_bp || 2000)} of setup, ${pct(R.recurring_bp || 1200)} of monthly (${pct(R.boosted_bp || 1500)} once a rep has ${R.boost_at || 5}+ paying clients), $${((R.software_first_cents || 5000) / 100).toFixed(0)} on a Software-only client's first payment. Pay within 7 days by check, then mark it paid. Use Void for a 60-day clawback. Add upsell bonuses by check and note them on the rep agreement.</div>
+    ${payoutBlocks}
+    ${paidRecent ? `<details style="margin-top:8px"><summary>Recent paid and voided</summary><div class="scroll"><table class="items"><tbody>${paidRecent}</tbody></table></div></details>` : ''}</div>
+  <div class="panel"><b>Reps</b> <span class="meta">${reps.filter((r) => r.active).length} active</span>
+    <form class="inline" id="rep-form" style="margin-top:8px"><label class="f">Name<input name="name" maxlength="120" required></label><label class="f">Phone<input name="phone" maxlength="40"></label><label class="f">Email<input name="email" type="email" maxlength="160"></label><button class="btn sm gold">Add rep</button></form>
+    ${reps.length ? `<div class="scroll"><table class="items"><tbody>${reps.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="meta">${esc([r.phone, r.email].filter(Boolean).join(' · '))}</div></td><td>${(D.repClients || []).filter((x) => String(x.rep_id) === String(r.id)).length} clients</td><td>${pill(r.active ? 'active' : 'paused')}</td><td><button class="btn sm" data-repactive="${r.id}:${r.active ? 0 : 1}">${r.active ? 'Pause' : 'Turn on'}</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div style="margin-top:10px"><b>Who signed each client</b><div class="meta">Commission counts payments from the moment you link a rep.</div>
+    ${D.buyers.map((b) => `<div class="row" style="margin-top:6px"><span>${esc(b.business_name)}</span><select data-clientrep="${b.id}" aria-label="Rep for ${esc(b.business_name)}">${repOptions(repOf(b.id)?.rep_id)}</select></div>`).join('') || '<p class="meta">No clients yet.</p>'}</div></div>`;
 }
 function pages() {
   const shops = D.buyers.filter((b) => b.active);
@@ -416,7 +453,7 @@ function pages() {
 function render(keepScroll) {
   document.querySelectorAll('.tab').forEach((t) => { const active = t.dataset.t === TAB; t.classList.toggle('on', active); t.setAttribute('aria-current', active ? 'page' : 'false'); });
   document.querySelectorAll('.tab').forEach((t) => { if (TAB === 'lead' && t.dataset.t === BACK) t.classList.add('on'); });
-  const html = { overview, new: newTab, cards, quotes, buyers, billing, pages, lead: leadView }[TAB]();
+  const html = { overview, new: newTab, cards, quotes, buyers, approvals, billing, pages, lead: leadView }[TAB]();
   document.getElementById('app').innerHTML = (TAB === 'new' || TAB === 'lead' ? '' : newBanner()) + html;
   if (!keepScroll) window.scrollTo(0, 0);
 }
@@ -439,9 +476,15 @@ document.addEventListener('click', async (e) => {
   else if (d.relink) { if (confirm('Make a new link? The old link will stop working.')) act({ action: 'new_buyer_link', id: d.relink }, 'New link made'); }
   else if (d.billpause) { const [id, on] = d.billpause.split(':'); act({ action: 'pause_billing', id, paused: on === '1' }, on === '1' ? 'Billing paused' : 'Billing resumed'); }
   else if (d.billsend) act({ action: 'bill_resend', id: d.billsend }, 'Bill sent');
+  else if (d.okbill) act({ action: 'bill_approve', ids: [Number(d.okbill)] }, 'Approved and sent');
+  else if (d.okall) { const ids = drafts().map((x) => Number(x.id)); if (confirm(`Approve and send all ${ids.length} bills?`)) act({ action: 'bill_approve', ids }, 'All approved and sent'); }
+  else if (d.skipbill) { if (confirm('Skip this bill? The client will not be charged for it.')) act({ action: 'bill_skip', id: d.skipbill }, 'Skipped'); }
+  else if (d.paidout) { const n = prompt('Check number for this payout?'); if (n && n.trim()) act({ action: 'payout_paid', id: d.paidout, check_no: n.trim() }, 'Payout marked paid'); }
+  else if (d.voidout) { const n = prompt('Why void this payout? (for example: client cancelled within 60 days)'); if (n && n.trim()) act({ action: 'payout_void', id: d.voidout, note: n.trim() }, 'Payout voided'); }
+  else if (d.repactive) { const [id, on] = d.repactive.split(':'); act({ action: 'rep_active', id, active: on === '1' }, on === '1' ? 'Rep turned on' : 'Rep paused'); }
   else if (d.billvoid) { if (confirm('Cancel this bill? The pay link stops working.')) act({ action: 'bill_void', id: d.billvoid }, 'Bill cancelled'); }
   else if (t.id === 'test-msg') { try { const r = await api('POST', { action: 'test_message' }); const st = (r.results || []).map((x) => x.status); toast(!st.length ? 'No owner email or phone set (OWNER_NOTIFY_EMAIL / OWNER_NOTIFY_PHONE)' : st.includes('sent') ? 'Test sent. Check your phone and inbox.' : `Test logged (${st.join(', ')}). Messages are not live yet.`); } catch (err) { toast(err.message); } }
-  else if (t.id === 'run-daily') { t.disabled = true; try { const r = await fetch('/api/daily', { method: 'POST', headers: { 'x-admin-pin': PIN } }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Run failed'); toast(`Done: ${j.bills_created} new bills, ${j.followups_sent} follow-ups sent`); await load(true); } catch (err) { toast(err.message); } finally { t.disabled = false; } }
+  else if (t.id === 'run-daily') { t.disabled = true; try { const r = await fetch('/api/daily', { method: 'POST', headers: { 'x-admin-pin': PIN } }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Run failed'); toast(`Done: ${j.bills_drafted} bills waiting for your OK, ${j.followups_sent} follow-ups sent`); await load(true); } catch (err) { toast(err.message); } finally { t.disabled = false; } }
   else if (t.id === 'scan-go') {
     const shop = document.getElementById('scan-shop').value, msg = document.getElementById('scan-msg'); if (!shop) return toast('Choose a shop first');
     t.disabled = true; t.textContent = 'Searching the map…'; msg.textContent = 'This can take up to 30 seconds.';
@@ -457,13 +500,16 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('submit', (e) => {
-  const f = e.target; if (!f.dataset.billing) return; e.preventDefault();
+  const f = e.target;
+  if (f.id === 'rep-form') { e.preventDefault(); const v = new FormData(f); act({ action: 'rep_create', name: v.get('name'), phone: v.get('phone'), email: v.get('email') }, 'Rep added'); return; }
+  if (!f.dataset.billing) return; e.preventDefault();
   const v = new FormData(f);
   act({ action: 'start_billing', id: Number(f.dataset.billing), plan: v.get('plan'), cycle: v.get('cycle'), start: v.get('start'), founding: v.get('founding') === 'on', waive_setup: v.get('waive_setup') === 'on' }, 'Billing saved');
 });
 document.addEventListener('change', (e) => {
   const d = e.target.dataset;
   if (d.billpaid) { if (e.target.value && confirm('Mark this bill paid (' + e.target.value + ')?')) act({ action: 'bill_paid', id: d.billpaid, method: e.target.value }, 'Marked paid'); else e.target.value = ''; return; }
+  if (d.clientrep) { act({ action: 'client_rep', buyer_id: Number(d.clientrep), rep_id: e.target.value ? Number(e.target.value) : null }, e.target.value ? 'Rep linked' : 'Rep removed'); return; }
   if (d.cstatus) act({ action: 'card_status', id: d.cstatus, status: e.target.value }, 'Status saved');
   else if (d.qstatus) act({ action: 'lead_status', id: d.qstatus, status: e.target.value }, 'Status saved');
   else if (d.cnote) act({ action: 'card_note', id: d.cnote, note: e.target.value }, 'Note saved');
@@ -482,6 +528,7 @@ async function refresh() {
   try { D = await api('GET'); } catch { return; }
   document.getElementById('n-cards').textContent = D.prospects.filter((p) => p.owner_status === 'new').length;
   setUnassignedCount();
+  setOkCount();
   announceNewLeads();
   const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if (!typing && TAB !== 'lead') render(true);

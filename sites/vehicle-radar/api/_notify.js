@@ -141,6 +141,12 @@ const COPY = {
     owner: { subject: `Paid: ${c.shopName} · ${money(c.amountCents)}`, eyebrow: 'BookedUp bill paid', heading: c.shopName, lines: [`${t(c.description || 'BookedUp bill')} · ${money(c.amountCents)} paid by card.`],
       cta: ['Open billing', siteUrl() + '/owner#billing'], sms: `BookedUp bill paid: ${c.shopName}, ${money(c.amountCents)}.` },
   }),
+  // Daily run made new bills that wait for the owner's OK before any shop sees them.
+  approvals_waiting: (c) => ({
+    owner: { subject: `${c.count} bill${c.count === 1 ? '' : 's'} need your OK · ${money(c.totalCents)}`, eyebrow: 'Needs your OK', heading: `${c.count} bill${c.count === 1 ? '' : 's'} ready to send`,
+      lines: [`${money(c.totalCents)} in new plan bills. Nothing is sent to a client until you approve it.`],
+      cta: ['Review and approve', siteUrl() + '/owner#approvals'], sms: `BookedUp: ${c.count} bill${c.count === 1 ? '' : 's'} (${money(c.totalCents)}) need your OK: ${siteUrl()}/owner#approvals` },
+  }),
   // Owner-only check that email and texts reach the owner's inbox and phone.
   test_message: () => ({
     owner: { subject: 'BookedUp test message', eyebrow: 'Test', heading: 'Messages work.', lines: ['This is a test from your BookedUp owner console. If you can read it, this channel is on.'], sms: 'BookedUp test: texts are working.' },

@@ -4,11 +4,19 @@ import { addMonths, billsDue, amounts, normalizeBilling, FOUNDING } from '../api
 import { plansWithStatus, PLANS } from '../api/_plans.js';
 import { slugify, validSlug } from '../api/_shops.js';
 import { followupSettings } from '../api/_followups.js';
+import { commissionFor, RATES } from '../api/_commission.js';
 let pass = 0, fail = 0;
 async function test(name, fn) { try { await fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, e.message); } }
 const saved = { ...process.env };
 const resetEnv = () => { for (const k of Object.keys(process.env)) if (/^(SQUARE_|BOOKEDUP_SQUARE|NOTIFY_|RESEND_|TWILIO_)/.test(k)) delete process.env[k]; Object.assign(process.env, Object.fromEntries(Object.entries(saved).filter(([k]) => /^(SQUARE_|BOOKEDUP_SQUARE|NOTIFY_|RESEND_|TWILIO_)/.test(k)))); };
 
+await test('rep commission: 20% setup, 12% recurring, 15% at 5+ paying clients, $50 on first Software-only payment', () => {
+  assert.deepEqual(commissionFor({ kind: 'setup', amount_cents: 49900, plan: 'pro', firstPaid: true, payingClients: 1 }), { rate_bp: 2000, amount_cents: 9980 });
+  assert.deepEqual(commissionFor({ kind: 'month', amount_cents: 34900, plan: 'pro', firstPaid: false, payingClients: 4 }), { rate_bp: 1200, amount_cents: 4188 });
+  assert.deepEqual(commissionFor({ kind: 'month', amount_cents: 34900, plan: 'pro', firstPaid: false, payingClients: 5 }), { rate_bp: 1500, amount_cents: 5235 });
+  assert.equal(commissionFor({ kind: 'month', amount_cents: 14900, plan: 'software', firstPaid: true, payingClients: 1 }).amount_cents, 1788 + RATES.software_first_cents);
+  assert.equal(commissionFor({ kind: 'month', amount_cents: 14900, plan: 'software', firstPaid: false, payingClients: 1 }).amount_cents, 1788);
+});
 await test('month math keeps the billing day (31st → end of short months)', () => {
   assert.equal(addMonths('2026-01-31', 1), '2026-02-28'); assert.equal(addMonths('2026-01-31', 2), '2026-03-31');
   assert.equal(addMonths('2026-12-15', 1), '2027-01-15'); assert.equal(addMonths('2024-01-31', 1), '2024-02-29');
