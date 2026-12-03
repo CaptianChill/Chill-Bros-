@@ -1,3 +1,7 @@
 node_modules/
 .vercel/
 .env*
+
+# FlowHQ local app data (accounts, sessions, client answers)
+desktop/data/
+desktop/Open FlowHQ.url

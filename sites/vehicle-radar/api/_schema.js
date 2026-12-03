@@ -6,6 +6,8 @@ import { MIGRATIONS } from './_schema-sql.js';
 // The table each migration creates. Setup starts at the first migration whose table is missing,
 // so a database that already has 001-005 only runs the newer ones.
 export const MIGRATION_TABLES = {
+  '008-flowhq-intake.sql': 'vr_intake_submissions',
+  '009-flowbrain-policy.sql': 'vr_flowbrain_policy',
   '001-business.sql': 'vr_invoices', '002-square-sandbox.sql': 'vr_payment_requests', '003-admin-audit.sql': 'vr_admin_audit',
   '004-payment-ledger.sql': 'vr_manual_payments', '005-scheduling-notifications.sql': 'vr_notifications', '006-owner-lead-reviews.sql': 'vr_lead_reviews', '007-billing-followups.sql': 'vr_shop_bills',
 };
