@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const main = $('main');
 const STAGES = ['prospect', 'intake', 'review', 'approved', 'onboarding', 'launch_ready'];
 const STAGE_NAMES = { prospect: 'Prospect', intake: 'Intake', review: 'Review', approved: 'Approved', onboarding: 'Onboarding', launch_ready: 'Ready to launch', cancelled: 'Cancelled' };
-const state = { dash: null, clientId: null, tab: 'overview', view: 'client', lastNotified: 0, forms: null, policy: undefined };
+const state = { dash: null, clientId: null, tab: 'overview', view: 'client', stageFilter: null, lastNotified: 0, forms: null, policy: undefined };
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -101,16 +101,51 @@ async function loadApp() {
 }
 function render() {
   const { user } = state.dash;
+  document.body.dataset.role = user.role;
   updateBell();
   if (user.role === 'client') { main.replaceChildren(h('div', { class: 'grid' }, h('div', {}, feedCard()), h('div', {}, clientPanel()))); return; }
   const right = state.view === 'team' && user.role === 'owner' ? teamPanel() : state.clientId ? clientPanel() : welcome();
-  main.replaceChildren(h('div', { class: 'grid' }, h('div', {}, accountsCard(), feedCard()), h('div', {}, right)));
+  main.replaceChildren(...(user.role === 'owner' ? [ownerHeader()] : []),
+    h('div', { class: 'grid' }, h('div', { class: 'sidebar' }, accountsCard(), feedCard()), h('div', { class: 'workspace' }, right)));
+}
+function ownerHeader() {
+  const {clients, notification_count} = state.dash;
+  return h('section', {class:'owner-header', 'aria-label':'Owner workspace'},
+    h('div', {}, h('p', {class:'eyebrow',text:'THE OWNER STUDIO / FLOWHQ'}),
+      h('h1', {class:'display-title'}, 'Good work.', h('span', {text:'In motion.'}))),
+    h('div', {class:'owner-header-aside'}, h('p', {class:'edition',text:'YOUR BUSINESS. YOUR PACE.'}),
+      h('p', {class:'header-summary',text:`${clients.filter(c=>c.status!=='cancelled').length} active accounts. ${notification_count} updates need attention.`}),
+      h('button', {class:'green-action',type:'button',onclick:()=>{state.clientId=null;state.stageFilter=null;state.view='client';render();}},'Open the workflow ↗')));
 }
 function welcome() {
   const owner = state.dash.user.role === 'owner';
+  if(owner) return workflowHome();
   return h('section', { class: 'card' }, h('h1', { text: 'Welcome to FlowHQ' }),
     h('p', { text: owner ? 'Pick an account on the left, or open Team & settings to invite salespeople and clients and set FlowBrain\'s approved claims and prices.' : 'Pick one of your accounts on the left.' }),
     h('p', { class: 'muted', text: 'Every account moves through: ' + STAGES.map(s => STAGE_NAMES[s]).join(' → ') }));
+}
+function workflowHome() {
+  const clients=state.dash.clients;
+  const labels=['Find the fit','Get the details','Review the work','Get the yes','Set it up','Ready for launch'];
+  const descriptions=['Qualify the opportunity.','Collect the client intake.','Check the scope and details.','Record the client decision.','Configure and hand over.','Finish the launch checks.'];
+  const rail=h('div',{class:'workflow-grid'},STAGES.map((stage,i)=>{
+    const count=clients.filter(c=>c.status===stage).length;
+    return h('button',{class:'workflow-step'+(state.stageFilter===stage?' selected':''),type:'button','aria-pressed':String(state.stageFilter===stage),onclick:()=>{state.stageFilter=state.stageFilter===stage?null:stage;render();}},
+      h('span',{class:'step-top'},h('span',{class:'step-number',text:String(i+1).padStart(2,'0')}),h('span',{class:'step-arrow',text:'↗'})),
+      h('span',{class:'step-title',text:labels[i]}),h('span',{class:'step-description',text:descriptions[i]}),
+      h('span',{class:'step-bottom'},h('span',{text:STAGE_NAMES[stage]}),h('b',{text:String(count)})));
+  }));
+  const filtered=state.stageFilter?clients.filter(c=>c.status===state.stageFilter):clients.filter(c=>c.status!=='cancelled');
+  const accountRows=h('div',{class:'account-rows'},filtered.map(c=>h('button',{type:'button',class:'account-row',onclick:()=>{state.clientId=c.id;state.view='client';state.tab='overview';render();}},
+    h('span',{class:'account-monogram',text:c.name.slice(0,1).toUpperCase()}),h('span',{class:'account-row-name',text:c.name}),h('span',{class:'pill lime',text:STAGE_NAMES[c.status]||c.status}),h('span',{'aria-hidden':'true',text:'↗'}))));
+  return h('section',{class:'card workflow-home'},
+    h('div',{class:'section-head'},h('div',{},h('p',{class:'eyebrow',text:'FROM FIRST HELLO TO HANDOVER'}),h('h2',{class:'section-title',text:'The workflow.'})),
+      h('span',{class:'quiet-label',text:'06 STEPS / ONE CLEAR PATH'})),
+    h('p',{class:'muted',text:'Choose a step to see the accounts in it. Open an account to take the next action.'}),rail,
+    h('div',{class:'section-head account-section-head'},h('h2',{text:state.stageFilter?STAGE_NAMES[state.stageFilter]+' accounts':'In your studio'}),
+      state.stageFilter?h('button',{class:'ghost small',type:'button',onclick:()=>{state.stageFilter=null;render();}},'Show all'):h('span',{class:'quiet-label',text:filtered.length+' ACCOUNTS'})),
+    filtered.length?accountRows:h('div',{class:'empty-state'},h('span',{class:'empty-orbit','aria-hidden':'true',text:'↗'}),h('h3',{text:state.stageFilter?'A clear stage.':'Your next chapter starts here.'}),h('p',{class:'muted',text:state.stageFilter?'No accounts in this step yet.':'Add your first account to begin the workflow.'}),!clients.length?h('button',{type:'button',class:'green-action',onclick:()=>{const form=document.getElementById('new-account-form');form.closest('details').open=true;form.querySelector('input').focus();}},'Add your first account ↗'):null),
+    h('div',{class:'studio-note'},h('span',{class:'studio-note-symbol','aria-hidden':'true',text:'✳'}),h('p',{},h('b',{text:'Keep the work moving.'}),' Client approvals stay with the client. You control the next step.')));
 }
 
 function accountsCard() {
@@ -123,11 +158,11 @@ function accountsCard() {
     clients.length ? list : h('p', { class: 'muted', text: user.role === 'owner' ? 'No accounts yet.' : 'No accounts are assigned to you yet.' }));
   if (user.role === 'owner') {
     const repSel = h('select', { name: 'rep' }, h('option', { value: '', text: 'No salesperson yet' }), reps.filter(r => r.active).map(r => h('option', { value: r.id, text: r.name })));
-    const form = h('form', { onsubmit: action(async () => {
+    const form = h('form', { id:'new-account-form', onsubmit: action(async () => {
       const { id } = await api('/api/clients', { name: val(form, 'name'), rep_id: Number(repSel.value) || null });
       state.clientId = id; state.view = 'client'; state.tab = 'overview'; await refresh(); render(); toast('Account created.');
     }) }, h('h3', { text: 'New account' }), ...field('Business name', inp('name')), ...field('Salesperson', repSel), h('button', { type: 'submit', text: 'Add account' }));
-    card.append(form, h('button', { class: 'ghost', type: 'button', onclick: () => { state.view = 'team'; render(); } }, 'Team & settings'));
+    card.append(h('details',{class:'new-account'},h('summary',{text:'+ New account'}),form), h('button', { class: 'ghost', type: 'button', onclick: () => { state.view = 'team'; render(); } }, 'Team & settings ↗'));
   }
   return card;
 }
@@ -160,7 +195,9 @@ function clientPanel() {
   const tabs = [['overview', 'Overview'], ['messages', 'Messages'], ['forms', role === 'rep' ? 'Forms sent in' : 'Forms']];
   if (role !== 'client') tabs.push(['brain', 'FlowBrain']);
   const body = h('div', { text: 'Loading...' });
-  const panel = h('section', { class: 'card' }, h('h1', { text: client.name }),
+  const panel = h('section', { class: 'card client-detail' },
+    role !== 'client' ? h('button',{class:'ghost small back-to-workflow',type:'button',onclick:()=>{state.clientId=null;state.view='client';render();}},'← Workflow') : null,
+    h('h1', { text: client.name }),
     h('p', {}, h('span', { class: 'pill lime', text: STAGE_NAMES[client.status] || client.status })),
     h('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(state.tab === id), onclick: () => { state.tab = id; render(); } }, label))),
     body);
