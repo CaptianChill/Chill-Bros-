@@ -138,8 +138,8 @@ const COPY = {
   }),
   // A shop paid its BookedUp bill online: heads-up to the owner.
   bill_paid: (c) => ({
-    owner: { subject: `Paid: ${c.shopName} · ${money(c.amountCents)}`, eyebrow: 'BookedUp bill paid', heading: c.shopName, lines: [`${t(c.description || 'BookedUp bill')} · ${money(c.amountCents)} paid by card.`],
-      cta: ['Open billing', siteUrl() + '/owner#billing'], sms: `BookedUp bill paid: ${c.shopName}, ${money(c.amountCents)}.` },
+    owner: { subject: `Paid: ${c.shopName} · ${money(c.amountCents)}`, eyebrow: 'BookedUp bill paid', heading: c.shopName, lines: [`${t(c.description || 'BookedUp bill')} · ${money(c.amountCents)} paid by card.`, c.setAside ? `Set aside for taxes: move ${money(c.setAside)} to your TAXES account (${c.setAsidePct}% of this payment, before rep commission; advisory, not tax advice).` : ''].filter(Boolean),
+      cta: ['Open billing', siteUrl() + '/owner#billing'], sms: `BookedUp bill paid: ${c.shopName}, ${money(c.amountCents)}.${c.setAside ? ` Move ${money(c.setAside)} to TAXES.` : ''}` },
   }),
   // The watchdog found a problem, or one cleared (owner only).
   watch_alert: (c) => ({

@@ -7,6 +7,7 @@ import { followupSettings } from '../api/_followups.js';
 import { adminGate, PER_IP } from '../api/_auth.js';
 import { buildMessages } from '../api/_notify.js';
 import { runChecks, recordFindings } from '../api/_watch.js';
+import { setAsideFor, nextEstimateDue } from '../api/_setaside.js';
 let pass = 0, fail = 0;
 async function test(name, fn) { try { await fn(); pass++; console.log('PASS', name); } catch (e) { fail++; console.log('FAIL', name, e.message); } }
 const saved = { ...process.env };
@@ -170,6 +171,14 @@ await test('watchdog: finds problems, never touches bills, and alerts once per p
   const rec = await recordFindings(sql, r);
   assert.ok(rec.alerted >= 4);
   assert.ok(calls.some((q) => /INSERT INTO vr_notifications/.test(q)), 'owner alert recorded in the outbox');
+});
+await test('tax set-aside is advisory math: 30% after commission, next estimate date', () => {
+  delete process.env.TAX_SET_ASIDE_PCT;
+  assert.equal(setAsideFor(34900, { commissionCents: 4188 }).income_tax_cents, 9214);
+  assert.equal(setAsideFor(49900).reserve_cents, 2495);
+  assert.equal(nextEstimateDue(new Date('2026-12-03T12:00:00Z')).date, '2027-01-15');
+  assert.equal(nextEstimateDue(new Date('2026-04-15T12:00:00Z')).date, '2026-04-15');
+  assert.equal(nextEstimateDue(new Date('2026-04-16T12:00:00Z')).date, '2026-06-15');
 });
 console.log(`RESULT ${pass}/${pass + fail} BookedUp checks passed`);
 process.exitCode = fail ? 1 : 0;

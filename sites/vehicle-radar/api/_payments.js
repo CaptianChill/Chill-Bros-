@@ -3,6 +3,7 @@
 // with the right account's credentials and matching order, location, currency and amount.
 import { notify, buyerRow, siteUrl, BOOKEDUP_BRAND } from './_notify.js';
 import { scheduleFollowups } from './_followups.js';
+import { setAsideFor, setAsidePct } from './_setaside.js';
 
 export const paymentMatches = (payment, row) => payment?.order_id === row.square_order_id && payment.location_id === row.location_id
   && payment.amount_money?.currency === 'USD' && Number(payment.amount_money.amount) === Number(row.amount_cents);
@@ -39,7 +40,7 @@ export async function applyBillPayment(sql, bill, payment) {
     WHERE id=${bill.id} AND status='open' RETURNING *`;
   if (row) {
     const shop = await buyerRow(sql, row.buyer_id).catch(() => null);
-    await notify(sql, 'bill_paid', { brand: BOOKEDUP_BRAND, shop: null, shopName: shop?.business_name || 'A shop', description: row.description, amountCents: row.amount_cents }, `bill-paid:${row.id}`);
+    await notify(sql, 'bill_paid', { brand: BOOKEDUP_BRAND, shop: null, shopName: shop?.business_name || 'A shop', description: row.description, amountCents: row.amount_cents, setAside: setAsideFor(row.amount_cents).income_tax_cents, setAsidePct: setAsidePct() }, `bill-paid:${row.id}`);
   }
   return row;
 }
