@@ -55,7 +55,7 @@ function drawLeads(root, keepDetail = false) {
     ...plans.filter(p => p.founding).map(p => stat(`${p.spots_left}/${p.founding}`, p.name.split(' · ')[0] + ' founding left')));
   const sections = h('div', { class: 'hub-sections', role: 'group', 'aria-label': 'Hub section' }, Object.entries(HUB).map(([k, t]) =>
     h('button', { type: 'button', class: 'hub-section', 'aria-pressed': String(leadUI.section === k), onclick: () => go({ section: k, stage: k === 'job' ? 'available' : 'new', lane: 'all', source: '', category: '', q: '' }) },
-      t, h('span', { text: String(k === 'customers' ? totals.customers : sum(c => c.kind === k)) }))));
+      t, h('span', { text: String(k === 'customers' ? totals.customers : sum(c => c.kind === k && (leadUI.view === 'all' || (leadUI.view === 'verified' ? c.researched : c.posted)))) }))));
   const b = d.bot ? JSON.parse(d.bot.detail) : null;
   const solid = sum(c => c.posted), total = sum(() => true);
   const botBar = h('section', { class: 'bot-bar', 'aria-label': 'Lead bot' },
@@ -101,14 +101,16 @@ function drawLeads(root, keepDetail = false) {
     rows.length ? rows.map(l => h('button', { type: 'button', class: 'lead-row' + (l.dnc ? ' dnc' : ''), 'aria-current': String(l.id === leadUI.id), onclick: () => { leadUI.id = l.id; leadUI.lead = l; leadUI.dirty = false; leadUI.plan = null; drawLeads(root); root.querySelector('.lead-detail h2')?.focus(); } },
       h('span', { class: 'lead-id' }, h('b', { text: l.name }), h('small', { text: [l.category || l.trade,l.opportunity?.ready?l.opportunity.label:'',l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', !l.opportunity?.ready&&l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
       h('span', { class: 'lead-side' }, h('span', { class: 'grade', title: 'Research readiness is separate from close readiness', text: l.opportunity?.ready?'CHECKED':String(l.grade) }), h('span', { text: l.phone || (l.email ? 'Published email' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
-      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, lane or search, or add a lead below.' })),
+      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, lane or search, or add a lead below.' }), h('button', { type: 'button', class: 'ghost', onclick: () => go({ view:'verified', stage:kind === 'job' ? 'available' : 'new', lane:'all', category:'', source:'', q:'' }) }, 'Show current researched leads')),
     h('p', { class: 'result-count', text: `Showing ${rows.length} of ${d.total}` }),
     rows.length < d.total ? h('button', { type: 'button', class: 'ghost', onclick: action(async () => loadLeads(rows.length)) }, 'Show 100 more') : null,
     addLeadForm(kind));
   const lead = leadUI.lead && leadUI.lead.id === leadUI.id ? leadUI.lead : rows.find(l => l.id === leadUI.id);
   const old = keepDetail ? root.querySelector('.lead-detail') : null;
   const advanced = h('details', { class: 'hub-tools', open: leadUI.view === 'all' }, h('summary', { text: 'Refine business needs' }), filters);
-  root.replaceChildren(...[guide, sections, kind === 'prospect' ? exampleShare() : null, viewBar, catBar, advanced, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), tools, reporting].filter(Boolean));
+  const help = h('details', { class:'hub-tools' }, h('summary', { text:'How to work a prospect — step by step' }), guide);
+  const share = kind === 'prospect' ? h('details', { class:'hub-tools' }, h('summary', { text:'Show customers an example — copy link or email' }), exampleShare()) : null;
+  root.replaceChildren(...[sections, viewBar, catBar, tabs, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, help, advanced, tools, reporting].filter(Boolean));
 }
 
 function customersView(d) {
