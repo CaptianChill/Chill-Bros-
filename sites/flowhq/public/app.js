@@ -161,7 +161,7 @@ function ownerNavigation(){
     :[['client','01','My project'],['updates','02','Updates'],['login','03','My login']];
   return h('aside',{class:'owner-navigation','aria-label':ROLE_COPY[role].label+' navigation'},
     h('div',{class:'nav-caption',text:'THE WORKSPACE'}),
-    h('nav',{'aria-label':'Workspace sections'},items.map(([id,number,label])=>h('button',{type:'button',class:'owner-nav-item','aria-current':current===id?'page':null,onclick:()=>ownerGo(id)},
+    h('nav',{'aria-label':'Workspace sections'},items.map(([id,number,label])=>h('button',{type:'button',class:'owner-nav-item','data-view':id,'aria-current':current===id?'page':null,onclick:()=>ownerGo(id)},
       h('span',{class:'nav-index',text:number}),label,id==='updates'&&state.dash.notification_count?h('span',{class:'nav-badge',text:state.dash.notification_count}):null))),
     role==='owner'?h('button',{type:'button',class:'new-account-button',onclick:()=>ownerGo('new')},h('span',{'aria-hidden':'true',text:'+'}),' New account'):null,
     h('div',{class:'nav-bottom'},h('span',{class:'nav-orbit','aria-hidden':'true',text:'✳'}),h('p',{},'Less noise.',h('br'),'More momentum.')));
@@ -585,6 +585,8 @@ function maxAttention() { return Math.max(0, ...state.dash.events.filter(e => e.
 function updateBell() {
   const n = state.dash.notification_count; const c = $('bell-count');
   c.textContent = String(n); c.hidden = !n; document.title = n ? `(${n}) FlowHQ` : 'FlowHQ';
+  const updates=main.querySelector('.owner-nav-item[data-view="updates"]');
+  if(updates){let badge=updates.querySelector('.nav-badge');if(n){if(!badge){badge=h('span',{class:'nav-badge'});updates.append(badge);}badge.textContent=String(n);}else badge?.remove();}
 }
 let poll;
 function startPolling() { stopPolling(); poll = setInterval(checkUpdates, 30000); }
@@ -595,6 +597,7 @@ async function checkUpdates() {
     const fresh = state.dash.events.filter(e => e.attention && e.id > state.lastNotified);
     state.lastNotified = Math.max(state.lastNotified, maxAttention());
     updateBell();
+    if(fresh.length&&!document.hidden)toast(`${fresh.length} new ${fresh.length===1?'update':'updates'}. Open ${state.dash.user.role==='client'?'Updates':'Activity'} to review. Drafts stay unchanged.`);
     // One grouped alert per check, only when the window is in the background, so it never floods.
     if (fresh.length && document.hidden && state.dash.preferences.notify_open && 'Notification' in window && Notification.permission === 'granted')
       new Notification('FlowHQ', { body: fresh.length === 1 ? fresh[0].subject : `${fresh.length} updates need your attention`, tag: 'flowhq' });
