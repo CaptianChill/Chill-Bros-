@@ -108,7 +108,7 @@ function drawLeads(root, keepDetail = false) {
   const lead = leadUI.lead && leadUI.lead.id === leadUI.id ? leadUI.lead : rows.find(l => l.id === leadUI.id);
   const old = keepDetail ? root.querySelector('.lead-detail') : null;
   const advanced = h('details', { class: 'hub-tools', open: leadUI.view === 'all' }, h('summary', { text: 'Refine business needs' }), filters);
-  root.replaceChildren(guide, sections,viewBar, catBar, advanced, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), tools, reporting);
+  root.replaceChildren(...[guide, sections, kind === 'prospect' ? exampleShare() : null, viewBar, catBar, advanced, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), tools, reporting].filter(Boolean));
 }
 
 function customersView(d) {
@@ -181,6 +181,7 @@ function leadDetail(l, d) {
       h('p',{text:r.fit_reason}),h('aside',{class:'system-guidance'},h('span',{class:'system-label-inline',text:'STILL TO VERIFY BEFORE A QUOTE OR CLOSE'}),h('ul',{},r.discovery_gaps.map(text=>h('li',{text})))),
       h('p',{class:'muted',text:'Published contact details are not proof of reachability or permission for unrelated marketing. This is not a guaranteed job, bid-ready package or closed sale.'})));
   }
+  if (!job && l.stage !== 'closed') out.push(prospectCloseGuide(l));
   if (l.quality && d.qualityFields) {
     const checks=h('form',{onsubmit:action(async()=>{
       const qualification=Object.fromEntries(d.qualityFields.map(f=>[f.id,checks.elements[f.id]?.value||'']));
@@ -290,4 +291,46 @@ function callScript(l) {
     `NOT INTERESTED / STOP: Thank them, stop, and record the do-not-contact request. Do not turn a refusal into another pitch.`,
     `CLOSE: "Based on the problem and success measure we agreed on, would a demonstration be useful?" Record the agreed next action, owner and date. Do not send anything without separate authorization.`
   ].join('\n\n');
+}
+
+function exampleMessage(l) {
+  const me = (state.dash?.user?.name || 'Your name').split(' ')[0];
+  return `Subject: Website example${l ? ' for ' + l.name : ' from FlowHQ'}\n\nHi${l?.contact_name ? ' ' + l.contact_name : ''},\n\nHere is a live website example you can explore:\n${WORKING_EXAMPLE}\n\nBefore recommending anything, I would like to understand how you handle new inquiries, quotes and appointments, and what you would like to improve. Are you looking for more customers, easier scheduling, better follow-up, or something else?\n\nIf it looks useful, would you be open to a short walkthrough focused on your business? We can confirm the scope, features and full price together before you decide.\n\n${me}\nFlowHQ`;
+}
+
+function copyTextBox(label, text) {
+  const box = h('textarea', { rows: label === 'Example link' ? 2 : 7, readonly: true, 'aria-label': label });
+  box.value = text;
+  return h('div', { class: 'share-copy' }, box, h('button', { type: 'button', class: 'ghost small', onclick: action(async () => {
+    try { await navigator.clipboard.writeText(text); toast(label + ' copied.'); }
+    catch { box.focus(); box.select(); toast('Text selected. Use Copy on your device.'); }
+  }), text: 'Copy ' + label.toLowerCase() }));
+}
+
+function exampleShare(l) {
+  return h('section', { class: 'card example-share', 'aria-label': 'Customer website example' },
+    h('p', { class: 'eyebrow', text: 'SHOW YOUR CUSTOMER' }), h('h3', { text: 'A real website to explore.' }),
+    h('p', { text: 'V Performance — use this example in an email, text or live walkthrough.' }),
+    h('a', { class: 'button ghost', href: WORKING_EXAMPLE, target: '_blank', rel: 'noopener noreferrer', text: 'Open example website ↗' }),
+    copyTextBox('Example link', WORKING_EXAMPLE),
+    h('details', {}, h('summary', { text: l ? 'Copy an email for ' + l.name : 'Copy a ready-to-paste email' }), copyTextBox('Example email', exampleMessage(l))),
+    h('p', { class: 'muted', text: 'An example of the website design. Confirm proposed features and integrations before offering them. Copying does not send anything.' }));
+}
+
+function prospectCloseGuide(l) {
+  const steps = [
+    ['Confirm the problem', `How does ${l.name} handle calls, quotes and bookings today? What gets missed or takes too much time? What would you like to improve?`],
+    ['Check the benefit and fit', 'What would fixing that change for you? Do you have capacity for more work, or is saving time the priority? Who makes this decision, and what budget and timing work?'],
+    ['Show the example', 'May I show you this V Performance website? Which part would help your business? Let us focus the walkthrough on the problem you described.'],
+    ['Agree on the offer', 'Let us write down the pages, features, responsibilities, timeline and full setup and recurring cost. Use owner-approved claims and pricing; confirm each promised feature. Does that scope solve the need we agreed on?'],
+    ['Answer the concern', 'What would you need clarified before deciding? If price is the concern, review the scope and total cost. If they are busy, ask whether simpler intake would help. Respect a no; record any request to stop contact.'],
+    ['Ask for the decision', 'Are you comfortable moving forward with this written scope and price? If yes, confirm their acceptance and the next action and date. If they need time, agree on a follow-up date rather than marking the sale closed.'],
+    ['Record and onboard', 'Save the actual answers in the close-ready checklist and notes below. Once the checklist is complete and the customer has agreed, use Mark closed. Open their account, create a client invite and send the intake link yourself. Track payment separately; marking closed does not charge them.']
+  ];
+  const script = steps.map(([title, prompt], i) => `${i + 1}. ${title}\n${prompt}`).join('\n\n');
+  return h('section', { class: 'prospect-close-guide' }, h('h3', { text: 'Your steps to close this prospect' }),
+    h('aside', { class: 'system-guidance' }, h('b', { text: 'YOUR INSTRUCTIONS' }), h('p', { text: 'Work in order. Ask the customer first, then save their answers. The wording below is a prompt you can use in your own voice.' })),
+    l.opportunity?.research?.next_step ? h('p', { class: 'hint', text: 'Start with this prospect: ' + l.opportunity.research.next_step }) : null,
+    h('ol', {}, steps.map(([title, prompt]) => h('li', {}, h('h4', { text: title }), h('p', { text: prompt })))),
+    copyTextBox('Closing guide', script), exampleShare(l));
 }
