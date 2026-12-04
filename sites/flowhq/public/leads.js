@@ -318,6 +318,8 @@ function exampleShare(l) {
 }
 
 function prospectCloseGuide(l) {
+  const me = (state.dash?.user?.name || 'your name').split(' ')[0];
+  const intro = `Hi, this is ${me} with FlowHQ. Am I speaking with the person who handles the website or customer inquiries for ${l.name}? We help businesses explore better ways to present their services and handle inquiries. Is now a good time for a quick question about what would help your business?`;
   const steps = [
     ['Confirm the problem', `How does ${l.name} handle calls, quotes and bookings today? What gets missed or takes too much time? What would you like to improve?`],
     ['Check the benefit and fit', 'What would fixing that change for you? Do you have capacity for more work, or is saving time the priority? Who makes this decision, and what budget and timing work?'],
@@ -327,10 +329,11 @@ function prospectCloseGuide(l) {
     ['Ask for the decision', 'Are you comfortable moving forward with this written scope and price? If yes, confirm their acceptance and the next action and date. If they need time, agree on a follow-up date rather than marking the sale closed.'],
     ['Record and onboard', 'Save the actual answers in the close-ready checklist and notes below. Once the checklist is complete and the customer has agreed, use Mark closed. Open their account, create a client invite and send the intake link yourself. Track payment separately; marking closed does not charge them.']
   ];
-  const script = steps.map(([title, prompt], i) => `${i + 1}. ${title}\n${prompt}`).join('\n\n');
+  const script = 'INTRODUCTION — START HERE\n' + intro + '\n\n' + steps.map(([title, prompt], i) => `${i + 1}. ${title}\n${prompt}`).join('\n\n');
   return h('section', { class: 'prospect-close-guide' }, h('h3', { text: 'Your steps to close this prospect' }),
     h('aside', { class: 'system-guidance' }, h('b', { text: 'YOUR INSTRUCTIONS' }), h('p', { text: 'Work in order. Ask the customer first, then save their answers. The wording below is a prompt you can use in your own voice.' })),
     l.opportunity?.research?.next_step ? h('p', { class: 'hint', text: 'Start with this prospect: ' + l.opportunity.research.next_step }) : null,
+    h('section', { class: 'next-step-card' }, h('h4', { text: 'Introduction — start here' }), h('p', { text: intro })),
     h('ol', {}, steps.map(([title, prompt]) => h('li', {}, h('h4', { text: title }), h('p', { text: prompt })))),
     copyTextBox('Closing guide', script), exampleShare(l));
 }
