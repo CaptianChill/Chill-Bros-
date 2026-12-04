@@ -319,21 +319,42 @@ function exampleShare(l) {
 
 function prospectCloseGuide(l) {
   const me = (state.dash?.user?.name || 'your name').split(' ')[0];
-  const intro = `Hi, this is ${me} with FlowHQ. Am I speaking with the person who handles the website or customer inquiries for ${l.name}? We help businesses explore better ways to present their services and handle inquiries. Is now a good time for a quick question about what would help your business?`;
+  const q = l.quality?.data || {};
+  const focus = l.need === 'leads' ? 'bringing in the right jobs without overloading your schedule' : l.need === 'both' ? 'turning website inquiries into the right booked jobs' : 'making website inquiries, quotes and appointment requests easier to handle';
+  const intro = `Hi, this is ${me} with FlowHQ. Am I speaking with the person who handles the website or customer inquiries for ${l.name}? Is now a good time for a quick question? ${q.confirmed_need ? 'You mentioned: ' + q.confirmed_need + '. Is that still your priority?' : 'Would ' + focus + ' be useful to you, or is something else more important right now?'}`;
   const steps = [
     ['Confirm the problem', `How does ${l.name} handle calls, quotes and bookings today? What gets missed or takes too much time? What would you like to improve?`],
     ['Check the benefit and fit', 'What would fixing that change for you? Do you have capacity for more work, or is saving time the priority? Who makes this decision, and what budget and timing work?'],
     ['Show the example', 'May I show you this V Performance website? Which part would help your business? Let us focus the walkthrough on the problem you described.'],
-    ['Agree on the offer', 'Let us write down the pages, features, responsibilities, timeline and full setup and recurring cost. Use owner-approved claims and pricing; confirm each promised feature. Does that scope solve the need we agreed on?'],
-    ['Answer the concern', 'What would you need clarified before deciding? If price is the concern, review the scope and total cost. If they are busy, ask whether simpler intake would help. Respect a no; record any request to stop contact.'],
-    ['Ask for the decision', 'Are you comfortable moving forward with this written scope and price? If yes, confirm their acceptance and the next action and date. If they need time, agree on a follow-up date rather than marking the sale closed.'],
-    ['Record and onboard', 'Save the actual answers in the close-ready checklist and notes below. Once the checklist is complete and the customer has agreed, use Mark closed. Open their account, create a client invite and send the intake link yourself. Track payment separately; marking closed does not charge them.']
+    ['Agree on the offer', 'Let us review the pages, features, responsibilities, timeline and full setup and recurring cost in writing. Does this scope solve the need we agreed on?'],
+    ['Answer the concern', 'What would you need clarified before deciding? Is the main concern cost, timing, the scope, or something else?'],
+    ['Ask for the decision', 'Are you comfortable moving forward with this written scope and price? If you need time, would you like to agree on a follow-up date?'],
+    ['Record and onboard', 'I will share your client intake link so we can collect the details and confirm the next milestone. Who should receive it, and when can we review the completed intake?']
   ];
-  const script = 'INTRODUCTION — START HERE\n' + intro + '\n\n' + steps.map(([title, prompt], i) => `${i + 1}. ${title}\n${prompt}`).join('\n\n');
+  const tasks = [
+    'Record their answer and the problem in the checklist. Update your understanding before pitching.',
+    'Save their desired result, capacity, decision maker, budget and timing. Stop if the offer does not fit.',
+    'Share the example link below. Demonstrate only features relevant to their stated need.',
+    'Prepare the written scope using approved claims and prices. Confirm technical feasibility before promising a feature or delivery date.',
+    'Save the concern and your answer. Arrange a follow-up only if they want one; record any stop-contact request.',
+    'Record written acceptance and agreed terms. Complete the closing checklist before using Mark closed. A verbal interest or follow-up date is not a closed sale.',
+    'Open the client account, create the invite and share it directly. Track any agreed payment through the existing approved payment process; closing a lead does not charge them.'
+  ];
+  const delivery = [
+    ['Collect website requirements', 'Which services, service areas, contact details, photos, logo and main customer action should the website show?', 'Send the client intake link. Collect approved content, desired pages, domain ownership and required integrations. Use secure access invitations rather than asking for passwords in notes.'],
+    ['Build and review the preview', 'Does this preview represent your business correctly? What needs changing before you approve it?', 'Build against the agreed scope. Share a preview, gather corrections and obtain recorded approval. A sales close does not automatically build the website.'],
+    ['Test and approve launch', 'Can we confirm the contact details, where inquiries arrive, and your approval to publish this version?', 'Test mobile and desktop navigation, accessibility, forms, notifications and any agreed booking flow end to end. Resolve failures, confirm domain and hosting arrangements, and obtain launch approval.'],
+    ['Publish and hand over', 'Let us open your live website together and try a customer inquiry. Who should receive requests and manage future updates?', 'Publish the approved version, verify the live domain and inquiry delivery, provide access and a short walkthrough, and confirm support and renewal responsibilities. Record the result and follow-up date.']
+  ];
+  const script = 'PHASE 1 — WIN THE CLIENT\n\nINTRODUCTION — START HERE\n' + intro + '\n\n' + steps.map(([title, prompt], i) => `${i + 1}. ${title}\nSAY / ASK: ${prompt}\nYOUR TASK: ${tasks[i]}`).join('\n\n') + '\n\nPHASE 2 — SET UP AND LAUNCH THEIR WEBSITE\nOnly after the client agrees to a website scope.\n\n' + delivery.map(([title,prompt,task],i)=>`${i+1}. ${title}\nSAY / ASK: ${prompt}\nYOUR TASK: ${task}`).join('\n\n');
   return h('section', { class: 'prospect-close-guide' }, h('h3', { text: 'Your steps to close this prospect' }),
     h('aside', { class: 'system-guidance' }, h('b', { text: 'YOUR INSTRUCTIONS' }), h('p', { text: 'Work in order. Ask the customer first, then save their answers. The wording below is a prompt you can use in your own voice.' })),
     l.opportunity?.research?.next_step ? h('p', { class: 'hint', text: 'Start with this prospect: ' + l.opportunity.research.next_step }) : null,
-    h('section', { class: 'next-step-card' }, h('h4', { text: 'Introduction — start here' }), h('p', { text: intro })),
-    h('ol', {}, steps.map(([title, prompt]) => h('li', {}, h('h4', { text: title }), h('p', { text: prompt })))),
+    h('h3', { text: 'Phase 1 — Win the client' }),
+    h('section', { class: 'next-step-card' }, h('h4', { text: 'Introduction — start here' }), h('p', { text: intro }), h('small', { text: q.confirmed_need ? 'Uses the customer’s recorded need. Confirm it is still current.' : 'A possible benefit to ask about, not an established need.' })),
+    h('ol', {}, steps.map(([title, prompt], i) => h('li', {}, h('h4', { text: title }), h('p', {}, h('b', { text: 'SAY / ASK: ' }), prompt), h('aside', { class: 'system-guidance' }, h('b', { text: 'YOUR TASK' }), h('p', { text: tasks[i] }))))),
+    h('h3', { text: 'Phase 2 — Set up and launch their website' }),
+    h('p', { class: 'hint', text: 'Start only after they agree to a website scope. These are your delivery tasks; they do not run automatically. For a lead-only sale, use the agreed lead-service onboarding instead.' }),
+    h('ol', {}, delivery.map(([title,prompt,task])=>h('li',{},h('h4',{text:title}),h('p',{},h('b',{text:'SAY / ASK: '}),prompt),h('aside',{class:'system-guidance'},h('b',{text:'YOUR TASK'}),h('p',{text:task}))))),
     copyTextBox('Closing guide', script), exampleShare(l));
 }
