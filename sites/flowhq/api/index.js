@@ -133,11 +133,23 @@ async function leadList(params) {
 
 // ---------- Lead bot: grades every lead so only solid ones are posted ----------
 const PRIORITY = "('HVAC','Refrigeration','Cooking equipment','Auto')";
+// Buyer fit (owner priority 2026-12-04): 1) weak or missing website = fastest sale, 2) real website = sell leads,
+// 3) both. Businesses showing they are actively looking jump the line. Revenue Radar rows are Chill Pros service
+// prospects (restaurants, clinics), not FlowHQ buyers, so they sink; placeholder emails sink too.
+const WEAK_SITE = "(wixsite\\.com|business\\.site|facebook\\.com|fb\\.com|godaddysites\\.com|square\\.site|weebly\\.com|sites\\.google\\.com|linktr\\.ee|surroundwebdesign\\.com|nextdoor\\.com|yelp\\.com|instagram\\.com|carrd\\.co|wordpress\\.com|webnode)";
+const ACTIVE = "(asks? for work|looking for (work|customers|clients|a website|leads)|new (clients|customers)|openings|request(s|ing)? (an )?estimates?|inbox has problems|text (us|me|because)|now hiring|grand opening|just opened|newly opened|need(s)? (a )?(new )?website|website (help|designer)|limited (mechanic )?capacity|more (jobs|customers|work))";
 const GRADE_SQL = `
-WITH g AS (
-  SELECT id, CASE WHEN dnc=1 THEN 0 ELSE GREATEST(0, LEAST(100,
+WITH f AS (
+  SELECT id,
+    CASE WHEN website ~* '${WEAK_SITE}' OR (coalesce(website,'')='' AND research_ready=1) THEN 'weak' WHEN coalesce(website,'')='' THEN 'unknown' ELSE 'real' END AS site,
+    (coalesce(summary,'')||' '||coalesce(notes,'')||' '||coalesce(research,'')) ~* '${ACTIVE}' AS active,
+    coalesce(source_system,'')='revenue_radar' AS wrong_buyer,
+    coalesce(email,'') ~* '(johnsmith@|@mysite\\.com|%7c|@example\\.)' AS junk
+  FROM leads),
+g AS (
+  SELECT l.id, f.site, f.active, f.wrong_buyer, CASE WHEN dnc=1 THEN 0 ELSE GREATEST(0, LEAST(100,
       (CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}$' THEN 35 ELSE 0 END)
-    + (CASE WHEN email ~ '^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}' THEN 10 ELSE 0 END)
+    + (CASE WHEN email ~ '^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}' AND NOT f.junk THEN 10 ELSE 0 END)
     + (CASE WHEN contact_name <> '' THEN 10 ELSE 0 END)
     + (CASE WHEN address <> '' THEN 5 ELSE 0 END)
     + (CASE WHEN summary <> '' THEN 5 ELSE 0 END)
@@ -145,20 +157,26 @@ WITH g AS (
     + (CASE WHEN score ~ '^[0-9]+$' THEN LEAST(score::int,100)/4 WHEN score='A' THEN 25 WHEN score='B' THEN 15 ELSE 0 END)
     + (CASE WHEN rating >= 4.5 AND reviews >= 40 THEN 25 WHEN rating >= 4.3 AND reviews >= 15 THEN 12 ELSE 0 END)
     + (CASE WHEN kind='job' AND category IN ${PRIORITY} THEN 10 ELSE 0 END)
+    + (CASE WHEN kind='prospect' THEN (CASE f.site WHEN 'weak' THEN 30 WHEN 'unknown' THEN 5 ELSE 10 END)
+        + (CASE WHEN f.active THEN 25 ELSE 0 END) - (CASE WHEN f.wrong_buyer THEN 35 ELSE 0 END) ELSE 0 END)
+    - (CASE WHEN f.junk THEN 30 ELSE 0 END)
     - (CASE WHEN signal_at IS NOT NULL AND left(signal_at,10) < to_char(now()-interval '120 days','YYYY-MM-DD') THEN 20 ELSE 0 END))) END AS grade,
-    row_number() OVER (PARTITION BY kind, CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}$' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||id END
-      ORDER BY (stage IN ('closed','sent','won','assigned','contacted','interested')) DESC, id) AS dup
-    ,bool_or(dnc=1) OVER (PARTITION BY CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}$' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||id END) AS phone_blocked
-    ,bool_or(dnc=1) OVER (PARTITION BY CASE WHEN trim(email)<>'' THEN lower(trim(email)) ELSE 'id'||id END) AS email_blocked
-  FROM leads)
-UPDATE leads l SET grade=g.grade,
-  tier = CASE WHEN l.dnc=1 OR g.phone_blocked OR g.email_blocked THEN 'blocked'
-    WHEN g.dup > 1 THEN 'dupe'
-    WHEN l.complete=1 AND g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END,
-  graded_at=now()::text
-FROM g WHERE g.id=l.id AND (l.grade IS DISTINCT FROM g.grade OR l.graded_at IS NULL OR l.tier <> CASE WHEN l.dnc=1 OR g.phone_blocked OR g.email_blocked THEN 'blocked'
-    WHEN g.dup > 1 THEN 'dupe'
-    WHEN l.complete=1 AND g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END)`;
+    row_number() OVER (PARTITION BY kind, CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}$' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||l.id END
+      ORDER BY (stage IN ('closed','sent','won','assigned','contacted','interested')) DESC, l.id) AS dup
+    ,bool_or(dnc=1) OVER (PARTITION BY CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}$' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||l.id END) AS phone_blocked
+    ,bool_or(dnc=1) OVER (PARTITION BY CASE WHEN trim(email)<>'' THEN lower(trim(email)) ELSE 'id'||l.id END) AS email_blocked
+  FROM leads l JOIN f ON f.id=l.id),
+n AS (
+  SELECT g.*, CASE WHEN l.dnc=1 OR g.phone_blocked OR g.email_blocked THEN 'blocked' WHEN g.dup > 1 THEN 'dupe'
+      WHEN l.complete=1 AND g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END AS tier,
+    CASE WHEN l.kind<>'prospect' OR l.stage<>'new' THEN l.lane WHEN g.wrong_buyer THEN 'research' WHEN g.active THEN 'hot'
+      WHEN g.site='real' THEN 'leads' ELSE 'no_site' END AS lane,
+    CASE WHEN l.kind<>'prospect' OR l.stage<>'new' THEN l.need WHEN g.site='real' THEN 'leads'
+      WHEN g.active AND g.site='weak' THEN 'both' ELSE 'website' END AS need
+  FROM g JOIN leads l ON l.id=g.id)
+UPDATE leads l SET grade=n.grade, tier=n.tier, lane=n.lane, need=n.need, graded_at=now()::text
+FROM n WHERE n.id=l.id AND (l.grade IS DISTINCT FROM n.grade OR l.graded_at IS NULL OR l.tier IS DISTINCT FROM n.tier
+  OR l.lane IS DISTINCT FROM n.lane OR l.need IS DISTINCT FROM n.need)`;
 async function runGrader(who, log = true) {
   const leads=await q('SELECT * FROM leads ORDER BY id');
   for(let i=0;i<leads.length;i+=100){
