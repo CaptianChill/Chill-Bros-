@@ -7,7 +7,7 @@ const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'S
 const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', places_research: 'Business research', manual: 'Added by hand' };
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
 const CATEGORIES = ['HVAC', 'Refrigeration', 'Cooking equipment', 'Auto', 'Other trades'];
-const leadUI = { view: 'verified', category: '', section: 'job', data: null, lane: 'all', stage: 'available', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
+const leadUI = { view: 'verified', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const stageNames = () => leadUI.section === 'job' ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
 
@@ -65,7 +65,7 @@ function drawLeads(root, keepDetail = false) {
   const guide = h('section', { class: 'hub-guide', 'aria-label': 'Your next steps' },
     h('div', {}, h('p', { class: 'eyebrow', text: 'YOUR LEAD WORKFLOW' }), h('h2', { text: 'One step at a time.' })),
     h('ol', {},
-      h('li', {}, h('b', { text: '1. Choose' }), h('span', { text: 'Pick business prospects, job leads, or customers below.' })),
+      h('li', {}, h('b', { text: '1. Find your customer' }), h('span', { text: 'Start with Business prospects: owners who may benefit from a website, booking or more leads. Work opportunities is the separate contractor-job list.' })),
       h('li', {}, h('b', { text: '2. Review' }), h('span', { text: 'Open a verified opportunity. Read its evidence, next action and remaining questions.' })),
       h('li', {}, h('b', { text: '3. Work' }), h('span', { text: 'Open a lead, record the outcome, then update its status or assignment.' }))));
   const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Backend & bot controls' }),
