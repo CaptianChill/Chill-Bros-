@@ -136,7 +136,7 @@ const PRIORITY = "('HVAC','Refrigeration','Cooking equipment','Auto')";
 // Buyer fit (owner priority 2026-12-04): 1) weak or missing website = fastest sale, 2) real website = sell leads,
 // 3) both. Businesses showing they are actively looking jump the line. Revenue Radar rows are Chill Pros service
 // prospects (restaurants, clinics), not FlowHQ buyers, so they sink; placeholder emails sink too.
-const WEAK_SITE = "(wixsite\\.com|business\\.site|facebook\\.com|fb\\.com|godaddysites\\.com|square\\.site|weebly\\.com|sites\\.google\\.com|linktr\\.ee|surroundwebdesign\\.com|nextdoor\\.com|yelp\\.com|instagram\\.com|carrd\\.co|wordpress\\.com|webnode)";
+const WEAK_SITE = "(wixsite\\.com|business\\.site|facebook\\.com|fb\\.com|godaddysites\\.com|square\\.site|weebly\\.com|sites\\.google\\.com|linktr\\.ee|surroundwebdesign\\.com|nextdoor\\.com|yelp\\.com|instagram\\.com|carrd\\.co|squarespace\\.com|wordpress\\.com|webnode)";
 const ACTIVE = "(asks? for work|looking for (work|customers|clients|a website|leads)|new (clients|customers)|openings|request(s|ing)? (an )?estimates?|inbox has problems|text (us|me|because)|now hiring|grand opening|just opened|newly opened|need(s)? (a )?(new )?website|website (help|designer)|limited (mechanic )?capacity|more (jobs|customers|work))";
 const GRADE_SQL = `
 WITH f AS (
