@@ -5,7 +5,7 @@ const WORKING_EXAMPLE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance';
 const STAGES = ['prospect', 'intake', 'review', 'approved', 'onboarding', 'launch_ready'];
 const ROLE_NAMES = { owner: 'Owner', rep: 'Salesperson', client: 'Client' };
 const STAGE_NAMES = { prospect: 'Prospect', intake: 'Intake', review: 'Review', approved: 'Approved', onboarding: 'Onboarding', launch_ready: 'Ready to launch', cancelled: 'Cancelled' };
-const state = { practice: false, tour: null, dash: null, clientId: null, tab: 'overview', view: 'client', stageFilter: null, search: '', lastNotified: 0, forms: null, policy: undefined };
+const state = { practice: false, tour: null, dash: null, clientId: null, tab: 'overview', view: 'client', stageFilter: null, search: '', lastNotified: 0, forms: null, policy: undefined, clientInvites:{} };
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -128,7 +128,7 @@ function render() {
   main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
 }
 const ROLE_COPY = {
-  owner: { eyebrow: 'FLOWHQ / OWNER WORKSPACE', lead: 'Control the ', pop: 'flow.', label: 'Owner workspace' },
+  owner: { eyebrow: 'FLOWHQ / OWNER WORKSPACE', lead: 'Your ', pop: 'clients.', label: 'Owner workspace' },
   rep: { eyebrow: 'FLOWHQ / SALES WORKSPACE', lead: 'Move the ', pop: 'work.', label: 'Sales workspace' },
   client: { eyebrow: 'FLOWHQ / CLIENT PORTAL', lead: '', pop: '', label: 'Client portal' },
 };
@@ -136,7 +136,7 @@ function ownerHeader() {
   const {clients, notification_count, user} = state.dash;
   const copy = ROLE_COPY[user.role];
   const home=state.view==='client'&&!state.clientId;
-  const titles={leads:'Lead Hub.',team:'Team & access.',updates:user.role==='client'?'Your updates.':'Your attention.',new:'A new beginning.',login:'Your login.'};
+  const titles={leads:'Lead Hub.',team:'Team & access.',updates:user.role==='client'?'Your updates.':'Needs your attention.',new:'Add a client.',login:'Your login.'};
   const aside = user.role === 'client'
     ? h('div',{class:'owner-header-aside'},h('span',{class:'system-label'},h('i',{'aria-hidden':'true'}),'YOUR PROJECT, IN VIEW'),
         h('div',{class:'owner-metrics'},h('span',{},h('b',{text:STAGES.indexOf(clients[0]?.status)+1||'—'}),` of ${STAGES.length} steps`),
@@ -171,7 +171,7 @@ function newAccountPanel(){
   const select=h('select',{name:'rep'},h('option',{value:'',text:'Assign later'}),reps.map(r=>h('option',{value:r.id,text:r.name})));
   const f=h('form',{class:'new-account-panel',onsubmit:action(async()=>{
     const {id}=await api('/api/clients',{name:val(f,'name'),rep_id:Number(select.value)||null});await refresh();ownerGo('client',id);toast('Account created.');
-  })},h('p',{class:'eyebrow',text:'01 / START THE WORKFLOW'}),h('h2',{text:'Who are we working with?'}),
+  })},h('p',{class:'eyebrow',text:'STEP 1 / ADD YOUR CLIENT'}),h('h2',{text:'Who are we working with?'}),
     ...field('Business name',inp('name','text',{maxlength:160,autocomplete:'organization'})),...field('Salesperson',select),
     h('div',{class:'row'},h('button',{type:'submit',text:'Create account ↗'}),h('button',{type:'button',class:'ghost',onclick:()=>ownerGo()},'Back to overview')));
   return f;
@@ -197,17 +197,19 @@ function workflowHome() {
   const holder=h('div',{id:'account-results','aria-live':'polite'});
   const search=h('input',{type:'search',id:'account-search',placeholder:'Find an account…',value:state.search,'aria-label':'Search accounts',oninput:e=>{state.search=e.target.value;fillAccounts(holder);}});
   fillAccounts(holder);
-  return h('div',{class:'flow-workspace'},rail,h('section',{class:'work-ledger'},
-    h('div',{class:'ledger-heading'},h('div',{},h('p',{class:'eyebrow',text:'THE WORK / IN MOTION'}),h('h2',{text:state.stageFilter?STAGE_NAMES[state.stageFilter]:'Your next move.'})),h('span',{class:'ledger-mark','aria-hidden':'true',text:'↗'})),
+  const start=h('section',{class:'client-start'},h('div',{},h('p',{class:'eyebrow',text:'START HERE'}),h('h2',{text:'Bring your next client in.'}),h('p',{text:'Add their account. Make their invite link. We will show you the next step inside their account.'})),h('div',{class:'row'},h('button',{type:'button',onclick:()=>ownerGo('new'),text:'Start a new client ↗'})));
+  const route=h('div',{class:'client-route','aria-label':'Client process'},['Add client','Invite','Collect details','Review & set up'].map((text,i)=>h('span',{},h('b',{text:String(i+1).padStart(2,'0')}),text)));
+  return h('div',{class:'flow-workspace'},start,route,h('details',{class:'workflow-filter'},h('summary',{text:'Filter clients by step'}),rail),h('section',{class:'work-ledger'},
+    h('div',{class:'ledger-heading'},h('div',{},h('p',{class:'eyebrow',text:'CLIENT ACCOUNTS'}),h('h2',{text:state.stageFilter?STAGE_NAMES[state.stageFilter]:'Choose your client.'})),h('span',{class:'ledger-mark','aria-hidden':'true',text:'↗'})),
     h('label',{class:'search-line',for:'account-search'},h('span',{'aria-hidden':'true',text:'⌕'}),search,h('kbd',{text:'/'})),holder,
     h('div',{class:'ledger-foot'},h('span',{text:'ONE WORKFLOW. EVERY DETAIL.'}),h('span',{text:'FLOWHQ / 001'}))));
 }
 function fillAccounts(holder){
   const clients=state.dash.clients;
   const matching=clients.filter(c=>(state.stageFilter?c.status===state.stageFilter:c.status!=='cancelled')&&c.name.toLowerCase().includes(state.search.trim().toLowerCase()));
-  const actions={prospect:'View prospect',intake:'Open intake',review:'Review account',approved:'Start onboarding',onboarding:'View onboarding',launch_ready:'Review readiness'};
+  const actions={prospect:'Invite client',intake:'Continue intake',review:'Review account',approved:'Start onboarding',onboarding:'View onboarding',launch_ready:'Review readiness'};
   holder.replaceChildren(h('div',{class:'ledger-columns','aria-hidden':'true'},h('span',{text:'ACCOUNT / STAGE'}),h('span',{text:'NEXT ACTION'})),
-    matching.length?h('div',{class:'ledger-rows'},matching.map(c=>h('button',{type:'button',class:'ledger-row',onclick:()=>ownerGo('client',c.id,c.status==='intake'?'forms':'overview')},
+    matching.length?h('div',{class:'ledger-rows'},matching.map(c=>h('button',{type:'button',class:'ledger-row',onclick:()=>ownerGo('client',c.id,'overview')},
       h('span',{class:'ledger-identity'},h('b',{text:c.name}),h('span',{class:'ledger-stage'},h('i',{'aria-hidden':'true'}),STAGE_NAMES[c.status]||c.status)),
       h('span',{class:'ledger-action'},actions[c.status]||'Open account',h('span',{'aria-hidden':'true',text:'↗'}))))):h('div',{class:'ledger-empty'},h('span',{'aria-hidden':'true',text:'∅'}),h('h3',{text:state.search?'Nothing by that name.':state.stageFilter?'This step is clear.':'Room for your first client.'}),h('p',{text:state.search?'Try a different search.':state.stageFilter?'Choose another step or view all accounts.':'Create an account to start the sequence.'}),!clients.length?h('button',{type:'button',onclick:()=>ownerGo('new'),text:'Create an account ↗'}):null),
     h('p',{class:'result-count',text:`${matching.length} ${matching.length===1?'account':'accounts'}${state.search?' matching your search':''}`}));
@@ -283,13 +285,44 @@ async function loadClient(client, body) {
   if(body.isConnected&&state.clientId===client.id&&state.tab===tab)body.replaceChildren(...[].concat(contents));
 }
 
+function ownerNextStep({client,messages,intakes},approved){
+  const next=h('section',{class:'next-step-card'},h('p',{class:'eyebrow',text:'YOUR NEXT STEP'}));
+  const open=tab=>()=>ownerGo('client',client.id,tab);
+  const link=state.clientInvites[client.id];
+  if(link)next.append(h('p',{text:'Client invite ready. Copy it and send it directly to your client. Nothing was emailed or texted.'}),h('p',{class:'copy'},h('code',{text:link})),h('button',{type:'button',class:'ghost small',onclick:action(async()=>{await navigator.clipboard.writeText(link);toast('Client invite copied.');}),text:'Copy client invite'}));
+  if(client.status==='prospect'){
+    next.prepend(h('h2',{text:'Invite your client.'}));
+    const form=h('form',{onsubmit:action(async()=>{
+      const r=await api('/api/invites',{role:'client',email:val(form,'email'),client_id:client.id});state.clientInvites[client.id]=r.invitation;
+      await api('/api/client/status',{client_id:client.id,status:'intake',evidence:'Owner created a private client invitation to collect intake. Delivery is manual.'});
+      await refresh();render();toast('Invite ready. Copy the link and share it with your client.');
+    })},h('p',{text:'They will use this link to set their password and fill in their details.'}),...field('Client email',inp('email','email',{autocomplete:'email'})),h('button',{type:'submit',text:'Create client invite'}));next.append(form);
+  }else if(client.status==='intake'){
+    next.prepend(h('h2',{text:intakes.length?'Review their details.':'Collect their details.'}));
+    next.append(h('p',{text:intakes.length?'Their form is in. Open it, check the information, then continue to Review below.':'Your client opens Forms in their portal and submits New customer registration. You can help complete it here if needed.'}),h('button',{type:'button',onclick:open('forms'),text:intakes.length?'Review submitted forms':'Open customer registration'}));
+  }else if(client.status==='review'){
+    next.prepend(h('h2',{text:approved?'Client approval received.':'Get the client’s approval.'}));
+    if(approved)next.append(h('p',{text:'The latest request is approved. Record your review note below and continue to Approved.'}));
+    else if(messages.some(m=>m.approval&&m.decision==='pending'))next.append(h('p',{text:'The approval request is waiting in their portal. Ask your client to open Messages and approve or decline it.'}),h('button',{type:'button',onclick:open('messages'),text:'View approval request'}));
+    else{
+      const form=h('form',{onsubmit:action(async()=>{
+        await api('/api/messages',{client_id:client.id,target:'client',subject:'Please approve your project scope',body:val(form,'scope'),approval:true});await refresh();render();toast('Approval request posted in the client portal.');
+      })},h('p',{text:'Write the agreed scope and exact approved price. This request appears in the client’s portal.'}),...field('Scope and price for approval',h('textarea',{name:'scope',required:true,rows:5,maxlength:12000})),h('button',{type:'submit',text:'Request client approval'}));next.append(form);
+    }
+  }else if(['approved','onboarding'].includes(client.status)){
+    next.prepend(h('h2',{text:'Set up and check the work.'}));next.append(h('p',{text:'Confirm the agreed configuration, content, access and handoff checks with your client. Use forms and messages to record the evidence, then continue below.'}),h('button',{type:'button',onclick:open('forms'),text:'Open setup forms'}));
+  }else{next.prepend(h('h2',{text:client.status==='launch_ready'?'Ready for your final handoff.':'This account is closed.'}));next.append(h('p',{text:'Review the recorded details and messages before your next client conversation.'}));}
+  for(const p of next.querySelectorAll(':scope > p:not(.eyebrow):not(.copy), :scope > form > p')){p.classList.add('system-guidance');p.prepend(h('span',{class:'system-label-inline',text:'FLOWHQ GUIDANCE'}));}
+  for(const f of next.querySelectorAll('form'))f.prepend(h('p',{class:'your-action-label',text:'YOUR ACTION'}));
+  return next;
+}
 function overviewTab({ client, messages, intakes }) {
   const role = state.dash.user.role;
   const at = STAGES.indexOf(client.status);
   const steps = h('ol', { class: 'stepper' }, STAGES.map((s, i) => h('li', { class: i < at ? 'done' : i === at ? 'now' : '', 'aria-current': i === at ? 'step' : null },
     h('span', { class: 'dot', text: i < at ? '✓' : String(i + 1) }), h('span', { text: STAGE_NAMES[s] }))));
   const pending = messages.filter(m => m.approval && m.decision === 'pending').length;
-  const approved = messages.some(m => m.approval && m.decision === 'approved');
+  const approved = [...messages].filter(m=>m.approval&&m.target==='client').sort((a,b)=>b.id-a.id)[0]?.decision==='approved';
   const go = tab => () => { state.tab = tab; render(); };
   const stats = h('div', { class: 'stats' },
     h('button', { type: 'button', class: 'stat', onclick: go('forms') }, h('b', { text: String(intakes.length) }), h('span', { text: 'Forms sent in' })),
@@ -320,9 +353,10 @@ function overviewTab({ client, messages, intakes }) {
     launch_ready: 'This account is ready to launch.',
     cancelled: 'This account was cancelled.',
   };
-  const out = [h('div', { class: 'section-head' }, h('h2', { text: 'Progress' }), h('span', { class: 'muted', text: `Stage ${Math.max(at, 0) + 1} of ${STAGES.length}` })),
+  const progress = [h('div', { class: 'section-head' }, h('h2', { text: 'Progress' }), h('span', { class: 'muted', text: `Stage ${Math.max(at, 0) + 1} of ${STAGES.length}` })),
     client.status === 'cancelled' ? h('p', { class: 'muted', text: 'Cancelled' }) : steps,
-    h('p', { class: 'hint', text: hints[client.status] || '' }), stats];
+    h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWHQ GUIDANCE'}),h('p',{text:hints[client.status] || ''})), stats];
+  const out=role==='owner'?[ownerNextStep({client,messages,intakes},approved),h('details',{class:'progress-details'},h('summary',{text:'View all progress and activity counts'}),progress)]:progress;
   if (role === 'owner' && client.status !== 'cancelled') {
     const next = STAGES[STAGES.indexOf(client.status) + 1];
     const evidence = h('textarea', { name: 'evidence', required: true, placeholder: 'What happened that supports this move? e.g. "Intake form received and checked."' });
@@ -334,7 +368,7 @@ function overviewTab({ client, messages, intakes }) {
     out.push(h('h3', { text: 'Move this account' }), ...field('Evidence for the change', evidence),
       h('div', { class: 'row' }, next ? h('button', { type: 'button', onclick: move(next) }, 'Move to ' + STAGE_NAMES[next]) : null,
         h('button', { type: 'button', class: 'ghost', onclick: move('cancelled') }, 'Cancel account')),
-      h('p', { class: 'muted', text: 'Review needs a customer intake. Approved needs a recipient to approve a request in Messages.' }));
+      h('p', { class: 'muted', text: 'Review needs a submitted intake. Approved needs the client to approve the latest request. Each step keeps a note of what you checked.' }));
   }
   if (role === 'owner') {
     const reps = state.dash.reps.filter(r => r.active || r.id === client.rep_id);
@@ -407,11 +441,22 @@ function intakeForm(form, clientId) {
     await api('/api/intake', { form_id: form.id, version: form.version, submission_key: key, client_id: clientId, answers });
     key = crypto.randomUUID(); await refresh(); render(); toast('Form sent in for review. This is not a signature or a payment.');
   }) },
-  h('p', { class: 'muted', text: `${form.purpose || ''} ${form.documentId || ''} · Revision ${form.version}. Required fields have *.` }),
+  h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWHQ INSTRUCTIONS'}),h('p',{text:`${form.purpose || ''} Required questions have *. Complete one section, then choose Continue.`})),
   form.legalReview ? h('p', { class: 'error', text: 'Draft waiting for attorney review. Not an approved agreement.' }) : null,
-  form.sections.map(s => h('fieldset', {}, h('legend', { text: s.title }), s.fields.flatMap(f => field(f.label + (f.required ? ' *' : ''), h('textarea', { name: f.id, required: f.required, maxlength: f.maxLength, rows: 2 }))))),
-  h('p', { class: 'muted', text: 'Do not enter card numbers, passwords, Social Security or tax ID numbers.' }),
+  form.sections.map(s => h('fieldset', {}, h('legend', { tabindex:-1,text: s.title }), s.fields.flatMap(f => field(f.label + (f.required ? ' *' : ''), h('textarea', { name: f.id, required: f.required, maxlength: f.maxLength, rows: 2 }))))),
+  h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'BEFORE YOU SUBMIT'}),h('p',{text:'Do not enter card numbers, passwords, Social Security or tax ID numbers.'})),
   h('button', { type: 'submit', text: 'Send in for review' }));
+  const sections=[...el.querySelectorAll('fieldset')],submit=el.querySelector('button[type=submit]');let step=0;
+  const count=h('p',{class:'form-step-count',role:'status','aria-live':'polite'});
+  const back=h('button',{type:'button',class:'ghost',text:'Back',onclick:()=>showStep(step-1,true)});
+  const forward=h('button',{type:'button',text:'Continue',onclick:()=>{
+    const invalid=[...sections[step].querySelectorAll('textarea,input,select')].find(input=>!input.checkValidity());
+    if(invalid)return invalid.reportValidity();showStep(step+1,true);
+  }});
+  const showStep=(index,focus=false)=>{step=index;sections.forEach((section,i)=>{section.hidden=i!==step;});count.textContent=`Step ${step+1} of ${sections.length} · ${form.sections[step].title}`;back.hidden=step===0;forward.hidden=step===sections.length-1;submit.hidden=step!==sections.length-1;if(focus){sections[step].querySelector('legend').focus();sections[step].scrollIntoView({block:'start',behavior:'instant'});}};
+  el.prepend(count);el.append(h('div',{class:'form-step-controls row'},back,forward));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&step<sections.length-1){e.preventDefault();forward.click();}});
+  showStep(0);
   return el;
 }
 

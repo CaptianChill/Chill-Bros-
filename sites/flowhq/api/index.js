@@ -325,7 +325,7 @@ export default async function handler(req, res) {
       if (b.status !== 'cancelled' && STAGES.indexOf(b.status) !== STAGES.indexOf(c.status) + 1) fail(409, 'Move one stage at a time after its checks pass.');
       if (!clean(b.evidence, 1500)) fail(400, 'Record the evidence supporting this stage change.');
       if (b.status === 'review' && !(await one('SELECT id FROM intakes WHERE client_id=$1', c.id))) fail(409, 'A customer intake must be submitted before review.');
-      if (b.status === 'approved' && !(await one("SELECT id FROM messages WHERE client_id=$1 AND approval=1 AND decision='approved'", c.id))) fail(409, 'A recipient approval is required.');
+      if (b.status === 'approved' && (await one("SELECT decision FROM messages WHERE client_id=$1 AND approval=1 AND target='client' ORDER BY id DESC LIMIT 1", c.id))?.decision!=='approved') fail(409, 'The latest client approval request must be approved first.');
       await q(`UPDATE clients SET status=$1,updated_at=to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS"Z"') WHERE id=$2`, b.status, c.id);
       await event(c.id, 'stage_changed', `${c.name}: ${b.status}. ${clean(b.evidence, 1500)}`); return json(200, { ok: true });
     }
@@ -382,7 +382,7 @@ export default async function handler(req, res) {
       const approval = b.approval === true ? 1 : 0; if (approval && user.role === 'client') fail(403, 'Only staff can request an approval.');
       const { id } = await one('INSERT INTO messages(client_id,sender_id,target,subject,body,approval) VALUES($1,$2,$3,$4,$5,$6) RETURNING id', c.id, user.id, target, subject, text, approval);
       await event(c.id, approval ? 'approval_requested' : 'message_received', `${c.name}: ${approval ? 'approval requested' : 'new message'} - ${subject}`, 1, await messageAudience({ sender_id: user.id, target }));
-      await runGrader('edit', false); return json(200, { id });
+      return json(200, { id });
     }
     if (path === '/api/message' && req.method === 'GET') {
       const m = await one('SELECT m.*,u.name sender_name,u.role sender_role FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.id=$1', Number(url.searchParams.get('id')));
