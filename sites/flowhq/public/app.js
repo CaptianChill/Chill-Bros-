@@ -139,7 +139,7 @@ function ownerHeader() {
   const titles={leads:'Lead Hub.',team:'Team & access.',updates:user.role==='client'?'Your updates.':'Needs your attention.',new:'Add a client.',login:'Your login.'};
   const aside = user.role === 'client'
     ? h('div',{class:'owner-header-aside'},h('span',{class:'system-label'},h('i',{'aria-hidden':'true'}),'YOUR PROJECT, IN VIEW'),
-        h('div',{class:'owner-metrics'},h('span',{},h('b',{text:STAGES.indexOf(clients[0]?.status)+1||'—'}),` of ${STAGES.length} steps`),
+        h('div',{class:'owner-metrics'},h('span',{},'Project stage ',h('b',{text:STAGES.indexOf(clients[0]?.status)+1||'—'}),` of ${STAGES.length}`),
           h('button',{class:'attention-link',type:'button',onclick:()=>ownerGo('updates')},h('b',{text:notification_count}),' new')))
     : null;
   if (aside) return h('header', {class:'owner-header compact', 'aria-label':copy.label},
@@ -453,7 +453,7 @@ function intakeForm(form, clientId) {
     const invalid=[...sections[step].querySelectorAll('textarea,input,select')].find(input=>!input.checkValidity());
     if(invalid)return invalid.reportValidity();showStep(step+1,true);
   }});
-  const showStep=(index,focus=false)=>{step=index;sections.forEach((section,i)=>{section.hidden=i!==step;});count.textContent=`Step ${step+1} of ${sections.length} · ${form.sections[step].title}`;back.hidden=step===0;forward.hidden=step===sections.length-1;submit.hidden=step!==sections.length-1;if(focus){sections[step].querySelector('legend').focus();sections[step].scrollIntoView({block:'start',behavior:'instant'});}};
+  const showStep=(index,focus=false)=>{step=index;sections.forEach((section,i)=>{section.hidden=i!==step;});count.textContent=`Form section ${step+1} of ${sections.length} · ${form.sections[step].title}`;back.hidden=step===0;forward.hidden=step===sections.length-1;submit.hidden=step!==sections.length-1;if(focus){sections[step].querySelector('legend').focus();sections[step].scrollIntoView({block:'start',behavior:'instant'});}};
   el.prepend(count);el.append(h('div',{class:'form-step-controls row'},back,forward));
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&step<sections.length-1){e.preventDefault();forward.click();}});
   showStep(0);
@@ -553,16 +553,26 @@ function policyCard() {
   const card = h('section', { class: 'card' }, h('h2', { text: 'FlowBrain approved claims and prices' }), h('p', { text: 'Loading...' }));
   api('/api/brain/policy').then(({ policy: p }) => {
     state.policy = p;
+    const packages=h('div',{class:'policy-packages'});
+    const addPackage=(offer={})=>{
+      if(packages.children.length>=12)return toast('You can approve up to 12 packages.',true);
+      const row=h('fieldset',{'data-offer-id':offer.id||'offer_'+crypto.randomUUID()},h('legend',{text:'Your package'}),
+        ...field('Package name',h('input',{'data-offer-field':'name',required:true,maxlength:100,value:offer.name||''})),
+        ...field('Exact approved price',h('input',{'data-offer-field':'price_text',required:true,maxlength:300,value:offer.price_text||'',placeholder:'Write the full setup and recurring price, if applicable'})),
+        ...field('What is included',h('textarea',{'data-offer-field':'scope',required:true,maxlength:1000,rows:3,text:offer.scope||''})),
+        h('button',{type:'button',class:'ghost small',text:'Remove package',onclick:()=>row.remove()}));packages.append(row);
+    };
+    (p?.offers?.length?p.offers:[{}]).forEach(addPackage);
     const f = h('form', { onsubmit: action(async () => {
-      const offers = f.elements.offers.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [id, name, price_text, scope = ''] = l.split('|').map(s => s.trim()); return { id, name, price_text, scope }; });
+      const offers=[...packages.children].map(row=>({id:row.dataset.offerId,...Object.fromEntries([...row.querySelectorAll('[data-offer-field]')].map(input=>[input.dataset.offerField,input.value.trim()]))}));
       const policy = { revision: val(f, 'revision'), terms_reference: val(f, 'terms'), claims: f.elements.claims.value.split('\n').map(s => s.trim()).filter(Boolean), offers, approved: f.elements.approved.checked };
       await api('/api/brain/policy', { policy }); state.policy = undefined; toast('Approved list saved. Salespeople see it right away.'); render();
     }) },
-    h('p', { class: 'muted', text: 'Salespeople cannot change this. FlowBrain only uses what is written here.' }),
-    ...field('Revision name', inp('revision', 'text', { value: p?.revision || '', placeholder: 'e.g. 2026-12 v1' })),
-    ...field('Agreement reference', inp('terms', 'text', { value: p?.terms_reference || '', placeholder: 'e.g. FlowHQ Service Agreement draft v1' })),
+    h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWHQ GUIDANCE'}),h('p',{text:'First list the capabilities you can actually deliver. Then add your packages and exact prices. Only you can approve this list; salespeople cannot change it.'})),
+    ...field('Name this approved list', inp('revision', 'text', { value: p?.revision || 'Owner-approved list v1' })),
+    ...field('Your approved service agreement reference', inp('terms', 'text', { value: p?.terms_reference || '', placeholder: 'Name the approved agreement used with these packages' })),
     ...field('Approved claims, one per line', h('textarea', { name: 'claims', required: true, rows: 5, text: (p?.claims || []).join('\n') })),
-    ...field('Offers, one per line: id | name | exact price | what is included', h('textarea', { name: 'offers', required: true, rows: 4, text: (p?.offers || []).map(o => [o.id, o.name, o.price_text, o.scope].join(' | ')).join('\n'), placeholder: 'launch | Launch | $297/month + $599 setup | Website, lead page, booking' })),
+    packages,h('button',{type:'button',class:'ghost',text:'+ Add another package',onclick:()=>addPackage()}),
     h('label', {}, h('input', { type: 'checkbox', name: 'approved', required: true }), 'I approve these claims and prices for sales use'),
     h('button', { type: 'submit', text: 'Save approved list' }));
     card.replaceChildren(card.firstChild, f);
