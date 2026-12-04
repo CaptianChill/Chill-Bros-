@@ -5,6 +5,7 @@ import { q, one } from '../lib/db.js';
 import { FORMS, validateSubmission } from '../lib/intake.js';
 import { policyInput, salesPlan, researchBusiness } from '../lib/flowbrain.js';
 import { QUALITY_FIELDS, assessLead, cleanQualification } from '../lib/lead-quality.js';
+import { assessOpportunity, sanitizeResearch } from '../lib/opportunity-readiness.js';
 
 const hash = x => createHash('sha256').update(x).digest('hex');
 const secret = () => randomBytes(32).toString('base64url');
@@ -62,7 +63,7 @@ async function session(res, id) {
 
 
 // ---------- Lead finder (owner only) ----------
-const LANES = ['no_site', 'leads', 'hot'];
+const LANES = ['no_site', 'leads', 'hot', 'research'];
 const NEEDS = ['website', 'leads', 'both'];
 const LEAD_STAGES = ['new', 'contacted', 'interested', 'closed', 'lost', 'archived'];
 // Prices in whole dollars. Rep commission: 20% of setup or one-time, 15% of monthly (first 12 months).
@@ -97,15 +98,16 @@ function leadFields(b, current = {}) {
   return out;
 }
 const COLS = 'name,trade,phone,address,notes,source,category,email,website,contact_name,score,summary,kind,lane,need,rating,reviews';
-const decoratedLead=l=>{const row={...l,dnc:l.dnc||l.tier==='blocked'?1:0};return {...row,quality:assessLead(row)};};
+const decoratedLead=l=>{const row={...l,dnc:l.dnc||l.tier==='blocked'?1:0};return {...row,quality:assessLead(row),opportunity:assessOpportunity(row)};};
+const researchUntil=op=>op.ready?new Date(Math.min(Date.parse(op.research.expires_at),Date.parse(op.research.checked_at+'T00:00:00Z')+8*86400000)).toISOString():null;
 const colVals = f => COLS.split(',').map(c => f[c]);
 async function hubMeta() {
   const [counts, totals, founding, customers, version] = await Promise.all([
-    q('SELECT kind,lane,stage,source_system,category,(tier=\'solid\' AND complete=1) posted,count(*)::int n FROM leads GROUP BY 1,2,3,4,5,6'),
+    q('SELECT kind,lane,stage,source_system,category,(tier=\'solid\' AND complete=1) posted,(research_ready=1 AND research_valid_until>now() AND tier NOT IN(\'blocked\',\'dupe\')) researched,count(*)::int n FROM leads GROUP BY 1,2,3,4,5,6,7'),
     one("SELECT count(*)::int customers,coalesce(sum(monthly_cents),0)::int mrr,coalesce(sum(setup_cents),0)::int upfront FROM leads WHERE kind='prospect' AND stage='closed'"),
     q("SELECT plan,count(*)::int n FROM leads WHERE stage='closed' GROUP BY 1"),
     q("SELECT l.id,l.name,l.client_id,l.plan,l.setup_cents,l.monthly_cents,l.closed_at,(SELECT count(*)::int FROM leads j WHERE j.kind='job' AND j.assigned_client=l.client_id AND l.client_id IS NOT NULL) leads_assigned FROM leads l WHERE l.kind='prospect' AND l.stage='closed' ORDER BY l.closed_at,l.id"),
-    one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'') v FROM leads")]);
+    one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'')||':'||floor(extract(epoch from now())/60) v FROM leads")]);
   const bot = await one("SELECT bot,detail,created_at FROM bot_runs WHERE bot='grader' ORDER BY id DESC LIMIT 1");
   const used = id => founding.find(f => f.plan === id)?.n || 0;
   return { counts, totals, customers, bot, qualityFields: QUALITY_FIELDS, version: version.v, plans: PLANS.map(p => p.founding ? { ...p, spots_left: Math.max(0, p.founding - used(p.id)) } : p), commission: { setup: 0.2, monthly: 0.15 } };
@@ -117,7 +119,8 @@ async function leadList(params) {
   if ([...LEAD_STAGES, ...JOB_STAGES].includes(params.get('stage'))) add('stage=?', params.get('stage'));
   if (params.get('source')) add('source_system=?', clean(params.get('source'), 40));
   if (params.get('category')) add('category=?', clean(params.get('category'), 80));
-  if (params.get('view') !== 'all') { add("tier=?", 'solid');where.push('complete=1'); }
+  if(params.get('view')==='verified')where.push("research_ready=1 AND research_valid_until>now() AND tier NOT IN('blocked','dupe')");
+  else if (params.get('view') !== 'all') { add("tier=?", 'solid');where.push('complete=1'); }
   const term = clean(params.get('q') || '', 80);
   if (term) add("(name ILIKE ? OR phone ILIKE $X OR category ILIKE $X OR trade ILIKE $X OR address ILIKE $X)".replaceAll('$X', '$' + (vals.length + 1)), '%' + term + '%');
   const offset = Math.max(0, Math.min(100000, parseInt(params.get('offset'), 10) || 0));
@@ -133,7 +136,7 @@ const PRIORITY = "('HVAC','Refrigeration','Cooking equipment','Auto')";
 const GRADE_SQL = `
 WITH g AS (
   SELECT id, CASE WHEN dnc=1 THEN 0 ELSE GREATEST(0, LEAST(100,
-      (CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}' THEN 35 ELSE 0 END)
+      (CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}$' THEN 35 ELSE 0 END)
     + (CASE WHEN email ~ '^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}' THEN 10 ELSE 0 END)
     + (CASE WHEN contact_name <> '' THEN 10 ELSE 0 END)
     + (CASE WHEN address <> '' THEN 5 ELSE 0 END)
@@ -143,7 +146,7 @@ WITH g AS (
     + (CASE WHEN rating >= 4.5 AND reviews >= 40 THEN 25 WHEN rating >= 4.3 AND reviews >= 15 THEN 12 ELSE 0 END)
     + (CASE WHEN kind='job' AND category IN ${PRIORITY} THEN 10 ELSE 0 END)
     - (CASE WHEN signal_at IS NOT NULL AND left(signal_at,10) < to_char(now()-interval '120 days','YYYY-MM-DD') THEN 20 ELSE 0 END))) END AS grade,
-    row_number() OVER (PARTITION BY kind, CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||id END
+    row_number() OVER (PARTITION BY kind, CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}$' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||id END
       ORDER BY (stage IN ('closed','sent','won','assigned','contacted','interested')) DESC, id) AS dup
     ,bool_or(dnc=1) OVER (PARTITION BY CASE WHEN regexp_replace(phone,'\\D','','g') ~ '^1?[2-9][0-9]{9}$' THEN right(regexp_replace(phone,'\\D','','g'),10) ELSE 'id'||id END) AS phone_blocked
     ,bool_or(dnc=1) OVER (PARTITION BY CASE WHEN trim(email)<>'' THEN lower(trim(email)) ELSE 'id'||id END) AS email_blocked
@@ -163,6 +166,8 @@ async function runGrader(who, log = true) {
     await q('UPDATE leads l SET complete=x.complete FROM jsonb_to_recordset($1::jsonb) AS x(id integer,updated_at text,complete integer) WHERE l.id=x.id AND l.updated_at IS NOT DISTINCT FROM x.updated_at AND l.complete IS DISTINCT FROM x.complete',JSON.stringify(batch));
   }
   const r = await q(GRADE_SQL + ' RETURNING l.id');
+  const researched=(await q("SELECT * FROM leads WHERE research<>'{}' OR research_ready=1")).map(l=>{const op=assessOpportunity(l);return {id:l.id,ready:op.ready?1:0,valid_until:researchUntil(op),updated_at:l.updated_at};});
+  for(let i=0;i<researched.length;i+=100)await q('UPDATE leads l SET research_ready=x.ready,research_valid_until=x.valid_until FROM jsonb_to_recordset($1::jsonb) AS x(id integer,ready integer,valid_until timestamptz,updated_at text) WHERE l.id=x.id AND l.updated_at IS NOT DISTINCT FROM x.updated_at',JSON.stringify(researched.slice(i,i+100)));
   if (!log) return { changed: r.length };
   const t = await q('SELECT tier,count(*)::int n FROM leads GROUP BY 1');
   const detail = JSON.stringify({ changed: r.length, tiers: Object.fromEntries(t.map(x => [x.tier, x.n])), by: who });
@@ -174,6 +179,7 @@ const INGEST_COLS = ['kind','source_ref','name','trade','category','phone','emai
 async function ingest(source, rows) {
   if (!/^[a-z_]{2,40}$/.test(source)) fail(400, 'Bad source.');
   if (!Array.isArray(rows) || !rows.length || rows.length > 100) fail(400, 'Send 1 to 100 rows per batch.');
+  const evidence=new Map(rows.filter(r=>r?.research&&r.source_ref).map(r=>[String(r.source_ref).trim().slice(0,200),checked(()=>sanitizeResearch(r.research))]));
   const clean1 = [...new Map(rows.filter(r => r && typeof r.name === 'string' && r.name.trim() && r.source_ref).map(r => {
     const row=Object.fromEntries(INGEST_COLS.map(c => [c, r[c] ?? null]));row.source_ref=String(row.source_ref).trim().slice(0,200);return [row.source_ref,row];
   })).values()];
@@ -182,7 +188,7 @@ async function ingest(source, rows) {
   const r = await q(`INSERT INTO leads(source_system,${INGEST_COLS.join(',')})
     SELECT $1, CASE WHEN x.kind='job' THEN 'job' ELSE 'prospect' END, left(x.source_ref,200), left(x.name,160), left(coalesce(x.trade,''),80), left(coalesce(x.category,''),80),
       left(coalesce(x.phone,''),40), left(coalesce(x.email,''),160), left(coalesce(x.contact_name,''),120), left(coalesce(x.address,''),200), left(coalesce(x.summary,''),2000),
-      left(coalesce(x.score,''),20), left(coalesce(x.source,''),200), coalesce(x.dnc,0), coalesce(x.stage, CASE WHEN x.kind='job' THEN 'available' ELSE 'new' END), x.signal_at, coalesce(x.verified,0),
+      left(coalesce(x.score,''),20), left(coalesce(x.source,''),2048), coalesce(x.dnc,0), coalesce(x.stage, CASE WHEN x.kind='job' THEN 'available' ELSE 'new' END), x.signal_at, coalesce(x.verified,0),
       coalesce(x.lane,'no_site'), coalesce(x.need,'website')
     FROM jsonb_to_recordset($2::jsonb) AS x(${defs})
     ON CONFLICT (source_system,source_ref) DO UPDATE SET name=EXCLUDED.name, trade=EXCLUDED.trade, category=EXCLUDED.category,
@@ -191,11 +197,16 @@ async function ingest(source, rows) {
       score=EXCLUDED.score, source=EXCLUDED.source, signal_at=EXCLUDED.signal_at, verified=EXCLUDED.verified, dnc=GREATEST(leads.dnc,EXCLUDED.dnc),
       stage=CASE WHEN leads.stage IN ('available','new') AND EXCLUDED.stage IN ('won','dead') THEN EXCLUDED.stage ELSE leads.stage END,
       qualification=jsonb_set(leads.qualification::jsonb,'{recheck_required}','true'::jsonb)::text,
-      complete=0,tier=CASE WHEN GREATEST(leads.dnc,EXCLUDED.dnc)=1 THEN 'blocked' ELSE 'hold' END,updated_at=now()::text
+      complete=0,research_ready=0,research_valid_until=NULL,research=jsonb_set(leads.research::jsonb,'{status}','"needs_review"'::jsonb)::text,tier=CASE WHEN GREATEST(leads.dnc,EXCLUDED.dnc)=1 THEN 'blocked' ELSE 'hold' END,updated_at=now()::text
     WHERE (leads.name,leads.trade,leads.category,leads.address,leads.summary,leads.score,leads.source,leads.signal_at,leads.verified,leads.dnc,leads.phone,leads.email,leads.contact_name)
       IS DISTINCT FROM (EXCLUDED.name,EXCLUDED.trade,EXCLUDED.category,EXCLUDED.address,EXCLUDED.summary,EXCLUDED.score,EXCLUDED.source,EXCLUDED.signal_at,EXCLUDED.verified,GREATEST(leads.dnc,EXCLUDED.dnc),
       CASE WHEN EXCLUDED.phone<>'' THEN EXCLUDED.phone ELSE leads.phone END,CASE WHEN EXCLUDED.email<>'' THEN EXCLUDED.email ELSE leads.email END,CASE WHEN EXCLUDED.contact_name<>'' THEN EXCLUDED.contact_name ELSE leads.contact_name END)
     RETURNING id`, source, JSON.stringify(clean1));
+  if(evidence.size){
+    const leads=await q('SELECT * FROM leads WHERE source_system=$1 AND source_ref=ANY($2::text[])',source,[...evidence.keys()]);
+    const updates=leads.map(l=>({id:l.id,research:JSON.stringify(evidence.get(l.source_ref)),ready:0,valid_until:null}));
+    await q('UPDATE leads l SET research=x.research,research_ready=x.ready,research_valid_until=x.valid_until,updated_at=now()::text FROM jsonb_to_recordset($1::jsonb) AS x(id integer,research text,ready integer,valid_until timestamptz) WHERE l.id=x.id',JSON.stringify(updates));
+  }
   return r.length;
 }
 
@@ -215,7 +226,7 @@ export default async function handler(req, res) {
       const body = typeof req.body === 'string' ? checked(()=>JSON.parse(req.body)) : req.body;
       const n = await ingest(String(body?.source || ''), body?.rows);
       await q("INSERT INTO bot_runs(bot,detail) VALUES('sync',$1)", JSON.stringify({ source: body.source, rows: n }));
-      const graded = body?.grade === false ? null : await runGrader('sync');
+      const graded = body?.grade === false&&!body?.rows?.some(r=>r?.research) ? null : await runGrader('sync');
       return json(200, { ok: true, rows: n, graded });
     }
     if (pathname === '/api/cron/grade' && req.method === 'GET') {
@@ -436,7 +447,7 @@ export default async function handler(req, res) {
       try { return json(200, await researchBusiness(b)); } catch (e) { fail(e.status || 400, e.message); }
     }
     if (path === '/api/hub/grade' && req.method === 'POST') { owner(user); return json(200, await runGrader('owner')); }
-    if (path === '/api/leads/version' && req.method === 'GET') { owner(user); return json(200, await one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'') v FROM leads")); }
+    if (path === '/api/leads/version' && req.method === 'GET') { owner(user); return json(200, await one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'')||':'||floor(extract(epoch from now())/60) v FROM leads")); }
     if (path === '/api/leads' && req.method === 'GET') {
       owner(user); const [meta, list] = await Promise.all([hubMeta(), leadList(url.searchParams)]);
       const lead = url.searchParams.get('id') ? await one('SELECT * FROM leads WHERE id=$1', Number(url.searchParams.get('id'))) : null;
@@ -451,6 +462,12 @@ export default async function handler(req, res) {
       await q('UPDATE leads SET qualification=$1,complete=$2,contact_name=$3,phone=$4,email=$5,address=$6,updated_at=now()::text WHERE id=$7',qualification,quality.complete?1:0,contacts.contact_name,contacts.phone,contacts.email,contacts.address,l.id);
       await runGrader('checklist');
       return json(200,{quality});
+    }
+    if(path==='/api/lead/research'&&req.method==='POST'){
+      owner(user);const lead=await one('SELECT * FROM leads WHERE id=$1',Number(b.lead_id))||fail(404,'Lead not found.');
+      const research=checked(()=>sanitizeResearch(b.research));const op=assessOpportunity({...lead,research});
+      await q('UPDATE leads SET research=$1,research_ready=0,research_valid_until=NULL,updated_at=now()::text WHERE id=$2',JSON.stringify(research),lead.id);
+      await runGrader('research');return json(200,{opportunity:assessOpportunity(await one('SELECT * FROM leads WHERE id=$1',lead.id))});
     }
     if (path === '/api/leads' && req.method === 'POST') {
       owner(user); const f = leadFields(b);

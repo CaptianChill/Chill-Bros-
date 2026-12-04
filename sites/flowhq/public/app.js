@@ -21,7 +21,12 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 const field = (label, input) => { const id = input.id || ('f' + Math.random().toString(36).slice(2)); input.id = id; return [h('label', { for: id, text: label }), input]; };
-const when = t => t ? new Date(t.replace(' ', 'T') + (t.includes('Z') || t.includes('+') ? '' : 'Z')).toLocaleString() : '';
+const when = t => {
+  if(!t)return '';let value=String(t).replace(' ','T');
+  const zoned=/T.*(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(value);
+  if(zoned)value=value.replace(/([+-]\d{2})$/,'$1:00');else if(value.includes('T'))value+='Z';
+  const date=new Date(value);return Number.isFinite(date.getTime())?date.toLocaleString():'Date unavailable';
+};
 
 let toastTimer;
 function toast(text, bad = false) {

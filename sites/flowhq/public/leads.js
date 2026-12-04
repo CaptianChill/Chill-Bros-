@@ -1,13 +1,13 @@
 // FlowHQ Lead finder (owner only). Uses h, api, action, toast, field, state, refresh, render, ownerGo from app.js.
-const LANE_NAMES = { all: 'All lanes', no_site: 'No website', leads: 'Needs leads', hot: 'New & shopping' };
-const LANE_HINT = { no_site: 'Busy, well-reviewed, no website of their own.', leads: 'Wants more jobs. Sell Fix List leads.', hot: 'Brand new, or asking for a site or leads.' };
+const LANE_NAMES = { all: 'All lanes', no_site: 'Website check', leads: 'Lead-generation fit', hot: 'Recent signal', research:'Needs discovery' };
+const LANE_HINT = { no_site: 'Check the actual website before making a website offer.', leads: 'Potential lead offer; confirm their need first.', hot: 'Review the dated source and verify current demand.',research:'No buying intent has been established yet.' };
 const NEED_NAMES = { website: 'New customers (website)', leads: 'More jobs (Fix List leads)', both: 'Both' };
 const LEAD_STAGE_NAMES = { new: 'To call', contacted: 'Contacted', interested: 'Interested', closed: 'Closed', lost: 'Lost', archived:'Archived' };
 const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'Sent', won: 'Won', dead: 'Dead' };
-const SOURCE_NAMES = { revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', places_research: 'No-website research', manual: 'Added by hand' };
-const HUB = { prospect: 'Sell FlowHQ', job: 'Job leads', customers: 'Customers' };
+const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', places_research: 'Business research', manual: 'Added by hand' };
+const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
 const CATEGORIES = ['HVAC', 'Refrigeration', 'Cooking equipment', 'Auto', 'Other trades'];
-const leadUI = { view: 'posted', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
+const leadUI = { view: 'verified', category: '', section: 'job', data: null, lane: 'all', stage: 'available', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const stageNames = () => leadUI.section === 'job' ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
 
@@ -21,7 +21,7 @@ function leadsPanel() {
 }
 async function loadLeads(offset = 0) {
   const p = new URLSearchParams({ kind: leadUI.section === 'job' ? 'job' : 'prospect', offset });
-  if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.lane !== 'all') p.set('lane', leadUI.lane); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.category) p.set('category', leadUI.category); if (leadUI.view === 'all') p.set('view', 'all'); if (leadUI.q) p.set('q', leadUI.q); }
+  if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.lane !== 'all') p.set('lane', leadUI.lane); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.category) p.set('category', leadUI.category); p.set('view',leadUI.view); if (leadUI.q) p.set('q', leadUI.q); }
   else { p.set('stage', 'closed'); p.set('view', 'all'); }
   if (leadUI.id) p.set('id', leadUI.id);
   const d = await api('/api/leads?' + p);
@@ -60,23 +60,23 @@ function drawLeads(root, keepDetail = false) {
   const solid = sum(c => c.posted), total = sum(() => true);
   const botBar = h('section', { class: 'bot-bar', 'aria-label': 'Lead bot' },
     h('span', { class: 'bot-dot', 'aria-hidden': 'true' }),
-    h('span', {}, h('b', { text: 'Lead bot' }), ` grades every lead. ${solid.toLocaleString()} of ${total.toLocaleString()} are solid and posted; the rest wait in the backend.${d.bot ? ' Last run ' + when(d.bot.created_at) + '.' : ''}`),
+    h('span', {}, h('b', { text: 'Lead bot' }), ` checks ${total.toLocaleString()} records. ${sum(c=>c.researched)} source-checked opportunities; ${solid} close-ready. Public requests and project prospects are labeled separately.${d.bot ? ' Last run ' + when(d.bot.created_at) + '.' : ''}`),
     h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { const r = await api('/api/hub/grade', {}); await loadLeads(); toast(`Lead bot ran. ${r.changed} leads re-graded.`); }) }, 'Run bot now'));
   const guide = h('section', { class: 'hub-guide', 'aria-label': 'Your next steps' },
     h('div', {}, h('p', { class: 'eyebrow', text: 'YOUR LEAD WORKFLOW' }), h('h2', { text: 'One step at a time.' })),
     h('ol', {},
       h('li', {}, h('b', { text: '1. Choose' }), h('span', { text: 'Pick business prospects, job leads, or customers below.' })),
-      h('li', {}, h('b', { text: '2. Review' }), h('span', { text: 'Start with the posted list. Check the source and evidence before using a lead.' })),
+      h('li', {}, h('b', { text: '2. Review' }), h('span', { text: 'Open a verified opportunity. Read its evidence, next action and remaining questions.' })),
       h('li', {}, h('b', { text: '3. Work' }), h('span', { text: 'Open a lead, record the outcome, then update its status or assignment.' }))));
   const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Backend & bot controls' }),
     h('p', { class: 'muted', text: 'Imported leads stay in the backend. The grader selects the posted list; it does not contact anyone or verify demand on its own.' }), botBar);
   const reporting = h('details', { class: 'hub-tools' }, h('summary', { text: 'Totals & sales summary' }), stats);
   if (leadUI.section === 'customers') { root.replaceChildren(guide, sections, customersView(d), tools, reporting); return; }
 
-  const kind = leadUI.section, mine = counts.filter(c => c.kind === kind && (leadUI.view === 'all' || c.posted));
+  const kind = leadUI.section, mine = counts.filter(c => c.kind === kind && (leadUI.view === 'all' || (leadUI.view==='verified'?c.researched:c.posted)));
   const viewBar = h('div', { class: 'view-bar', role: 'group', 'aria-label': 'Which leads' },
-    [['posted', 'Posted · solid only'], ['all', 'Backend · everything']].map(([k, t]) => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.view === k), onclick: () => go({ view: k }) }, t)),
-    h('span', { class: 'muted', text: leadUI.view === 'posted' ? 'Only leads the bot graded solid. Switch to Backend to see the rest.' : 'Everything, including leads on hold, weak, duplicate or do-not-contact.' }));
+    [['verified','Verified opportunities'],['posted', 'Close-ready · complete'], ['all', 'Backend · everything']].map(([k, t]) => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.view === k), onclick: () => go({ view: k }) }, t)),
+    h('span', { class: 'muted', text: leadUI.view === 'verified'?'Source-checked requests and prospects. Buying authority, bid eligibility and closing facts may still need discovery.':leadUI.view === 'posted' ? 'Only records that pass the full customer-confirmed closing checklist.' : 'Everything, including leads on hold, weak, duplicate or do-not-contact.' }));
   const catBar = h('div', { class: 'source-bar', role: 'group', 'aria-label': 'Trade' }, ['', ...CATEGORIES].map(k => {
     const n = mine.filter(c => !k || c.category === k).reduce((a, c) => a + c.n, 0);
     return n || !k ? h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.category === k), onclick: () => go({ category: k }) }, `${k || 'All trades'} · ${n.toLocaleString()}`) : null;
@@ -99,16 +99,16 @@ function drawLeads(root, keepDetail = false) {
   const rows = d.rows;
   const list = h('div', { class: 'lead-list' }, search,
     rows.length ? rows.map(l => h('button', { type: 'button', class: 'lead-row' + (l.dnc ? ' dnc' : ''), 'aria-current': String(l.id === leadUI.id), onclick: () => { leadUI.id = l.id; leadUI.lead = l; leadUI.dirty = false; leadUI.plan = null; drawLeads(root); root.querySelector('.lead-detail h2')?.focus(); } },
-      h('span', { class: 'lead-id' }, h('b', { text: l.name }), h('small', { text: [l.category || l.trade, l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
-      h('span', { class: 'lead-side' }, h('span', { class: 'grade', title: 'Lead bot grade', text: String(l.grade) }), h('span', { text: l.phone || (l.email ? 'Email only' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
+      h('span', { class: 'lead-id' }, h('b', { text: l.name }), h('small', { text: [l.category || l.trade,l.opportunity?.ready?l.opportunity.label:'',l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', !l.opportunity?.ready&&l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
+      h('span', { class: 'lead-side' }, h('span', { class: 'grade', title: 'Research readiness is separate from close readiness', text: l.opportunity?.ready?'CHECKED':String(l.grade) }), h('span', { text: l.phone || (l.email ? 'Published email' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
       : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, lane or search, or add a lead below.' })),
     h('p', { class: 'result-count', text: `Showing ${rows.length} of ${d.total}` }),
     rows.length < d.total ? h('button', { type: 'button', class: 'ghost', onclick: action(async () => loadLeads(rows.length)) }, 'Show 100 more') : null,
     addLeadForm(kind));
   const lead = leadUI.lead && leadUI.lead.id === leadUI.id ? leadUI.lead : rows.find(l => l.id === leadUI.id);
   const old = keepDetail ? root.querySelector('.lead-detail') : null;
-  const advanced = h('details', { class: 'hub-tools', open: leadUI.view === 'all' }, h('summary', { text: 'Change list or refine business needs' }), viewBar, filters);
-  root.replaceChildren(guide, sections, catBar, advanced, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), tools, reporting);
+  const advanced = h('details', { class: 'hub-tools', open: leadUI.view === 'all' }, h('summary', { text: 'Refine business needs' }), filters);
+  root.replaceChildren(guide, sections,viewBar, catBar, advanced, tabs, h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), tools, reporting);
 }
 
 function customersView(d) {
@@ -164,7 +164,7 @@ function leadDetail(l, d) {
   const names = job ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
   const out = [h('p', { class: 'eyebrow', text: `${job ? 'JOB LEAD' : 'PROSPECT'} / ${(names[l.stage] || l.stage).toUpperCase()}${l.dnc ? ' / DO NOT CONTACT' : ''}` }),
     h('h2', { tabindex: -1, text: l.name }),
-    h('p', { class: 'muted', text: [l.category || l.trade, l.rating ? `${l.rating}★ from ${l.reviews} Google reviews` : '', `Bot grade ${l.grade}/100 (${l.tier})`, SOURCE_NAMES[l.source_system] || l.source_system].filter(Boolean).join(' · ') }),
+    h('p', { class: 'muted', text: [l.category || l.trade, l.rating ? `${l.rating}★ from ${l.reviews} Google reviews` : '',l.opportunity?.ready?l.opportunity.label:`Research rank ${l.grade}/100 (${l.tier})`, SOURCE_NAMES[l.source_system] || l.source_system].filter(Boolean).join(' · ') }),
     h('dl', { class: 'lead-facts' }, [['Contact', l.contact_name], ['Phone', l.phone], ['Email', l.email], ['Address', l.address], ['Website', l.website]].filter(([, v]) => v).flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
     l.summary ? h('p', { class: 'hint', text: l.summary }) : null,
     h('div', { class: 'row lead-actions' },
@@ -172,6 +172,15 @@ function leadDetail(l, d) {
       tel && !l.dnc ? h('a', { class: 'button ghost', href: 'sms:' + tel }, 'Text') : null,
       /^https:\/\//.test(l.source) ? h('a', { class: 'button ghost', href: l.source, target: '_blank', rel: 'noopener noreferrer' }, 'Source ↗') : null,
       l.client_id ? h('button', { type: 'button', class: 'ghost', onclick: () => ownerGo('client', l.client_id) }, 'Open account ↗') : null)];
+  if(l.opportunity?.ready){
+    const r=l.opportunity.research;
+    out.push(h('section',{class:'next-step-card'},h('p',{class:'eyebrow',text:l.opportunity.label.toUpperCase()}),h('h3',{text:'Your next action'}),h('p',{text:r.next_step}),
+      h('p',{class:'muted',text:'Source checked '+r.checked_at+' · Recheck by '+when(r.expires_at)}),
+      h('a',{class:'button ghost',href:r.source_url,target:'_blank',rel:'noopener noreferrer',text:'Open primary source ↗'}),
+      h('h3',{text:'Verified public facts'}),h('ul',{},r.facts.map(f=>h('li',{},f.text,' ',h('a',{href:f.source_url,target:'_blank',rel:'noopener noreferrer',text:'Source ↗'})))),
+      h('p',{text:r.fit_reason}),h('aside',{class:'system-guidance'},h('span',{class:'system-label-inline',text:'STILL TO VERIFY BEFORE A QUOTE OR CLOSE'}),h('ul',{},r.discovery_gaps.map(text=>h('li',{text})))),
+      h('p',{class:'muted',text:'Published contact details are not proof of reachability or permission for unrelated marketing. This is not a guaranteed job, bid-ready package or closed sale.'})));
+  }
   if (l.quality && d.qualityFields) {
     const checks=h('form',{onsubmit:action(async()=>{
       const qualification=Object.fromEntries(d.qualityFields.map(f=>[f.id,checks.elements[f.id]?.value||'']));
@@ -187,10 +196,11 @@ function leadDetail(l, d) {
       checks.append(...field(f.label,input));
     }
     checks.append(h('button',{type:'submit',text:'Save & check completeness'}));
-    out.push(h('section',{class:'quality-check'},h('h3',{text:l.quality.complete?'Complete checklist':'Information still needed'}),
+    const qualityCard=h('section',{class:'quality-check'},h('h3',{text:l.quality.complete?'Complete checklist':'Closing information still needed'}),
       h('p',{class:'muted',text:'Complete means documented and ready for the next sales step. It does not guarantee a sale. Never guess missing details.'}),
       h('ul',{},l.quality.missing.map(text=>h('li',{text}))),
-      h('details',{},h('summary',{text:'Complete the lead checklist'}),checks)));
+      h('details',{},h('summary',{text:'Complete the lead checklist'}),checks));
+    out.push(l.opportunity?.ready?h('details',{class:'progress-details'},h('summary',{text:'Close-ready checklist — discovery required'}),qualityCard):qualityCard);
   }
   if (job) {
     const assign = h('select', { 'aria-label': 'Assign to customer' }, h('option', { value: '', text: 'Not assigned' }), customers.filter(c => c.client_id).map(c => h('option', { value: c.client_id, text: c.name, selected: c.client_id === l.assigned_client })));
