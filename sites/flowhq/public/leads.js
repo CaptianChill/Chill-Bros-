@@ -1,13 +1,13 @@
 // FlowHQ Lead finder (owner only). Uses h, api, action, toast, field, state, refresh, render, ownerGo from app.js.
-const LANE_NAMES = { all: 'All lanes', no_site: 'Website check', leads: 'Lead-generation fit', hot: 'Recent signal', research:'Needs discovery' };
-const LANE_HINT = { no_site: 'Check the actual website before making a website offer.', leads: 'Potential lead offer; confirm their need first.', hot: 'Review the dated source and verify current demand.',research:'No buying intent has been established yet.' };
+const LANE_NAMES = { all: 'Everyone', hot: 'Actively looking', no_site: 'Needs a website', leads: 'Has a site, needs jobs', research:'Not a fit yet' };
+const LANE_HINT = { hot: 'Start here. They are asking for work or help right now.', no_site: 'No website or a free one. Fastest sale: offer a website.', leads: 'Real website already. Offer Fix List leads.', research:'Restaurants, clinics and unclear fits. Skip for now.' };
 const NEED_NAMES = { website: 'New customers (website)', leads: 'More jobs (Fix List leads)', both: 'Both' };
 const LEAD_STAGE_NAMES = { new: 'To call', contacted: 'Contacted', interested: 'Interested', closed: 'Closed', lost: 'Lost', archived:'Archived' };
 const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'Sent', won: 'Won', dead: 'Dead' };
 const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', places_research: 'Business research', manual: 'Added by hand' };
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
 const CATEGORIES = ['HVAC', 'Refrigeration', 'Cooking equipment', 'Auto', 'Other trades'];
-const leadUI = { view: 'verified', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
+const leadUI = { view: 'all', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const stageNames = () => leadUI.section === 'job' ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
 
@@ -75,7 +75,7 @@ function drawLeads(root, keepDetail = false) {
 
   const kind = leadUI.section, mine = counts.filter(c => c.kind === kind && (leadUI.view === 'all' || (leadUI.view==='verified'?c.researched:c.posted)));
   const viewBar = h('div', { class: 'view-bar', role: 'group', 'aria-label': 'Which leads' },
-    [['verified','Verified opportunities'],['posted', 'Close-ready · complete'], ['all', 'Backend · everything']].map(([k, t]) => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.view === k), onclick: () => go({ view: k }) }, t)),
+    [['all','Best first'],['verified','Source-checked only'],['posted', 'Ready to close']].map(([k, t]) => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.view === k), onclick: () => go({ view: k }) }, t)),
     h('span', { class: 'muted', text: leadUI.view === 'verified'?'Source-checked requests and prospects. Buying authority, bid eligibility and closing facts may still need discovery.':leadUI.view === 'posted' ? 'Only records that pass the full customer-confirmed closing checklist.' : 'Everything, including leads on hold, weak, duplicate or do-not-contact.' }));
   const catBar = h('div', { class: 'source-bar', role: 'group', 'aria-label': 'Trade' }, ['', ...CATEGORIES].map(k => {
     const n = mine.filter(c => !k || c.category === k).reduce((a, c) => a + c.n, 0);
@@ -101,16 +101,16 @@ function drawLeads(root, keepDetail = false) {
     rows.length ? rows.map(l => h('button', { type: 'button', class: 'lead-row' + (l.dnc ? ' dnc' : ''), 'aria-current': String(l.id === leadUI.id), onclick: () => { leadUI.id = l.id; leadUI.lead = l; leadUI.dirty = false; leadUI.plan = null; drawLeads(root); root.querySelector('.lead-detail h2')?.focus(); } },
       h('span', { class: 'lead-id' }, h('b', { text: l.name }), h('small', { text: [l.category || l.trade,l.opportunity?.ready?l.opportunity.label:'',l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', !l.opportunity?.ready&&l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
       h('span', { class: 'lead-side' }, h('span', { class: 'grade', title: 'Research readiness is separate from close readiness', text: l.opportunity?.ready?'CHECKED':String(l.grade) }), h('span', { text: l.phone || (l.email ? 'Published email' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
-      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, lane or search, or add a lead below.' }), h('button', { type: 'button', class: 'ghost', onclick: () => go({ view:'verified', stage:kind === 'job' ? 'available' : 'new', lane:'all', category:'', source:'', q:'' }) }, 'Show current researched leads')),
+      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, lane or search, or add a lead below.' }), h('button', { type: 'button', class: 'ghost', onclick: () => go({ view:'all', stage:kind === 'job' ? 'available' : 'new', lane:'all', category:'', source:'', q:'' }) }, 'Show current researched leads')),
     h('p', { class: 'result-count', text: `Showing ${rows.length} of ${d.total}` }),
     rows.length < d.total ? h('button', { type: 'button', class: 'ghost', onclick: action(async () => loadLeads(rows.length)) }, 'Show 100 more') : null,
     addLeadForm(kind));
   const lead = leadUI.lead && leadUI.lead.id === leadUI.id ? leadUI.lead : rows.find(l => l.id === leadUI.id);
   const old = keepDetail ? root.querySelector('.lead-detail') : null;
-  const advanced = h('details', { class: 'hub-tools', open: leadUI.view === 'all' }, h('summary', { text: 'Refine business needs' }), filters);
+  const advanced = null;
   const help = h('details', { class:'hub-tools' }, h('summary', { text:'How to work a prospect — step by step' }), guide);
   const share = kind === 'prospect' ? h('details', { class:'hub-tools' }, h('summary', { text:'Show customers an example — copy link or email' }), exampleShare()) : null;
-  root.replaceChildren(...[sections, viewBar, catBar, tabs, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, help, advanced, tools, reporting].filter(Boolean));
+  root.replaceChildren(...[sections, filters, tabs, viewBar, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, help, advanced, tools, reporting].filter(Boolean));
 }
 
 function customersView(d) {
