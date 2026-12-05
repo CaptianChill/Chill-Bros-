@@ -17,7 +17,7 @@ const OFFERS = {
   job: { offer: 'Sell on FlowFix List', price: 'Up to 3 buyers per lead', link: '', starter: '', starterLink: '' } };
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
 const CATEGORIES = ['HVAC', 'Refrigeration', 'Cooking equipment', 'Auto', 'Other trades'];
-const leadUI = { target: '', fit: 'all', view: 'ready', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
+const leadUI = { target: '', fit: 'all', view: 'vetted', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
 const inViewCount = c => leadUI.view === 'all' || (leadUI.view === 'ready' ? c.reach : leadUI.view === 'new' ? c.reach && c.fresh : leadUI.view === 'verified' ? c.researched : c.posted);
 const isFresh = l => l.created_at && Date.now() - Date.parse(String(l.created_at).replace(' ', 'T')) < 48 * 3600e3;
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
@@ -89,7 +89,7 @@ function drawLeads(root, keepDetail = false) {
   if (leadUI.section === 'customers') { root.replaceChildren(botTop(), guide, sections, customersView(d), tools, reporting); return; }
 
   const kind = leadUI.section, mine = counts.filter(c => c.kind === kind && inViewCount(c));
-  const VIEWS = { ready: ['Ready to contact', 'Has a phone or email, not blocked or a duplicate. Work these first.'], new: ['New (last 48 hours)', 'Fresh from the lead bots and not worked before.'], all: ['Everything', 'Includes leads with no contact info, duplicates and do-not-contact.'], verified: ['Source-checked', 'Public facts checked by hand. Buying intent still needs a conversation.'], posted: ['Ready to close', 'Passed the full customer-confirmed closing checklist.'] };
+  const VIEWS = { vetted: ['Vetted', 'Checked by the bots: a real problem we can name, the right trade, and a phone or email. Best first, by vet score.'], ready: ['Ready to contact', 'Has a phone or email, not blocked or a duplicate. Work these first.'], new: ['New (last 48 hours)', 'Fresh from the lead bots and not worked before.'], all: ['Everything', 'Includes leads with no contact info, duplicates and do-not-contact.'], verified: ['Source-checked', 'Public facts checked by hand. Buying intent still needs a conversation.'], posted: ['Ready to close', 'Passed the full customer-confirmed closing checklist.'] };
   const viewBar = h('div', { class: 'view-bar', role: 'group', 'aria-label': 'Which leads' },
     Object.entries(VIEWS).map(([k, [t]]) => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.view === k), onclick: () => go({ view: k }) }, t)),
     h('span', { class: 'muted', text: VIEWS[leadUI.view]?.[1] || '' }));
@@ -126,7 +126,7 @@ function drawLeads(root, keepDetail = false) {
       h('span', { class: 'lead-id' }, h('span', { class: 'lead-tags' }, l.target && TG[l.target] && !['unchecked', 'good_site'].includes(l.target) ? h('i', { class: 'tag tg-' + l.target, text: TG[l.target][0].toUpperCase() }) : null, l.lane === 'hot' ? h('i', { class: 'tag hot', text: 'HOT' }) : null, isFresh(l) ? h('i', { class: 'tag new', text: 'NEW' }) : null, l.fit ? h('i', { class: 'tag fit-' + l.fit, text: FIT_SHORT[l.fit] || l.fit }) : null),
         h('b', { text: l.name }), l.finding ? h('small', { class: 'finding-line', text: '🔎 ' + l.finding }) : null, l.benefit ? h('small', { class: 'benefit-line', text: l.benefit }) : null, h('small', { text: [l.trade && !['multiple', 'Other trades'].includes(l.trade) ? l.trade.replace(/_/g, ' ') : l.category,l.opportunity?.ready?l.opportunity.label:'',l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', !l.opportunity?.ready&&l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
       h('span', { class: 'lead-side' }, h('span', { class: 'grade', title: 'Research readiness is separate from close readiness', text: l.opportunity?.ready?'CHECKED':String(l.grade) }), h('span', { text: l.phone || (l.email ? 'Published email' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
-      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, group or search, or add a lead below.' }), h('button', { type: 'button', class: 'ghost', onclick: () => go({ view:'ready', stage:kind === 'job' ? 'available' : 'new', fit:'all', target:'', category:'', source:'', q:'' }) }, 'Show current researched leads')),
+      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, group or search, or add a lead below.' }), h('button', { type: 'button', class: 'ghost', onclick: () => go({ view: kind === 'job' ? 'ready' : 'vetted', stage:kind === 'job' ? 'available' : 'new', fit:'all', target:'', category:'', source:'', q:'' }) }, 'Show current researched leads')),
     h('p', { class: 'result-count', text: `Showing ${rows.length} of ${d.total}` }),
     rows.length < d.total ? h('button', { type: 'button', class: 'ghost', onclick: action(async () => loadLeads(rows.length)) }, 'Show 100 more') : null,
     addLeadForm(kind));
@@ -402,6 +402,7 @@ function fitCard(l) {
     h('p', { class: 'eyebrow', text: 'WHO IT\'S FOR · ' + (FIT_NAMES[l.fit] || FIT_SHORT[l.fit] || l.fit).toUpperCase() }),
     l.finding ? h('h3', { text: 'What we found' }) : null, l.finding ? h('p', { class: 'finding-line', text: l.finding }) : null,
     l.target && d.targetNames?.[l.target]?.[2] ? h('p', { class: 'offer-line' }, h('b', { text: 'Recommended offer: ' }), d.targetNames[l.target][2]) : null,
+    gamePlan(l, d),
     roiBox(),
     h('h3', { text: 'How it could help them' }), h('p', { text: l.benefit || '' }),
     h('dl', { class: 'lead-facts' }, h('dt', { text: 'Offer' }), h('dd', { text: `${o.offer} · ${o.price}` }),
@@ -446,7 +447,7 @@ function botTop() {
     say(`${label} is working. This takes about a minute.`, true);
     try {
       const r = await api('/api/hub/bots', id ? { bot: id } : {});
-      const parts = ['licenses', 'map', 'sites'].filter(k => r[k]).map(k => k === 'sites' ? `${r.sites.found} websites checked (${r.sites.broken || 0} broken, ${r.sites.outdated || 0} outdated)` : `${r[k].saved} new ${k === 'map' ? 'map' : 'license'} leads`);
+      const parts = ['permits', 'licenses', 'map', 'sites'].filter(k => r[k]).map(k => k === 'sites' ? `${r.sites.searched || 0} businesses searched, ${r.sites.sites_found || 0} websites found, ${r.sites.found} checked (${r.sites.broken || 0} broken, ${r.sites.outdated || 0} outdated), ${r.sites.contacts || 0} with phone/email` : `${r[k].saved} new ${k === 'map' ? 'map' : k === 'permits' ? 'new-business' : 'license'} leads`);
       const busy = ['licenses', 'map'].flatMap(k => r[k]?.failed || []).filter(f => /busy/.test(f));
       say('Done: ' + (parts.join(' · ') || 'nothing new this time') + '.' + (busy.length ? ' Map servers were busy; try Map businesses again later.' : ''));
       await loadLeads();
@@ -455,7 +456,26 @@ function botTop() {
   }, 'data-label': label }, label);
   const more = h('button', { type: 'button', class: 'ghost small', onclick: () => { const open = !box.hidden; box.hidden = open; if (!open) box.open = true; } }, 'Schedule & markets');
   const box = botBox(); box.hidden = true;
-  botBarEl = h('div', { class: 'botq' }, h('b', { text: 'Find leads:' }), run('', 'Run all bots'), run('licenses', 'New licenses'), run('map', 'Map businesses'), run('sites', 'Check websites'), more, note, box);
+  botBarEl = h('div', { class: 'botq' }, h('b', { text: 'Find leads:' }), run('', 'Run all bots'), run('permits', 'New businesses'), run('licenses', 'New licenses'), run('map', 'Map businesses'), run('sites', 'Find & check websites'), more, note, box);
   note.hidden = true;
   return botBarEl;
+}
+
+// Game plan + mini audit for one vetted prospect: why them, what to offer, how to reach them, when to follow up.
+function gamePlan(l, d) {
+  if (l.kind !== 'prospect' || !l.target) return null;
+  const T = d.targetNames?.[l.target] || [], offer = T[2] || 'Start with the $25 Business Audit.';
+  const why = [l.finding, l.target === 'new_business' ? 'New business: owners choose their website and tools in the first months.' : '', /tow|hvac|auto|mechanic|plumb|roof|electric/i.test(`${l.trade} ${l.category} ${l.name}`) ? 'Priority trade: calls are urgent, so a missed call is a lost job.' : ''].filter(Boolean);
+  const audit = [
+    ['Website', l.site_status === 'broken' ? 'Broken: ' + l.site_finding : l.site_status === 'outdated' ? 'Outdated: ' + l.site_finding : l.site_status === 'none' || !l.website ? 'No website found.' : l.site_status === 'ok' ? 'Works and looks current.' : 'Not checked yet.'],
+    ['Reachable by', [l.phone && 'phone ' + l.phone, l.email && 'email ' + l.email].filter(Boolean).join(' · ') || 'No contact yet. Look them up on Google.'],
+    ['Google', 'Check their Google profile and reviews before you call (search their name + city).'],
+  ];
+  const first = l.phone ? `Call ${l.phone} (9-11 AM or 2-4 PM). Open with: "I noticed ${(l.finding || 'a few things on your website').replace(/\.$/, '').replace(/^Their/, 'your')}."` : l.email ? `Email ${l.email} with the matching campaign (Campaigns screen), then call if they open it.` : 'Find a phone number first (Google listing), then call.';
+  return h('section', { class: 'game-plan' }, h('h3', { text: `Game plan · vet score ${l.vet_score ?? 0}/100${l.vetted ? ' · vetted' : ''}` }),
+    h('ol', {}, h('li', {}, h('b', { text: 'Why them: ' }), why.join(' ') || 'Fits your target trades.'), h('li', {}, h('b', { text: 'Offer: ' }), offer),
+      h('li', {}, h('b', { text: 'First contact: ' }), first), h('li', {}, h('b', { text: 'Follow up: ' }), 'Day 3 second touch, day 8 last touch. Mark Contacted after each.'),
+      h('li', {}, h('b', { text: 'Close: ' }), 'Send the quote with the pay link, or sell the $25 audit if they are unsure.')),
+    h('details', {}, h('summary', { text: 'Mini audit' }), h('table', { class: 'mini-audit' }, audit.map(([k, v]) => h('tr', {}, h('th', { text: k }), h('td', { text: v }))))),
+    h('button', { type: 'button', class: 'ghost small', onclick: () => { try { localStorage.setItem('flowhq-deliver-audit', JSON.stringify({ business: l.name, website: l.website || 'none', text: { 0: l.finding || '', 1: audit[0][1], 4: audit[1][1] } })); } catch {} ownerGo('deliver'); } }, 'Start a full $25 audit for them'));
 }

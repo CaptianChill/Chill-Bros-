@@ -10,3 +10,9 @@ assert.equal(old.status, 'outdated'); assert.match(old.finding, /not built for p
 assert.equal(judgeSite({ url: 'https://facebook.com/joe' }).status, 'outdated');
 assert.match(judgeSite({ url: 'http://a.com', finalUrl: 'http://a.com', status: 200, html: good }, 2026).finding, /https/);
 console.log('site check tests: 8 passed');
+import { extractContacts, domainGuesses, pageNamesBusiness } from '../lib/site-check.js';
+assert.deepEqual(extractContacts('<a href="tel:210-555-1234">Call</a> <a href="mailto:Joe@JoesTowing.com">x</a> logo@2x.png'), { phone: '(210) 555-1234', email: 'joe@joestowing.com' });
+assert.ok(domainGuesses("Joe's Towing LLC").includes('joestowing.com'));
+assert.ok(pageNamesBusiness('<title>Joe Towing San Antonio</title>', "Joe's Towing LLC"));
+assert.ok(!pageNamesBusiness('<title>Domain parked</title>', "Joe's Towing LLC"));
+console.log('website finder tests: 4 passed');

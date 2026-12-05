@@ -1,7 +1,7 @@
 // FlowHQ web API. Ported from the local review app (desktop/server.mjs) to Vercel + Neon Postgres.
 // Every route, permission rule and stage gate matches the local version.
-import { licenseBot, mapBot, MARKETS } from '../lib/lead-bots.js';
-import { checkSites } from '../lib/site-check.js';
+import { licenseBot, mapBot, permitsBot, MARKETS } from '../lib/lead-bots.js';
+import { checkSites, findWebsites } from '../lib/site-check.js';
 import * as builder from '../lib/builder.js';
 import { productFor, squareSigOk } from '../lib/square.js';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
@@ -148,7 +148,8 @@ async function leadList(params) {
   if (FITS.includes(params.get('fit'))) add('fit=?', params.get('fit'));
   if (TARGETS[params.get('target')]) add('target=?', params.get('target'));
   const view = params.get('view') || 'ready';
-  if (view === 'verified') where.push("research_ready=1 AND research_valid_until>now() AND tier NOT IN('blocked','dupe')");
+  if (view === 'vetted') where.push('vetted=1');
+  else if (view === 'verified') where.push("research_ready=1 AND research_valid_until>now() AND tier NOT IN('blocked','dupe')");
   else if (view === 'ready') where.push(REACH);
   else if (view === 'new') where.push(REACH, "created_at::timestamptz > now()-interval '48 hours'");
   else if (view === 'posted') { add("tier=?", 'solid'); where.push('complete=1'); }
@@ -157,7 +158,7 @@ async function leadList(params) {
   const offset = Math.max(0, Math.min(100000, parseInt(params.get('offset'), 10) || 0));
   const w = where.join(' AND ');
   const [rows, { n }] = await Promise.all([
-    q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, target_score DESC, (lane='hot') DESC, (tier='solid') DESC, (email<>'' AND phone<>'') DESC, grade DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
+    q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, vet_score DESC, target_score DESC, (lane='hot') DESC, (tier='solid') DESC, (email<>'' AND phone<>'') DESC, grade DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
     one(`SELECT count(*)::int n FROM leads WHERE ${w}`, ...vals)]);
   return { rows: rows.map(decoratedLead), total: n, offset };
 }
@@ -212,21 +213,31 @@ export const TARGET_SQL = `
 WITH t AS (SELECT id, CASE
     WHEN kind<>'prospect' OR fit IN ('chillpros','job') THEN ''
     WHEN site_status='broken' THEN 'broken_site'
-    WHEN coalesce(website,'')='' AND source_system IN ('osm_trades','website_form') THEN 'no_site'
+    WHEN coalesce(website,'')='' AND (source_system IN ('osm_trades','website_form') OR site_status='none') THEN 'no_site'
     WHEN site_status='outdated' OR (coalesce(website,'')<>'' AND website ~* '${WEAK_SITE}') THEN 'outdated_site'
     WHEN lane='hot' OR coalesce(summary,'') ~* '${ACTIVE}' THEN 'seeking'
-    WHEN coalesce(summary,'') ~* '(grand opening|just opened|newly opened|new business)' THEN 'new_business'
+    WHEN source_system='tx_new_business' OR coalesce(summary,'') ~* '(grand opening|just opened|newly opened|new business)' THEN 'new_business'
     WHEN site_status='ok' THEN 'good_site'
     ELSE 'unchecked' END tg FROM leads),
 u AS (SELECT l.id, t.tg,
     CASE t.tg ${Object.entries({ broken_site: 95, no_site: 92, outdated_site: 87, seeking: 84, new_business: 78, unchecked: 50, good_site: 15 }).map(([k, v]) => `WHEN '${k}' THEN ${v}`).join(' ')} ELSE 0 END + CASE WHEN t.tg='' THEN 0 ELSE (${INDUSTRY_BONUS}) END AS sc,
     CASE t.tg WHEN 'broken_site' THEN l.site_finding WHEN 'outdated_site' THEN coalesce(nullif(l.site_finding,''),'They only have a free or social page, not a real website.')
-      WHEN 'no_site' THEN 'No website on their public listing. Confirm on Google before you call.'
-      WHEN 'seeking' THEN 'They are actively asking for work or customers.' WHEN 'new_business' THEN 'Newly opened business.'
+      WHEN 'no_site' THEN coalesce(nullif(l.site_finding,''),'No website on their public listing. Confirm on Google before you call.')
+      WHEN 'seeking' THEN 'They are actively asking for work or customers.' WHEN 'new_business' THEN coalesce(nullif(l.summary,''),'Newly opened business.')
       WHEN 'good_site' THEN 'Their website already works well. Lead with software or FlowFix jobs, not a new site.'
       WHEN 'unchecked' THEN CASE WHEN coalesce(l.website,'')<>'' THEN 'Website not checked yet. The website check bot will look at it.' ELSE 'Website unknown. Look them up on Google before you call.' END ELSE '' END AS fd
   FROM leads l JOIN t ON t.id=l.id)
 UPDATE leads l SET target=u.tg, target_score=u.sc, finding=u.fd FROM u WHERE u.id=l.id AND (l.target,l.target_score,l.finding) IS DISTINCT FROM (u.tg,u.sc,u.fd)`;
+// Vetting: 0-100 score for how worth a call this prospect is right now, and whether it is ready to contact.
+// Problem severity + can we reach them + priority trade + how new the business or signal is + whether we have a specific finding.
+export const VET_SQL = `UPDATE leads SET vet_score = LEAST(100,
+    CASE target WHEN 'broken_site' THEN 40 WHEN 'no_site' THEN 32 WHEN 'outdated_site' THEN 30 WHEN 'seeking' THEN 28 WHEN 'new_business' THEN 26 WHEN 'unchecked' THEN 8 WHEN 'good_site' THEN 5 ELSE 0 END
+    + CASE WHEN coalesce(phone,'')<>'' THEN 15 ELSE 0 END + CASE WHEN coalesce(email,'')<>'' THEN 10 ELSE 0 END
+    + CASE WHEN target='' THEN 0 ELSE (${INDUSTRY_BONUS}) * 3 END
+    + CASE WHEN coalesce(signal_at,'') ~ '^\\d{4}-\\d{2}-\\d{2}' THEN CASE WHEN left(signal_at,10)::date > current_date - 180 THEN 10 ELSE 0 END ELSE 0 END
+    + CASE WHEN coalesce(site_finding,'')<>'' AND site_status IN ('broken','outdated','none') THEN 5 ELSE 0 END),
+  vetted = CASE WHEN target IN ('broken_site','no_site','outdated_site','seeking','new_business') AND (coalesce(phone,'')<>'' OR coalesce(email,'')<>'') AND dnc=0 THEN 1 ELSE 0 END
+  WHERE kind='prospect'`;
 const GRADE_SQL = `
 WITH f AS (
   SELECT id,
@@ -275,6 +286,7 @@ async function runGrader(who, log = true) {
   const r = await q(GRADE_SQL + ' RETURNING l.id');
   await q(FIT_SQL);
   await q(TARGET_SQL);
+  await q(VET_SQL);
   const researched=(await q("SELECT * FROM leads WHERE research<>'{}' OR research_ready=1")).map(l=>{const op=assessOpportunity(l);return {id:l.id,ready:op.ready?1:0,valid_until:researchUntil(op),updated_at:l.updated_at};});
   for(let i=0;i<researched.length;i+=100)await q('UPDATE leads l SET research_ready=x.ready,research_valid_until=x.valid_until FROM jsonb_to_recordset($1::jsonb) AS x(id integer,ready integer,valid_until timestamptz,updated_at text) WHERE l.id=x.id AND l.updated_at IS NOT DISTINCT FROM x.updated_at',JSON.stringify(researched.slice(i,i+100)));
   if (!log) return { changed: r.length };
@@ -323,7 +335,8 @@ async function ingest(source, rows) {
 export const BOTS = {
   licenses: { name: 'License bot', what: 'New Texas electrical, sign and plumbing licenses in the San Antonio area (state license records).', best: 'State records refresh overnight. If you schedule it, early morning (6 AM) catches new licenses before anyone else calls.' },
   map: { name: 'Map bot', what: 'Service businesses on public map data in the markets you turn on (towing, HVAC, auto and other trades first). No website on the listing = No-website target.', best: 'Map data changes slowly. Once a week is plenty. Turn on one new market at a time.' },
-  sites: { name: 'Website check bot', what: 'Opens the website of up to 60 prospects per run and flags broken sites (errors, parked, dead) and outdated ones (not phone-friendly, old ©, no quote form). Each gets a specific finding to open the call with.', best: 'Runs fast. Every day at 7 AM catches sites that broke overnight before you start calling.' },
+  permits: { name: 'New business bot', what: 'Businesses in your trades that opened in Bexar County in the last 6 months (Texas sales tax permits): towing, auto repair, body shops, detailing, HVAC, plumbing, electrical, roofing, landscaping, cleaning.', best: 'New permits post weekly. Once a week (Monday 6 AM) is plenty.' },
+  sites: { name: 'Website check bot', what: 'Finds websites for up to 30 prospects that have none listed, then opens up to 60 websites and flags broken ones (errors, parked, dead) and outdated ones (not phone-friendly, old ©, no quote form). Pulls the phone and email from each site. Each gets a specific finding to open the call with.', best: 'Runs fast. Every day at 7 AM catches sites that broke overnight before you start calling.' },
 };
 const central = (d = new Date()) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }).formatToParts(d).map(x => [x.type, x.value])); return { hour: Number(p.hour), dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) }; };
 async function botStatus() {
@@ -344,17 +357,34 @@ async function dueBots(now = new Date()) {
 
 // Website check bot: priority trades first, then anything never checked or checked over 30 days ago.
 async function siteBot() {
-  const due = await q(`SELECT id,website FROM leads WHERE kind='prospect' AND coalesce(website,'')<>'' AND fit NOT IN ('chillpros','job') AND dnc=0
+  // Step 1: find websites for prospects that have none listed (newest businesses and priority trades first).
+  // Works in batches for up to ~2.5 minutes per run, so each run vets as many businesses as it can.
+  const t0 = Date.now(), found = [];
+  while (Date.now() - t0 < 120000) {
+    const noSite = await q(`SELECT id,name FROM leads WHERE kind='prospect' AND coalesce(website,'')='' AND web_search_at IS NULL AND fit NOT IN ('chillpros','job') AND dnc=0
+      AND source_system IN ('tx_new_business','tx_licenses','osm_trades','leadbiz_buyers','manual') ORDER BY (source_system='tx_new_business') DESC, (${INDUSTRY_BONUS}) DESC, id DESC LIMIT 30`);
+    if (!noSite.length) break;
+    const batch = await findWebsites(noSite);
+    found.push(...batch);
+    await q(`UPDATE leads l SET website=CASE WHEN x.website<>'' THEN x.website ELSE l.website END, web_search_at=now(),
+    site_status=CASE WHEN x.website='' THEN 'none' ELSE l.site_status END,
+    site_finding=CASE WHEN x.website='' THEN 'We searched for a website for this business and found none. Confirm on Google before you call.' ELSE l.site_finding END
+    FROM jsonb_to_recordset($1::jsonb) AS x(id integer,website text) WHERE l.id=x.id`, JSON.stringify(batch));
+  }
+  // Step 2: check websites, record the finding, and fill in phone/email from the site when we don't have them.
+  const due2 = await q(`SELECT id,website FROM leads WHERE kind='prospect' AND coalesce(website,'')<>'' AND fit NOT IN ('chillpros','job') AND dnc=0
     AND (site_checked_at IS NULL OR site_checked_at < now()-interval '30 days') ORDER BY site_checked_at NULLS FIRST, (${INDUSTRY_BONUS}) DESC, id DESC LIMIT 60`);
-  const results = await checkSites(due);
-  if (results.length) await q(`UPDATE leads l SET site_status=x.status,site_finding=x.finding,site_checked_at=now() FROM jsonb_to_recordset($1::jsonb) AS x(id integer,status text,finding text) WHERE l.id=x.id`, JSON.stringify(results));
+  const results = await checkSites(due2);
+  if (results.length) await q(`UPDATE leads l SET site_status=x.status,site_finding=x.finding,site_checked_at=now(),
+    phone=CASE WHEN coalesce(l.phone,'')='' THEN coalesce(x.phone,'') ELSE l.phone END, email=CASE WHEN coalesce(l.email,'')='' THEN coalesce(x.email,'') ELSE l.email END
+    FROM jsonb_to_recordset($1::jsonb) AS x(id integer,status text,finding text,phone text,email text) WHERE l.id=x.id`, JSON.stringify(results));
   const n = s => results.filter(r => r.status === s).length;
-  return { found: results.length, saved: n('broken') + n('outdated'), broken: n('broken'), outdated: n('outdated'), ok: n('ok'), failed: [] };
+  return { found: results.length, saved: n('broken') + n('outdated'), broken: n('broken'), outdated: n('outdated'), ok: n('ok'), searched: found.length, sites_found: found.filter(f => f.website).length, contacts: results.filter(r => r.phone || r.email).length, failed: [] };
 }
 
 async function runBots(which, who) {
   const markets = JSON.parse((await one("SELECT value FROM bot_settings WHERE key='markets'"))?.value || '["san_antonio"]');
-  const bots = { licenses: licenseBot, map: () => mapBot(markets) };
+  const bots = { licenses: licenseBot, map: () => mapBot(markets), permits: () => permitsBot() };
   const report = {};
   for (const name of which) {
     if (name === 'sites') { report.sites = await siteBot(); continue; }

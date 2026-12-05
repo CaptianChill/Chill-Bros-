@@ -43,7 +43,50 @@ async function fetchSite(url) {
 export async function checkSites(leads, concurrency = 8) {
   const out = []; let i = 0;
   await Promise.all(Array.from({ length: concurrency }, async () => {
-    while (i < leads.length) { const l = leads[i++]; const url = /^https?:\/\//i.test(l.website) ? l.website : 'https://' + l.website; out.push({ id: l.id, ...judgeSite(await fetchSite(url)) }); }
+    while (i < leads.length) { const l = leads[i++]; const url = /^https?:\/\//i.test(l.website) ? l.website : 'https://' + l.website; const r = await fetchSite(url); out.push({ id: l.id, ...judgeSite(r), ...(r.html ? extractContacts(r.html) : { phone: '', email: '' }) }); }
   }));
+  return out;
+}
+
+// Pull a phone number and email from a business's own homepage (public contact details they publish).
+const BAD_EMAIL = /(example\.|sentry|wixpress|godaddy|domain|\.png|\.jpg|\.gif|\.webp|@2x|your(email|name)|email@|name@|user@)/i;
+export function extractContacts(html = '') {
+  const tel = /href=["']?tel:([+\d().\s-]{10,20})/i.exec(html)?.[1];
+  const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ');
+  const raw = tel || /\(?\b([2-9]\d{2})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b/.exec(text)?.[0] || '';
+  const d = raw.replace(/\D/g, '').slice(-10);
+  const phone = /^[2-9]\d{9}$/.test(d) ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : '';
+  const emails = [...html.matchAll(/(?:mailto:)?([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/gi)].map(m => m[1].toLowerCase()).filter(e => !BAD_EMAIL.test(e));
+  return { phone, email: emails[0] || '' };
+}
+
+// Guess a business's website from its name (no search engine needed): try likely .com/.net domains and keep
+// the first live page that actually names the business. Misses are fine; a miss means "no website found".
+const STOP = new Set(['llc', 'inc', 'co', 'corp', 'company', 'the', 'and', 'of', 'services', 'service', 'ltd', 'lp', 'pllc', 'dba', 'tx', 'texas', 'san', 'antonio', 'sa']);
+export function domainGuesses(name) {
+  const words = String(name).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+  const core = words.filter(w => !STOP.has(w));
+  if (!core.length) return [];
+  const a = core.join(''), b = words.filter(w => !['llc', 'inc', 'corp', 'ltd', 'lp', 'pllc', 'dba', 'the'].includes(w)).join('');
+  const bases = [...new Set([a, b, a + 'sa', a + 'tx', a + 'satx'])].filter(x => x.length >= 5 && x.length <= 40);
+  return bases.flatMap(x => [x + '.com', x + '.net']).slice(0, 8);
+}
+export function pageNamesBusiness(html, name) {
+  const core = String(name).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w));
+  const page = html.slice(0, 60000).toLowerCase();
+  const hits = core.filter(w => page.includes(w)).length;
+  return core.length ? hits >= Math.min(2, core.length) : false;
+}
+export async function findWebsite(name) {
+  for (const host of domainGuesses(name)) {
+    const r = await fetchSite('https://' + host);
+    if (r.error || r.status >= 400 || PLACEHOLDER.test(r.html.slice(0, 20000))) continue;
+    if (pageNamesBusiness(r.html, name)) return r.finalUrl || 'https://' + host;
+  }
+  return '';
+}
+export async function findWebsites(leads, concurrency = 6) {
+  const out = []; let i = 0;
+  await Promise.all(Array.from({ length: concurrency }, async () => { while (i < leads.length) { const l = leads[i++]; out.push({ id: l.id, website: await findWebsite(l.name) }); } }));
   return out;
 }
