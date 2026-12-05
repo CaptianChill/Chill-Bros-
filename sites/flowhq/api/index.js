@@ -361,7 +361,7 @@ async function siteBot() {
   // Works in batches for up to ~2.5 minutes per run, so each run vets as many businesses as it can.
   const t0 = Date.now(), found = [];
   while (Date.now() - t0 < 120000) {
-    const noSite = await q(`SELECT id,name FROM leads WHERE kind='prospect' AND coalesce(website,'')='' AND web_search_at IS NULL AND fit NOT IN ('chillpros','job') AND dnc=0
+    const noSite = await q(`SELECT id,name,email FROM leads WHERE kind='prospect' AND coalesce(website,'')='' AND web_search_at IS NULL AND fit NOT IN ('chillpros','job') AND dnc=0
       AND source_system IN ('tx_new_business','tx_licenses','osm_trades','leadbiz_buyers','manual') ORDER BY (source_system='tx_new_business') DESC, (${INDUSTRY_BONUS}) DESC, id DESC LIMIT 30`);
     if (!noSite.length) break;
     const batch = await findWebsites(noSite);

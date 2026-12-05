@@ -77,16 +77,19 @@ export function pageNamesBusiness(html, name) {
   const hits = core.filter(w => page.includes(w)).length;
   return core.length ? hits >= Math.min(2, core.length) : false;
 }
-export async function findWebsite(name) {
-  for (const host of domainGuesses(name)) {
+const FREE_MAIL = /@(gmail|yahoo|ymail|hotmail|outlook|live|msn|aol|icloud|me|att|sbcglobal|comcast|proton|protonmail|gmx|mail|zoho|yandex)\./i;
+export const emailDomain = email => (!email || FREE_MAIL.test(email) || !email.includes('@')) ? '' : email.split('@')[1].toLowerCase();
+export async function findWebsite(name, email = '') {
+  const own = emailDomain(email);
+  for (const host of [...(own ? [own, 'www.' + own] : []), ...domainGuesses(name)]) {
     const r = await fetchSite('https://' + host);
     if (r.error || r.status >= 400 || PLACEHOLDER.test(r.html.slice(0, 20000))) continue;
-    if (pageNamesBusiness(r.html, name)) return r.finalUrl || 'https://' + host;
+    if (host.replace(/^www\./, '') === own || pageNamesBusiness(r.html, name)) return r.finalUrl || 'https://' + host;
   }
   return '';
 }
 export async function findWebsites(leads, concurrency = 6) {
   const out = []; let i = 0;
-  await Promise.all(Array.from({ length: concurrency }, async () => { while (i < leads.length) { const l = leads[i++]; out.push({ id: l.id, website: await findWebsite(l.name) }); } }));
+  await Promise.all(Array.from({ length: concurrency }, async () => { while (i < leads.length) { const l = leads[i++]; out.push({ id: l.id, website: await findWebsite(l.name, l.email) }); } }));
   return out;
 }

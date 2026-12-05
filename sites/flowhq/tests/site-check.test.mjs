@@ -16,3 +16,6 @@ assert.ok(domainGuesses("Joe's Towing LLC").includes('joestowing.com'));
 assert.ok(pageNamesBusiness('<title>Joe Towing San Antonio</title>', "Joe's Towing LLC"));
 assert.ok(!pageNamesBusiness('<title>Domain parked</title>', "Joe's Towing LLC"));
 console.log('website finder tests: 4 passed');
+import { emailDomain } from '../lib/site-check.js';
+assert.equal(emailDomain('info@valenzuelashvac.com'), 'valenzuelashvac.com'); assert.equal(emailDomain('joe@gmail.com'), ''); assert.equal(emailDomain(''), '');
+console.log('email domain tests: 3 passed');
