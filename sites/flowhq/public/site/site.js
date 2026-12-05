@@ -5,6 +5,7 @@ if (new URLSearchParams(location.search).get('paid')) {
 }
 // FlowHQ public site: booking form. Sends to /api/public/book, which saves an "Actively looking" lead.
 const form = document.getElementById('book-form');
+if (form) {
 const status = document.getElementById('book-status');
 const day = form.elements.day;
 const tomorrow = new Date(Date.now() + 86400000);
@@ -29,3 +30,4 @@ form.addEventListener('submit', async (e) => {
     status.textContent = err.message; status.classList.add('bad');
   } finally { button.disabled = false; }
 });
+}

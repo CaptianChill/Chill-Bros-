@@ -74,3 +74,8 @@ a.mini{color:var(--accent)}
 .secure{color:var(--sub);font-size:14px;margin-top:8px}
 .paid{max-width:var(--w);margin:20px auto 0;background:var(--raise);border:1px solid var(--accent);border-radius:var(--r);padding:16px 20px;color:var(--sub)}
 .paid b{color:var(--accent)}
+.check{margin-top:16px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}
+.check .buy{margin-top:0;padding-top:0}
+.tag-inline{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+@media(max-width:760px){.check{grid-template-columns:1fr}}
+.gap-top{margin-top:28px}
