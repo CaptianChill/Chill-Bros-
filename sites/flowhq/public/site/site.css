@@ -67,3 +67,10 @@ h3{font-size:21px}
   .hero{padding:56px 0 40px}
   .two{grid-template-columns:1fr}
 }
+.price{display:flex;flex-direction:column}
+.buy{margin-top:auto;padding-top:18px;display:grid;gap:8px;justify-items:start}
+.mini{font-size:14px;color:var(--sub)}
+a.mini{color:var(--accent)}
+.secure{color:var(--sub);font-size:14px;margin-top:8px}
+.paid{max-width:var(--w);margin:20px auto 0;background:var(--raise);border:1px solid var(--accent);border-radius:var(--r);padding:16px 20px;color:var(--sub)}
+.paid b{color:var(--accent)}

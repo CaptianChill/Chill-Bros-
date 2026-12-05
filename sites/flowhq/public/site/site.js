@@ -1,3 +1,8 @@
+// Thank-you banner after Square checkout (?paid=launch).
+if (new URLSearchParams(location.search).get('paid')) {
+  const b = document.getElementById('paid-banner');
+  if (b) { b.hidden = false; b.scrollIntoView({ block: 'start' }); }
+}
 // FlowHQ public site: booking form. Sends to /api/public/book, which saves an "Actively looking" lead.
 const form = document.getElementById('book-form');
 const status = document.getElementById('book-status');
