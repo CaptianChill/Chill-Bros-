@@ -1,6 +1,7 @@
 // FlowHQ web API. Ported from the local review app (desktop/server.mjs) to Vercel + Neon Postgres.
 // Every route, permission rule and stage gate matches the local version.
 import { licenseBot, mapBot } from '../lib/lead-bots.js';
+import * as builder from '../lib/builder.js';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { q, one } from '../lib/db.js';
 import { FORMS, validateSubmission } from '../lib/intake.js';
@@ -554,6 +555,20 @@ export default async function handler(req, res) {
       if (user.role === 'client') fail(403, 'Sales access required.'); await requireClient(user, Number(b.client_id));
       if (!process.env.OPENAI_API_KEY) fail(503, 'Call prep AI is not connected on the web version yet. Pitch plans still work.');
       try { return json(200, await researchBusiness(b)); } catch (e) { fail(e.status || 400, e.message); }
+    }
+    if (path.startsWith('/api/builder')) {
+      owner(user);
+      if (path === '/api/builder' && req.method === 'GET') return json(200, { projects: await q('SELECT p.id,p.title,p.stage,p.client_id,p.updated_at,(SELECT count(*)::int FROM builder_drafts d WHERE d.project_id=p.id) drafts FROM builder_projects p ORDER BY p.updated_at DESC LIMIT 100'), stages: builder.STAGES });
+      if (path === '/api/builder/project' && req.method === 'GET') return json(200, await builder.view(Number(url.searchParams.get('id'))) || fail(404, 'Project not found.'));
+      if (path === '/api/builder/preview' && req.method === 'GET') {
+        const d = await one('SELECT html FROM builder_drafts WHERE id=$1', Number(url.searchParams.get('id'))) || fail(404, 'Draft not found.');
+        res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(200).send(d.html);
+      }
+      if (path === '/api/builder/new' && req.method === 'POST') { const t = clean(b.title || '', 120) || fail(400, 'Name the project.'); return json(200, await one('INSERT INTO builder_projects(title,client_id) VALUES($1,$2) RETURNING id', t, Number(b.client_id) || null)); }
+      if (path === '/api/builder/send' && req.method === 'POST') { const t = String(b.text || '').trim().slice(0, 8000) || fail(400, 'Type a message.'); const logo = typeof b.logo === 'string' && b.logo.length < 1500000 ? b.logo : ''; return json(200, await builder.send(Number(b.project_id), t, logo)); }
+      if (path === '/api/builder/pick' && req.method === 'POST') { const d = await one('SELECT id,project_id,label FROM builder_drafts WHERE id=$1', Number(b.draft_id)) || fail(404, 'Draft not found.'); await q("UPDATE builder_projects SET picked=$1,stage=CASE WHEN stage IN ('intake','options') THEN 'refine' ELSE stage END,updated_at=now() WHERE id=$2", d.id, d.project_id); await q("INSERT INTO builder_messages(project_id,role,content) VALUES($1,'user',$2)", d.project_id, `I'm picking "${d.label}". Use it as the base from here.`); return json(200, await builder.view(d.project_id)); }
+      if (path === '/api/builder/stage' && req.method === 'POST') { const st = builder.STAGES.includes(b.stage) ? b.stage : fail(400, 'Bad step.'); await q('UPDATE builder_projects SET stage=$1,updated_at=now() WHERE id=$2', st, Number(b.project_id)); return json(200, await builder.view(Number(b.project_id))); }
+      fail(404, 'Not found.');
     }
     if (path === '/api/client/brand' && req.method === 'POST') {
       owner(user); const c = await one('SELECT id FROM clients WHERE id=$1', Number(b.client_id)) || fail(404, 'Account not found.');

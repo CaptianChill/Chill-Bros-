@@ -127,7 +127,7 @@ function render() {
   // Clients always work inside their one account.
   if (user.role === 'client' && state.view === 'client') state.clientId = state.dash.clients[0]?.id ?? null;
   const v = state.view;
-  const right = v === 'leads' && user.role === 'owner' ? leadsPanel() : v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
+  const right = v === 'leads' && user.role === 'owner' ? leadsPanel() : v === 'builder' && user.role === 'owner' ? builderPanel() : v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
     : v === 'updates' ? feedCard() : v === 'login' ? loginPanel() : state.clientId ? clientPanel()
     : user.role === 'client' ? h('section', { class: 'card' }, h('h2', { text: 'Your account is being set up.' }), h('p', { class: 'muted', text: 'Your FlowHQ contact will link it shortly.' })) : workflowHome();
   main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
@@ -142,7 +142,7 @@ function ownerHeader() {
   const {clients, notification_count, user} = state.dash;
   const copy = ROLE_COPY[user.role];
   const home=state.view==='client'&&!state.clientId;
-  const titles={leads:'Lead Hub.',team:'Team & access.',updates:user.role==='client'?'Your updates.':'Needs your attention.',new:'Add a client.',login:'Your login.'};
+  const titles={builder:'Website Builder.',leads:'Lead Hub.',team:'Team & access.',updates:user.role==='client'?'Your updates.':'Needs your attention.',new:'Add a client.',login:'Your login.'};
   const aside = user.role === 'client'
     ? h('div',{class:'owner-header-aside'},h('span',{class:'system-label'},h('i',{'aria-hidden':'true'}),'YOUR PROJECT, IN VIEW'),
         h('div',{class:'owner-metrics'},h('span',{},'Project stage ',h('b',{text:STAGES.indexOf(clients[0]?.status)+1||'—'}),` of ${STAGES.length}`),
@@ -162,7 +162,7 @@ function ownerGo(view='client',clientId=null,tab='overview'){state.view=view;sta
 function ownerNavigation(){
   const role=state.dash.user.role;
   const current=state.view==='client'?(state.clientId&&role!=='client'?'account':'client'):state.view;
-  const items=role==='owner'?[['client','01','Overview'],['leads','02','Lead Hub'],['updates','03','Activity'],['team','04','Team & access'],['login','05','My login']]
+  const items=role==='owner'?[['client','01','Overview'],['leads','02','Lead Hub'],['builder','03','Website Builder'],['updates','04','Activity'],['team','05','Team & access'],['login','06','My login']]
     :role==='rep'?[['client','01','My accounts'],['updates','02','Activity'],['login','03','My login']]
     :[['client','01','My project'],['updates','02','Updates'],['login','03','My login']];
   return h('aside',{class:'owner-navigation','aria-label':ROLE_COPY[role].label+' navigation'},
