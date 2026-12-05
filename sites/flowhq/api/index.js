@@ -43,6 +43,15 @@ async function visibleMessage(user, m) {
   if (user.role === 'owner') return true;
   return (await canClient(user, m.client_id)) && (m.sender_id === user.id || m.target === user.role || (user.role === 'rep' && m.target === 'client'));
 }
+// Booking alert: a push to the owner's phone (ntfy app). No customer details leave FlowHQ. Never blocks the booking.
+const ALERT_TOPIC = process.env.FLOWHQ_ALERT_TOPIC || 'flowhq-bookings-9b3f5e0066';
+async function alertOwner(message) {
+  try {
+    await fetch('https://ntfy.sh/' + ALERT_TOPIC, { method: 'POST', body: message,
+      headers: { Title: 'New FlowHQ booking', Tags: 'bell', Priority: 'high', Click: 'https://flowhq-orpin.vercel.app/' },
+      signal: AbortSignal.timeout(4000) });
+  } catch (e) { console.error('[booking-alert]', e?.message || e); }
+}
 const owner = user => { if (user.role !== 'owner') fail(403, 'Owner access required.'); };
 
 async function createUser(email, name, password, role, client) {
@@ -284,6 +293,7 @@ export default async function handler(req, res) {
         business, name, phone, email, site, want, 'web-' + randomBytes(6).toString('hex'),
         `Booked through the FlowHQ website: wants ${wants}. Call requested for ${when}.`, about);
       await event(null, 'lead_request', `New booking from the website: ${business} (${name}) wants ${wants}, ${when}`, 1, 'owner');
+      await alertOwner(`Someone just booked a free check (wants ${wants}). Open your FlowHQ Lead Hub to see who and call them back.`);
       await runGrader('booking', false);
       return json(200, { ok: true, id: lead.id });
     }
