@@ -145,7 +145,7 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
     <div class="grid three plans plans-four">{plans}</div>
     <h2 class="h2-sm">Add-ons and smaller jobs</h2>
     <div class="grid three plans">{small}</div>
-    <div class="card check"><div><span class="tag-inline">START SMALL</span><h3>Business Audit · $25 introductory (regular $49)</h3><p>A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Delivered in 3 business days. Buy a plan within 30 days and the $25 counts toward your setup.</p><p class="mini">Want a deeper plan? The <b>Strategy Audit</b> ($149 introductory, regular $199) adds competitor research, a call and a 90-day action plan. <a href="/site/book.html?plan=strategy">Book it</a>.</p></div><div class="buy"><a class="btn" href="{AUDIT}">Get my audit · $25</a><a class="mini" href="/site/audit.html">See what's in the audit</a></div></div>
+    <div class="card check"><div><span class="tag-inline">START SMALL</span><h3>Business Audit · $25 introductory (regular $49)</h3><p>A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Back to you within 2 business hours (order after 5 PM, it's ready the next morning). Buy a plan within 30 days and the $25 counts toward your setup.</p><p class="mini">Want a deeper plan? The <b>Strategy Audit</b> ($149 introductory, regular $199) adds competitor research, a call and a 90-day action plan. <a href="/site/book.html?plan=strategy">Book it</a>.</p></div><div class="buy"><a class="btn" href="{AUDIT}">Get my audit · $25</a><a class="mini" href="/site/audit.html">See what's in the audit</a></div></div>
     <section class="card roi" id="roi" aria-labelledby="roi-h">
       <h2 class="h2-sm" id="roi-h">Will it pay for itself? Do the math.</h2>
       <div class="roi-grid">
@@ -193,7 +193,7 @@ page('services.html', 'Quick services · FlowHQ', 'One-time FlowHQ services with
     <h1 class="h1-sm">Need one thing fixed? Pay once, no subscription.</h1>
     <p class="lead">Fixed prices, fixed delivery times, and what you get in writing. Anything you spend here counts toward a website plan setup if you upgrade within 30 days.</p>
     <article class="card check starter" id="starter"><div><span class="tag-inline">BEST PLACE TO START</span><h2 class="h2-sm">Growth Starter Pack · $99</h2><p>Everything you need to see where your business stands and where it can grow. Bought separately: $25 + $99 + $75 = $199.</p>
-      <ul class="checks"><li>Business Health Audit: website, Google listing and reviews</li><li>Competitor report on your top 3 local competitors</li><li>5 researched commercial account prospects</li><li>A written growth plan: what to fix first and what it costs</li></ul><p class="mini">Delivered in 5 business days. One-time payment.</p></div>
+      <ul class="checks"><li>Business Health Audit: website, Google listing and reviews</li><li>Competitor report on your top 3 local competitors</li><li>5 researched commercial account prospects</li><li>A written growth plan: what to fix first and what it costs</li></ul><p class="mini">Your audit within 2 business hours; the full pack in 3 business days. One-time payment.</p></div>
       <div class="buy"><a class="btn" href="{SVC['starter']}">Start growing · $99</a><a class="mini" href="{AUDIT}">Or just the audit · $25</a></div></article>
     <h2 class="h2-sm">One-time services</h2>
     <div class="grid three plans">{menu}</div>
@@ -360,7 +360,7 @@ page('book.html', 'Book a free call · FlowHQ', 'Book a free 15-minute call with
 
 # ---------- Audit ----------
 page('audit.html', 'Business Audit · FlowHQ', 'A written audit of your website, Google listing and reviews with screenshots and plain-English fixes. $25 introductory.', '''
-  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Reply to your Square receipt with your website and business name, and your report arrives within 3 business days.</div>
+  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Reply to your Square receipt with your website and business name, and your report arrives within 2 business hours (next morning if you ordered after 5 PM).</div>
   <section class="section">
     <p class="eyebrow">BUSINESS AUDIT</p>
     <h1 class="h1-sm">See your business the way customers do.</h1>
@@ -372,7 +372,7 @@ page('audit.html', 'Business Audit · FlowHQ', 'A written audit of your website,
       <li><b>Your Google listing.</b> Hours, photos, categories and reviews, and what's missing.</li>
       <li><b>How easy you are to hire.</b> Can a customer call, request a quote or book in under a minute?</li>
       <li><b>Your top 5 fixes, in order.</b> What to fix first. Many you can do yourself for free.</li>
-      <li><b>Delivered in 3 business days</b> as a branded PDF, by email.</li>
+      <li><b>Back to you within 2 business hours</b> as a branded PDF, by email. Order after 5 PM or on a weekend and it's ready by 10 AM the next business day.</li>
     </ol>
     <p class="note">We only review what's publicly visible. We never log in to or test the security of your systems without your written permission. Findings describe what we observed on the date checked.</p>
     <div class="row"><a class="btn" href="https://square.link/u/KdDrM41t">Get my audit · $25</a><a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>

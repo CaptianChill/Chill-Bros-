@@ -3,7 +3,7 @@
 const T = (h_, hint, kind = 'text', cols) => ({ h: h_, hint, kind, cols });
 const FIXES = ['Problem', 'Why it costs you calls', 'Fix', 'Priority'];
 const DELIVER = {
-  audit: { name: 'Business Health Audit', price: '$25', days: 3,
+  audit: { name: 'Business Health Audit', price: '$25', days: '2 business hours', 
     steps: ['Open their website on a phone and a laptop; screenshot the home page and anything broken', 'Search their business name and main service + city on Google; screenshot the results and their Google profile', 'Count reviews and stars; read the newest 5', 'Call or tap the phone number and test the contact or quote form', 'Fill the fixes table in priority order', 'Print to PDF and email it with the Launch or Essentials link'],
     sections: [T('Summary', 'Two or three sentences: the biggest thing costing them calls right now, and the first fix.'), T('Website', 'Loads? Works on a phone? Phone number tappable? Quote or booking form? Secure (https)? Copyright year?', 'text+shots'), T('Google Business Profile', 'Shows up for their main service + city? Categories, hours, photos, services, website link.', 'text+shots'), T('Reviews', 'Count, average stars, newest review date, replies to reviews.'), T('Contact test', 'What happened when you called, tapped or filled the form.'), T('Fixes, in order', '', 'rows', FIXES), T('Recommended next step', 'Which plan or service fits, and the price. The $25 counts toward setup within 30 days.')] },
   starter: { name: 'Growth Starter Pack', price: '$99', days: 5,
@@ -78,7 +78,7 @@ function drawDeliver(root) {
       h('p', { class: 'muted', text: 'Pick the service, fill the report, add screenshots, then Print and choose "Save as PDF". Drafts stay in this browser until you clear them.' }),
       picker,
       h('div', { class: 'deliver-meta' }, ...field('Business name', inp('business', 'Their business name')), ...field('Website', inp('website', 'Their website or none')), ...field('Prepared for', inp('contact', 'Owner or manager name')), h('div', { class: 'deliver-lead' }, leadId, fromLead)),
-      h('details', { class: 'deliver-steps', open: true }, h('summary', { text: `How to do it (${t.days} business days)` }), h('ol', {}, t.steps.map(s => h('li', { text: s })))),
+      h('details', { class: 'deliver-steps', open: true }, h('summary', { text: `How to do it (due in ${typeof t.days === 'number' ? t.days + ' business days' : t.days})` }), h('ol', {}, t.steps.map(s => h('li', { text: s })))),
       h('div', { class: 'deliver-actions' }, h('button', { type: 'button', onclick: () => { document.querySelectorAll('.rpt textarea').forEach(x => { x.style.height = 'auto'; x.style.height = x.scrollHeight + 'px'; }); window.print(); } }, 'Print / Save as PDF'),
         h('button', { type: 'button', class: 'ghost', onclick: action(async () => { const r = await api('/api/deliver/done', { service: `${t.name} (${t.price})`, business: d.business || '', lead_id: d.lead_id || null }); toast(r.lead_id ? 'Logged as delivered on their lead and in Activity.' : 'Logged as delivered in Activity.'); }) }, 'Mark as delivered'),
         h('button', { type: 'button', class: 'ghost', onclick: () => { try { localStorage.removeItem(delKey()); } catch {} drawDeliver(root); toast('Draft cleared.'); } }, 'Start a new one'))),
