@@ -124,6 +124,7 @@ async function loadApp() {
   render(); startPolling();
 }
 function render() {
+  if (state.dash?.user?.role === 'rep' && state.view === 'client' && !state.clientId && !(state.dash.clients || []).length) state.view = 'myleads';
   const { user } = state.dash;
   document.body.dataset.role = user.role; document.body.classList.add('studio');
   updateBell(); practiceBanner(); tourCard();
@@ -166,7 +167,7 @@ function ownerNavigation(){
   const role=state.dash.user.role;
   const current=state.view==='client'?(state.clientId&&role!=='client'?'account':'client'):state.view;
   const items=role==='owner'?[['client','01','Overview'],['leads','02','Lead Hub'],['campaigns','03','Campaigns'],['deliver','04','Delivery kit'],['payments','05','Payments & partners'],['builder','06','Website Builder'],['updates','07','Activity'],['team','08','Team & access'],['login','09','My login']]
-    :role==='rep'?[['myleads','01','My leads'],['client','02','My accounts'],['updates','03','Activity'],['login','04','My login']]
+    :role==='rep'?((state.dash?.clients||[]).length?[['myleads','01','My leads'],['client','02','My accounts'],['updates','03','Activity'],['login','04','My login']]:[['myleads','01','My leads'],['login','02','My login']])
     :[['client','01','My project'],['updates','02','Updates'],['login','03','My login']];
   return h('aside',{class:'owner-navigation','aria-label':ROLE_COPY[role].label+' navigation'},
     h('div',{class:'nav-caption',text:'THE WORKSPACE'}),

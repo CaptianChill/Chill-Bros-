@@ -48,7 +48,8 @@ page('index.html', 'FlowHQ: websites, leads and business tools for service compa
     <p class="eyebrow">THE BUSINESS-BUILDING PLATFORM FOR SERVICE COMPANIES</p>
     <h1>More booked jobs.<br><span>Less phone tag.</span></h1>
     <p class="lead">A website customers can book from, an owner screen that runs your jobs, and job leads from your exact service area. Built for HVAC, auto, plumbing, electrical, towing, cleaning and other service businesses, anywhere in the U.S.</p>
-    <div class="row"><a href="/site/pricing.html" class="btn">See plans and pricing</a><a href="/site/work.html" class="btn ghost">See our work</a></div>
+    <div class="row"><a href="https://square.link/u/KdDrM41t" class="btn">Start here: $25 audit, back in 2 hours</a><a href="/site/pricing.html" class="btn ghost">See plans and pricing</a></div>
+    <p class="note">Not sure what you need? The audit tells you what is costing you calls, and the $25 comes off your setup if you sign up within 30 days.</p>
     <p class="note">Nationwide service, local focus: we target the city, ZIP codes and service area you actually work in.</p>
   </section>
 
