@@ -434,9 +434,27 @@ function roiBox() {
     h('small', { class: 'muted', text: 'Their numbers, not ours. FlowHQ does not promise extra jobs; this shows how many it takes to cover the cost.' }));
 }
 
-// Lead bots live at the top of the Lead Hub, open by default, so "Run now" is the first thing you see.
-let botBoxEl;
+// Lead bots: small Run now buttons at the top of the Lead Hub. Click one, it runs, shows what it found, then the note clears.
+let botBarEl;
 function botTop() {
-  if (!botBoxEl) { botBoxEl = botBox(); botBoxEl.classList.add('bot-top'); botBoxEl.open = true; }
-  return botBoxEl;
+  if (botBarEl) return botBarEl;
+  const note = h('span', { class: 'botq-note', role: 'status', 'aria-live': 'polite' });
+  let timer;
+  const say = (text, stay) => { clearTimeout(timer); note.textContent = text; note.hidden = false; if (!stay) timer = setTimeout(() => { note.hidden = true; }, 9000); };
+  const run = (id, label) => h('button', { type: 'button', class: 'small', onclick: async e => {
+    const btns = botBarEl.querySelectorAll('button'); btns.forEach(b => b.disabled = true); e.currentTarget.textContent = 'Running…';
+    say(`${label} is working. This takes about a minute.`, true);
+    try {
+      const r = await api('/api/hub/bots', id ? { bot: id } : {});
+      const parts = ['licenses', 'map', 'sites'].filter(k => r[k]).map(k => k === 'sites' ? `${r.sites.found} websites checked (${r.sites.broken || 0} broken, ${r.sites.outdated || 0} outdated)` : `${r[k].saved} new ${k === 'map' ? 'map' : 'license'} leads`);
+      say('Done: ' + (parts.join(' · ') || 'nothing new this time') + '.');
+      await loadLeads();
+    } catch (err) { say('Could not finish: ' + err.message, false); }
+    finally { botBarEl.querySelectorAll('button').forEach(b => b.disabled = false); botBarEl.querySelectorAll('[data-label]').forEach(b => b.textContent = b.dataset.label); }
+  }, 'data-label': label }, label);
+  const more = h('button', { type: 'button', class: 'ghost small', onclick: () => { const open = !box.hidden; box.hidden = open; if (!open) box.open = true; } }, 'Schedule & markets');
+  const box = botBox(); box.hidden = true;
+  botBarEl = h('div', { class: 'botq' }, h('b', { text: 'Find leads:' }), run('', 'Run all bots'), run('licenses', 'New licenses'), run('map', 'Map businesses'), run('sites', 'Check websites'), more, note, box);
+  note.hidden = true;
+  return botBarEl;
 }

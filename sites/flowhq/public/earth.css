@@ -117,3 +117,5 @@ button.camp-card:hover{border-color:#5ce1ff}.camp-card span{color:#c2d694}.camp-
 @media print{body *{visibility:hidden}.rpt,.rpt *{visibility:visible}.rpt{position:absolute;left:0;top:0;width:100%;max-width:none;padding:24px;border-radius:0}.rpt .no-print,.rpt input[type=file]{display:none!important}
 .rpt textarea{border:0;background:none;resize:none;overflow:visible;padding:0}.rpt-head{margin:-24px -24px 20px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rpt-table th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .bot-top{margin:0 0 16px;padding:12px 16px;border:1px solid #5ce1ff;border-radius:6px;background:#17120f}
+.botq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border:1px solid #3f5134;border-radius:6px;background:#17120f}
+.botq-note{flex-basis:100%;color:#5ce1ff;font-size:13px}.botq .bot-box{flex-basis:100%}
