@@ -74,7 +74,7 @@ function drawLeads(root, keepDetail = false) {
     h('span', { class: 'bot-dot', 'aria-hidden': 'true' }),
     h('span', {}, h('b', { text: 'Lead bot' }), ` checks ${total.toLocaleString()} records. ${sum(c=>c.researched)} source-checked opportunities; ${solid} close-ready. Public requests and project prospects are labeled separately.${d.bot ? ' Last run ' + when(d.bot.created_at) + '.' : ''}`),
     h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { const r = await api('/api/hub/grade', {}); await loadLeads(); toast(`Lead bot ran. ${r.changed} leads re-graded.`); }) }, 'Re-grade now'),
-    botBox());
+    null);
   const guide = h('section', { class: 'hub-guide', 'aria-label': 'Sales steps' },
     h('div', {}, h('p', { class: 'eyebrow', text: 'SALES IN 5 STEPS' }), h('h2', { text: 'Pick, call, quote, build, launch.' })),
     h('ol', {},
@@ -86,7 +86,7 @@ function drawLeads(root, keepDetail = false) {
   const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Lead bots: run now, schedule, markets' }),
     h('p', { class: 'muted', text: 'Imported leads stay in the backend. The grader selects the posted list; it does not contact anyone or verify demand on its own.' }), botBar);
   const reporting = h('details', { class: 'hub-tools' }, h('summary', { text: 'Totals & sales summary' }), stats);
-  if (leadUI.section === 'customers') { root.replaceChildren(guide, sections, customersView(d), tools, reporting); return; }
+  if (leadUI.section === 'customers') { root.replaceChildren(botTop(), guide, sections, customersView(d), tools, reporting); return; }
 
   const kind = leadUI.section, mine = counts.filter(c => c.kind === kind && inViewCount(c));
   const VIEWS = { ready: ['Ready to contact', 'Has a phone or email, not blocked or a duplicate. Work these first.'], new: ['New (last 48 hours)', 'Fresh from the lead bots and not worked before.'], all: ['Everything', 'Includes leads with no contact info, duplicates and do-not-contact.'], verified: ['Source-checked', 'Public facts checked by hand. Buying intent still needs a conversation.'], posted: ['Ready to close', 'Passed the full customer-confirmed closing checklist.'] };
@@ -135,7 +135,7 @@ function drawLeads(root, keepDetail = false) {
   const advanced = null;
   const help = h('details', { class:'hub-tools' }, h('summary', { text:'How to work a prospect — step by step' }), guide);
   const share = kind === 'prospect' ? h('details', { class:'hub-tools' }, h('summary', { text:'Show customers an example — copy link or email' }), exampleShare()) : null;
-  root.replaceChildren(...[guide, sections, targetBar, filters, viewBar, tabs, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, tools, reporting].filter(Boolean));
+  root.replaceChildren(...[botTop(), guide, sections, targetBar, filters, viewBar, tabs, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, tools, reporting].filter(Boolean));
 }
 
 function customersView(d) {
@@ -432,4 +432,11 @@ function roiBox() {
   [cost, job, keep, extra].forEach(x => x.querySelector('input').addEventListener('input', calc)); calc();
   return h('details', { class: 'roi-box' }, h('summary', { text: 'Break-even math (use when they say it costs too much)' }), h('div', { class: 'roi-fields' }, cost, job, keep, extra), out,
     h('small', { class: 'muted', text: 'Their numbers, not ours. FlowHQ does not promise extra jobs; this shows how many it takes to cover the cost.' }));
+}
+
+// Lead bots live at the top of the Lead Hub, open by default, so "Run now" is the first thing you see.
+let botBoxEl;
+function botTop() {
+  if (!botBoxEl) { botBoxEl = botBox(); botBoxEl.classList.add('bot-top'); botBoxEl.open = true; }
+  return botBoxEl;
 }

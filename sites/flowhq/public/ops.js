@@ -2,7 +2,7 @@
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const hourLabel = n => `${n % 12 || 12}:00 ${n < 12 ? 'AM' : 'PM'}`;
 function botBox() {
-  const box = h('details', { class: 'bot-box' }, h('summary', {}, h('b', { text: 'Lead bots' }), ' · run now or set a schedule'), h('div', { class: 'bot-list' }, h('p', { class: 'muted', text: 'Loading…' })));
+  const box = h('details', { class: 'bot-box' }, h('summary', {}, h('b', { text: 'Lead bots' }), ' · press Run now to find new prospects (Re-grade only re-sorts what you already have)'), h('div', { class: 'bot-list' }, h('p', { class: 'muted', text: 'Loading…' })));
   box.addEventListener('toggle', () => { if (box.open) api('/api/hub/bots').then(r => drawBots(box, r.bots)).catch(e => toast(e.message, true)); });
   return box;
 }
