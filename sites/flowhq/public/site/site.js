@@ -8,6 +8,8 @@ const form = document.getElementById('book-form');
 if (form) {
 const status = document.getElementById('book-status');
 const day = form.elements.day;
+const plan = new URLSearchParams(location.search).get('plan');
+if (plan) { if (plan === 'leads') form.elements.want.value = 'leads'; form.elements.about.value = 'Interested in: ' + plan.replace(/[^a-z]/g, '') + '\n'; }
 const tomorrow = new Date(Date.now() + 86400000);
 day.min = tomorrow.toISOString().slice(0, 10);
 

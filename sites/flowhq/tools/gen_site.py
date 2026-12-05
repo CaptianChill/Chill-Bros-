@@ -1,0 +1,261 @@
+"""Generates the FlowHQ public site pages (public/site/*.html). One shared header and footer.
+Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 2026-12-05)"""
+import os
+D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
+NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/work.html', 'Our work'), ('/site/audit.html', 'Business audit'), ('/site/legal.html', 'Terms')]
+LAUNCH = 'https://square.link/u/krOYY5X2'; FIX_MO = 'https://square.link/u/KBiAGwpC'; FIX_PACK = 'https://square.link/u/VFHJnsj2'
+LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
+
+def page(file, title, desc, body, active):
+    nav = ''.join(f'<a href="{h}"{" aria-current=page" if h == active else ""}>{t}</a>' for h, t in NAV)
+    html = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<link rel="stylesheet" href="/site/site.css">
+<script src="/site/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a href="/site/" class="logo" aria-label="FlowHQ home"><img src="/brand/flowhq-lockup.png" alt="FlowHQ, Business. Simplified." width="170" height="46"></a>
+  <nav aria-label="Main">{nav}<a href="/site/book.html" class="btn small">Book a free call</a></nav>
+</header>
+<main id="main">
+{body}
+</main>
+<footer class="foot">
+  <p><b>FlowHQ</b> · The business-building platform for service companies · Serving businesses nationwide</p>
+  <p>FlowHQ is a dba of Chill Professionals LLC, a Texas limited liability company · <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
+  <p><a href="/site/legal.html">Terms of service</a> · <a href="/site/legal.html#privacy">Privacy</a> · <a href="/site/legal.html#disclaimers">Disclaimers</a> · <a href="/">Team sign-in</a></p>
+  <p class="fine">Results vary by business, market and effort. FlowHQ does not guarantee a number of leads, sales, rankings or revenue. See <a href="/site/legal.html#disclaimers">disclaimers</a>.</p>
+</footer>
+</body>
+</html>'''
+    open(os.path.join(D, file), 'w').write(html)
+
+CTA = '<section class="section cta-band"><h2>Not sure where to start?</h2><p>Book a free 15-minute call. We look at what you have and tell you honestly what would help, even if that\'s nothing.</p><div class="row"><a class="btn" href="/site/book.html">Book a free call</a><a class="btn ghost" href="/site/pricing.html">See pricing</a></div></section>'
+
+# ---------- Home ----------
+page('index.html', 'FlowHQ: websites, leads and business tools for service companies',
+ 'FlowHQ builds websites with online booking and quotes, runs your jobs from one owner screen, and finds local job leads. Nationwide, targeted to your exact service area.', f'''
+  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to set up your kickoff call. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
+  <section class="hero">
+    <p class="eyebrow">THE BUSINESS-BUILDING PLATFORM FOR SERVICE COMPANIES</p>
+    <h1>More booked jobs.<br><span>Less phone tag.</span></h1>
+    <p class="lead">A website customers can book from, an owner screen that runs your jobs, and job leads from your exact service area. Built for HVAC, auto, plumbing, electrical, towing, cleaning and other service businesses, anywhere in the U.S.</p>
+    <div class="row"><a href="/site/pricing.html" class="btn">See plans and pricing</a><a href="/site/work.html" class="btn ghost">See our work</a></div>
+    <p class="note">Nationwide service, local focus: we target the city, ZIP codes and service area you actually work in.</p>
+  </section>
+
+  <section class="section">
+    <p class="eyebrow">WHICH ONE IS FOR YOU?</p>
+    <h2>Pick the line that sounds like your business.</h2>
+    <div class="grid three">
+      <a class="card pick link" href="/site/pricing.html#launch"><span class="num">NO WEBSITE YET</span><h3>"Customers can't find me or book me online."</h3><p>A real website with a quote form and online booking, plus an owner screen that texts you every request.</p><span class="go">Launch from $599 →</span></a>
+      <a class="card pick link" href="/site/pricing.html#rescue"><span class="num">SITE BROKEN OR OUTDATED</span><h3>"My site is slow, broken or hacked."</h3><p>We clean it up, fix what's broken, secure it and get it working again.</p><span class="go">Site Rescue from $299 →</span></a>
+      <a class="card pick link" href="/site/pricing.html#leads"><span class="num">NEED MORE WORK</span><h3>"I have open days and need more jobs."</h3><p>Pre-screened job leads from your service area. Each lead goes to 3 businesses at most.</p><span class="go">Leads from $49 →</span></a>
+    </div>
+  </section>
+
+  <section class="section split">
+    <div>
+      <p class="eyebrow">LIVE CLIENT EXAMPLE</p>
+      <h2>V Performance <span class="sub2">· a San Antonio auto shop</span></h2>
+      <p>Our founding client. A full shop website where customers request quotes by vehicle, approve estimates online, and pay invoices through the shop's own payment link.</p>
+      <ul class="checks"><li>Service pages and quote requests by vehicle</li><li>Estimates approved online by name</li><li>Work orders, invoices and receipts</li><li>Payments through the shop's own processor</li></ul>
+      <div class="row"><a class="btn" href="{LIVE}" target="_blank" rel="noopener noreferrer">Visit the live site ↗</a><a class="btn ghost" href="/site/work.html">More examples</a></div>
+    </div>
+    <div class="panel" aria-hidden="true">
+      <div class="mock-top"><i></i><i></i><i></i></div>
+      <div class="mock-line w60"></div><div class="mock-line w90"></div><div class="mock-line w40"></div>
+      <div class="mock-box"><b>Estimate #1042</b><span>Approved ✓</span></div>
+      <div class="mock-box"><b>Invoice</b><span>Pay online →</span></div>
+      <div class="mock-box"><b>Next opening</b><span>Tue 10:00 AM</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <p class="eyebrow">HOW IT WORKS</p>
+    <h2>From first call to live site.</h2>
+    <ol class="steps">
+      <li><b>Free 15-minute call.</b> We look at how customers find and contact you today.</li>
+      <li><b>Plan and price in writing.</b> You see the pages, features and full price before anything starts.</li>
+      <li><b>Pick your look.</b> We show you design options in your colors, in light and dark versions.</li>
+      <li><b>Preview, then launch.</b> You review it on your phone and laptop, ask for changes, then approve it to go live.</li>
+      <li><b>Keep the schedule full.</b> Add job leads anytime and track everything from your owner screen.</li>
+    </ol>
+    <p class="note">Built by people who have run a service business: dispatch, quotes, invoices and missed calls included.</p>
+  </section>
+  {CTA}''', '/site/')
+
+# ---------- Pricing ----------
+def plan(id_, name, tag, price, per, reg, blurb, items, btn, href, extra=''):
+    li = ''.join(f'<li>{i}</li>' for i in items)
+    return f'''<article class="card plan" id="{id_}"><div class="plan-top"><span class="tag">{tag}</span>{f'<span class="reg">Regular {reg}</span>' if reg else ''}</div>
+<h3>{name}</h3><p class="amt">{price}</p><p class="amt2">{per}</p><p>{blurb}</p><ul class="checks">{li}</ul>{extra}
+<div class="buy"><a class="btn" href="{href}">{btn}</a></div></article>'''
+plans = ''.join([
+ plan('launch', 'Launch', 'FOUNDING PRICE', '$599 setup', '+ $297/mo once you\'re live', '$999 + $397/mo', 'Best if you don\'t have a real website yet.',
+  ['Custom website for your trade, up to 5 pages, phone and laptop friendly', 'Quote request form and online booking', 'Owner screen: requests, quotes, jobs, invoices and pay links', 'A text to your phone for every new request', 'Hosting, security updates and SSL included', 'Up to 1 hour of small changes every month', 'Help setting up your Google Business Profile'],
+  'Pay $599 and start', LAUNCH),
+ plan('growth', 'Growth', 'FOUNDING PRICE', '$999 setup', '+ $499/mo', '$1,999 + $797/mo', 'For businesses ready to turn more inquiries into booked jobs.',
+  ['Everything in Launch', 'Automatic follow-up on quotes that haven\'t been approved', 'Review requests sent after every paid job', 'Monthly performance report: requests, quotes, jobs and reviews', 'Up to 2 hours of changes every month', 'Quarterly check-in call'],
+  'Book a call to start', '/site/book.html?plan=growth'),
+ plan('dominate', 'Dominate', 'FOUNDING PRICE', '$1,499 setup', '+ $997/mo, plus ad spend', '$3,499 + $1,497/mo', 'The full system, built, connected and managed for you.',
+  ['Everything in Growth', 'Premium custom website with more pages and custom features', 'Brand kit: logo cleanup, colors and fonts used everywhere', 'Google Ads and Local Services Ads set up and managed (ad spend is paid by you to Google; management included)', 'Job leads every week from your service area', 'Monthly strategy call and performance review', 'Priority support: same-business-day replies', 'Up to 4 hours of changes every month'],
+  'Book a call to start', '/site/book.html?plan=dominate'),
+])
+small = ''.join([
+ plan('software', 'Software only', 'FOUNDING PRICE', '$149/mo', 'no setup fee', '$199/mo', 'Already have a website you like? Keep it.',
+  ['Owner screen: requests, quotes, jobs, invoices, pay links', 'A quote form you can add to your current site', 'Text alerts for new requests'], 'Book a call to start', '/site/book.html?plan=software'),
+ plan('leads', 'Job leads', 'FOUNDING PRICE', '$99/mo', 'or try 10 leads for $49', '$149/mo', 'Pre-screened job leads: real people and businesses near you looking for your kind of work.',
+  ['Up to 4 new leads every Monday, for your trade and service area', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call', '30-day money-back guarantee on your first month'],
+  'Start $99/mo', FIX_MO, '<p class="mini"><a href="' + FIX_PACK + '">Or buy a one-time 10-lead pack for $49</a></p>'),
+ plan('rescue', 'Site Rescue', 'FOUNDING PRICE', '$299', 'one time', '$499', 'Your site is broken, slow or hacked, and you want it fixed, not rebuilt.',
+  ['Malware and spam pages removed, logins locked down', 'Broken pages, images and forms fixed', 'Plugins and themes updated, backups set up', 'Before-and-after report with screenshots'], 'Book a call to start', '/site/book.html?plan=rescue'),
+])
+page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominate, software, job leads, Site Rescue and the Business Audit. Founding prices for the first 10 businesses.', f'''
+  <section class="section">
+    <p class="eyebrow">PRICING</p>
+    <h1 class="h1-sm">Simple plans. Full price in writing.</h1>
+    <div class="founding"><b>Founding prices:</b> the first 10 businesses on each plan get the prices below, locked for 12 months. After that, new customers pay the regular price shown in each card's corner.</div>
+    <h2 class="h2-sm">Website plans</h2>
+    <div class="grid three plans">{plans}</div>
+    <h2 class="h2-sm">Add-ons and smaller jobs</h2>
+    <div class="grid three plans">{small}</div>
+    <div class="card check"><div><span class="tag-inline">START SMALL</span><h3>Business Audit · $25 introductory (regular $50)</h3><p>A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Delivered in 3 business days. Buy a plan within 30 days and the $25 counts toward your setup.</p></div><div class="buy"><a class="btn" href="/site/audit.html">See what's in the audit</a></div></div>
+    <h2 class="h2-sm">Why the prices are different</h2>
+    <table class="compare"><tr><th></th><th>Software</th><th>Launch</th><th>Growth</th><th>Dominate</th></tr>
+      <tr><td>Website built for you</td><td>—</td><td>✓</td><td>✓</td><td>✓ premium</td></tr>
+      <tr><td>Owner screen, quotes, invoices, pay links</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Automatic quote follow-up and review requests</td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Monthly report</td><td>—</td><td>—</td><td>✓</td><td>✓ plus strategy call</td></tr>
+      <tr><td>Brand kit</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+      <tr><td>Google Ads managed</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+      <tr><td>Weekly job leads</td><td>add-on</td><td>add-on</td><td>add-on</td><td>✓ included</td></tr>
+      <tr><td>Changes each month</td><td>—</td><td>1 hr</td><td>2 hrs</td><td>4 hrs</td></tr></table>
+    <p class="secure">Secure checkout by Square: card, Apple Pay, Google Pay or bank transfer. Setup is paid before work starts; monthly plans start on launch day and are month to month. Bigger changes beyond your monthly hours are quoted before we start. Prices exclude sales tax where it applies.</p>
+  </section>
+  {CTA}''', '/site/pricing.html')
+
+# ---------- Work ----------
+page('work.html', 'Our work · FlowHQ', 'Live client example and interactive sample builds: an HVAC company website and owner screen, and an auto shop on a phone.', f'''
+  <section class="section">
+    <p class="eyebrow">OUR WORK</p>
+    <h1 class="h1-sm">See it working.</h1>
+    <p class="lead">A live client site, plus sample builds you can click through. The samples use made-up businesses and data so you can see the features without anyone's private information.</p>
+    <article class="card work-live"><div><span class="tag-inline">LIVE CLIENT</span><h2>V Performance <span class="sub2">· San Antonio auto shop</span></h2><p>Quote requests by vehicle, online estimate approval, work orders, invoices and payments, all in one system.</p></div><a class="btn" href="{LIVE}" target="_blank" rel="noopener noreferrer">Visit the live site ↗</a></article>
+    <h2 class="h2-sm">Interactive samples</h2>
+    <div class="grid three work-grid">
+      <a class="card demo" href="/site/demo/hvac.html" target="_blank" rel="noopener"><img src="/site/work/hvac-site.jpg" alt="Sample HVAC company website" width="1200" height="750" loading="lazy"><b>HVAC company · website</b><span>What their customers see: book a repair, pick a time, get a price first.</span><span class="go">Open the sample ↗</span></a>
+      <a class="card demo" href="/site/demo/hvac-owner.html" target="_blank" rel="noopener"><img src="/site/work/hvac-owner.jpg" alt="Sample HVAC company owner screen in their own brand colors" width="1200" height="883" loading="lazy"><b>Same company · owner screen</b><span>What the owner sees, in their own colors: requests, quotes, invoices and leads.</span><span class="go">Open the sample ↗</span></a>
+      <a class="card demo" href="/site/demo/auto.html" target="_blank" rel="noopener"><img src="/site/work/auto-phone.jpg" alt="Sample auto shop website on a phone" width="390" height="844" loading="lazy" class="tall"><b>Auto shop · on a phone</b><span>Built for phones first: tap to call, pick a service, book a time.</span><span class="go">Open the sample ↗</span></a>
+    </div>
+    <h2 class="h2-sm" id="rescue-process">Site Rescue: what we actually do</h2>
+    <ol class="steps">
+      <li><b>Snapshot.</b> We screenshot every page as it is today, with the date, so you can see the before.</li>
+      <li><b>Lock it down.</b> New passwords for the website, hosting and email; unknown admin accounts removed.</li>
+      <li><b>Clean it.</b> Spam pages, malware and broken redirects removed; plugins and themes updated.</li>
+      <li><b>Fix it.</b> Missing images, styles and forms restored; contact and quote forms tested.</li>
+      <li><b>Report.</b> A before-and-after report with screenshots and what we changed, in plain English.</li>
+    </ol>
+    <p class="note">No website can be guaranteed hack-proof. We reduce the risk and keep your site updated while you're on a monthly plan.</p>
+  </section>
+  {CTA}''', '/site/work.html')
+
+# ---------- Book ----------
+page('book.html', 'Book a free call · FlowHQ', 'Book a free 15-minute call with FlowHQ.', '''
+  <section class="section book">
+    <div>
+      <p class="eyebrow">BOOK A FREE 15-MINUTE CALL</p>
+      <h1 class="h1-sm">Pick a time. We'll call you.</h1>
+      <p>15 minutes, no pressure. We look at what you have now and tell you honestly whether a new site, the software or more leads would help.</p>
+      <p class="note">This call is free. The written Business Audit ($25 introductory) is a separate, optional report.</p>
+      <p class="note">Prefer email? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
+    </div>
+    <form id="book-form" class="card form" novalidate>
+      <div class="two"><label>Your name<input name="name" required maxlength="120" autocomplete="name"></label><label>Business name<input name="business" required maxlength="160" autocomplete="organization"></label></div>
+      <div class="two"><label>Phone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label><label>Email<input name="email" type="email" maxlength="160" autocomplete="email"></label></div>
+      <label>What do you need?<select name="want"><option value="website">A new website</option><option value="leads">More jobs (leads)</option><option value="both">Both</option></select></label>
+      <div class="two"><label>Best day<input name="day" type="date"></label><label>Best time<select name="time"><option>Morning (8–11)</option><option>Midday (11–2)</option><option>Afternoon (2–5)</option><option>Evening (5–7)</option></select></label></div>
+      <label>City and service area<input name="website" maxlength="200" placeholder="Your city, or your website if you have one"></label>
+      <label>Anything we should know?<textarea name="about" rows="3" maxlength="1500"></textarea></label>
+      <label class="hp" aria-hidden="true">Company site<input name="company_site" tabindex="-1" autocomplete="off"></label>
+      <button type="submit" class="btn">Book my free call</button>
+      <p id="book-status" class="status" role="status" aria-live="polite"></p>
+      <p class="fine">By sending this you agree we may call, text or email you about your request. Message and data rates may apply. Reply STOP to opt out of texts. We never sell your information. See our <a href="/site/legal.html#privacy">privacy policy</a>.</p>
+    </form>
+  </section>''', '')
+
+# ---------- Audit ----------
+page('audit.html', 'Business Audit · FlowHQ', 'A written audit of your website, Google listing and reviews with screenshots and plain-English fixes. $25 introductory.', '''
+  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Reply to your Square receipt with your website and business name, and your report arrives within 3 business days.</div>
+  <section class="section">
+    <p class="eyebrow">BUSINESS AUDIT</p>
+    <h1 class="h1-sm">See your business the way customers do.</h1>
+    <p class="lead">A written report on your website, Google listing and reviews. Every finding has a screenshot and a plain-English note underneath explaining what it means and how to fix it.</p>
+    <div class="founding"><b>$25 introductory price</b> (regular $50). Buy any FlowHQ plan within 30 days and the $25 counts toward your setup fee.</div>
+    <h2 class="h2-sm">What's in the report</h2>
+    <ol class="steps">
+      <li><b>Your website on a phone and a laptop.</b> Screenshots of what customers see, with notes on what's broken, slow or confusing.</li>
+      <li><b>Your Google listing.</b> Hours, photos, categories and reviews, and what's missing.</li>
+      <li><b>How easy you are to hire.</b> Can a customer call, request a quote or book in under a minute?</li>
+      <li><b>Your top 5 fixes, in order.</b> What to fix first. Many you can do yourself for free.</li>
+      <li><b>Delivered in 3 business days</b> as a branded PDF, by email.</li>
+    </ol>
+    <p class="note">We only review what's publicly visible. We never log in to or test the security of your systems without your written permission. Findings describe what we observed on the date checked.</p>
+    <div class="row"><a class="btn" href="/site/book.html?plan=audit">Request my audit</a><a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>
+  </section>''', '/site/audit.html')
+
+# ---------- Legal ----------
+page('legal.html', 'Terms, privacy and disclaimers · FlowHQ', 'FlowHQ terms of service, privacy policy and disclaimers.', '''
+  <section class="section legal">
+    <p class="eyebrow">LEGAL</p>
+    <h1 class="h1-sm">Terms, privacy and disclaimers</h1>
+    <p class="note">Last updated December 5, 2026. FlowHQ is a dba of Chill Professionals LLC, a Texas limited liability company ("FlowHQ", "we"). These summaries are written in plain English; your signed service agreement controls if anything conflicts.</p>
+    <h2 class="h2-sm" id="terms">Terms of service</h2>
+    <ol>
+      <li><b>Scope.</b> We provide what's in your written plan or proposal. Anything else is quoted in writing before we start.</li>
+      <li><b>Payment.</b> Setup fees are paid before work starts. Monthly plans bill on the same day each month, starting on launch day, and are month to month. Payments are processed by Square; we never see or store your full card number.</li>
+      <li><b>Timelines.</b> Timelines depend on you sending content, logins and approvals. Delays on your side move the timeline.</li>
+      <li><b>Included changes.</b> Each plan includes the monthly change hours listed on the pricing page. Unused hours don't roll over. Larger work is quoted first.</li>
+      <li><b>Cancellation.</b> Cancel any monthly plan with notice before your next billing date. Setup fees are non-refundable once work has started. When you cancel, hosting and software access end at the end of the paid month.</li>
+      <li><b>Ownership.</b> You own your domain, business name, logo, photos, written content and customer data. On request after cancellation, we export your website content and customer data within 14 days. Our software, templates and code remain ours.</li>
+      <li><b>Your content.</b> You confirm you have the rights to everything you send us (logos, photos, reviews, text) and that your claims (licenses, insurance, prices) are true.</li>
+      <li><b>Acceptable use.</b> You won't use FlowHQ to send spam, mislead customers or break the law, including telemarketing and texting laws.</li>
+      <li><b>Limitation of liability.</b> To the extent the law allows, our total liability is limited to the fees you paid us in the 3 months before the claim, and we're not liable for lost profits or indirect damages.</li>
+      <li><b>Governing law.</b> Texas law applies.</li>
+    </ol>
+    <h2 class="h2-sm" id="leads">Job leads and FlowFix List</h2>
+    <ul>
+      <li>Leads are business opportunities found from public sources and requests. They are not confirmed sales or guaranteed jobs, and buying intent must be confirmed by you.</li>
+      <li>Each lead is shared with up to 3 businesses. Leads are not exclusive unless your written plan says so.</li>
+      <li>If a lead has a wrong or disconnected number, tell us within 7 days and we replace it.</li>
+      <li>You are responsible for following the law when you contact a lead, including do-not-call rules, the Telephone Consumer Protection Act (TCPA) and CAN-SPAM. Don't text or robocall a consumer without their consent.</li>
+    </ul>
+    <h2 class="h2-sm" id="privacy">Privacy policy</h2>
+    <ul>
+      <li><b>What we collect:</b> what you type into our forms (name, business, phone, email, notes), payment confirmations from Square (not card numbers), and basic site logs.</li>
+      <li><b>How we use it:</b> to answer your request, deliver your service, send receipts and service messages, and improve FlowHQ. We may call, text or email you about your request; reply STOP to opt out of texts.</li>
+      <li><b>Who we share it with:</b> only the providers that run our service (hosting, database, payments, email and text delivery) and when the law requires it. We never sell your information.</li>
+      <li><b>Your customers' data:</b> information your customers enter on a website we run for you belongs to you. We process it only to provide your service.</li>
+      <li><b>Your choices:</b> email us to see, correct or delete your information.</li>
+      <li><b>Security:</b> we use encrypted connections and access controls. No system is perfectly secure.</li>
+    </ul>
+    <h2 class="h2-sm" id="disclaimers">Disclaimers</h2>
+    <ul>
+      <li><b>No guaranteed results.</b> We don't guarantee a number of leads, calls, sales, search rankings, reviews or revenue. Examples and projections are illustrations, not promises.</li>
+      <li><b>AI tools.</b> FlowHQ uses AI tools to help draft content, research and designs. A person reviews the work before it's delivered, but AI can make mistakes; please check facts about your business before approving.</li>
+      <li><b>Audits.</b> Audit findings describe what was publicly visible on the date checked. They are not a security certification, legal opinion or guarantee.</li>
+      <li><b>Security.</b> No website or software can be guaranteed hack-proof. We take reasonable steps to keep systems updated and protected.</li>
+      <li><b>Third-party services.</b> Square, Google, hosting, text and email providers have their own terms and outages. We're not responsible for their services or fees, including your ad spend.</li>
+      <li><b>Samples.</b> Sample websites and screens on this site use made-up businesses and data unless labeled as a live client.</li>
+      <li><b>Not professional advice.</b> Nothing on this site is legal, tax or financial advice.</li>
+    </ul>
+    <p class="note">Questions about these terms: <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
+  </section>''', '/site/legal.html')
+print('pages written')
