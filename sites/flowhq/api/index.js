@@ -142,7 +142,7 @@ const GRADE_SQL = `
 WITH f AS (
   SELECT id,
     CASE WHEN website ~* '${WEAK_SITE}' OR (coalesce(website,'')='' AND research_ready=1) THEN 'weak' WHEN coalesce(website,'')='' THEN 'unknown' ELSE 'real' END AS site,
-    (coalesce(summary,'')||' '||coalesce(notes,'')||' '||coalesce(research,'')) ~* '${ACTIVE}' AS active,
+    ((coalesce(summary,'')||' '||coalesce(notes,'')||' '||coalesce(research,'')) ~* '${ACTIVE}' OR coalesce(source_system,'')='website_form') AS active,
     coalesce(source_system,'')='revenue_radar' AS wrong_buyer,
     coalesce(email,'') ~* '(johnsmith@|@mysite\\.com|%7c|@example\\.)' AS junk
   FROM leads),
@@ -263,6 +263,30 @@ export default async function handler(req, res) {
     const path = url.pathname;
     const ready = Boolean(await one("SELECT id FROM users WHERE role='owner'"));
     if (path === '/api/auth/status' && req.method === 'GET') return json(200, { setup_required: !ready });
+    // Public booking form on /site. Anyone can send one; rate-limited per IP and saved as an "Actively looking" lead.
+    if (path === '/api/public/book' && req.method === 'POST') {
+      if (clean(b.company_site, 200)) return json(200, { ok: true }); // honeypot: bots fill hidden fields
+      const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown', key = 'book:' + ip;
+      await q('DELETE FROM login_attempts WHERE at<$1', Date.now() - 3600000);
+      const { n } = await one('SELECT count(*)::int n FROM login_attempts WHERE key=$1', key);
+      if (n >= 5) fail(429, 'Too many requests. Please email thechillprostx@gmail.com instead.');
+      const name = clean(b.name, 120), business = clean(b.business, 160), phone = clean(b.phone, 40), email = clean(b.email, 160).toLowerCase();
+      const want = ['website', 'leads', 'both'].includes(b.want) ? b.want : 'website';
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || '')) ? b.day : '', time = clean(b.time, 40), site = clean(b.website, 200), about = clean(b.about, 1500);
+      if (!name || !business) fail(400, 'Add your name and business name.');
+      if (!phone.replace(/\D/g, '') && !email.includes('@')) fail(400, 'Add a phone number or email so we can reach you.');
+      if (email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) fail(400, 'Check the email address.');
+      await q('INSERT INTO login_attempts VALUES($1,$2)', key, Date.now());
+      const wants = { website: 'a new website', leads: 'more jobs (leads)', both: 'a website and more jobs' }[want];
+      const when = day ? `${day}${time ? ' ' + time : ''}` : 'no time picked';
+      const lead = await one(`INSERT INTO leads(kind,name,contact_name,phone,email,website,lane,need,stage,source_system,source_ref,summary,notes,created_at,updated_at)
+        VALUES('prospect',$1,$2,$3,$4,$5,'hot',$6,'new','website_form',$7,$8,$9,now()::text,now()::text) RETURNING id`,
+        business, name, phone, email, site, want, 'web-' + randomBytes(6).toString('hex'),
+        `Booked through the FlowHQ website: wants ${wants}. Call requested for ${when}.`, about);
+      await event(null, 'lead_request', `New booking from the website: ${business} (${name}) wants ${wants}, ${when}`, 1, 'owner');
+      await runGrader('booking', false);
+      return json(200, { ok: true, id: lead.id });
+    }
     if (path === '/api/auth/setup' && req.method === 'POST') {
       if (ready) fail(409, 'Owner account already exists.');
       const expected = process.env.FLOWHQ_SETUP_TOKEN;

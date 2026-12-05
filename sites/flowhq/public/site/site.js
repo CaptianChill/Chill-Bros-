@@ -1,0 +1,26 @@
+// FlowHQ public site: booking form. Sends to /api/public/book, which saves an "Actively looking" lead.
+const form = document.getElementById('book-form');
+const status = document.getElementById('book-status');
+const day = form.elements.day;
+const tomorrow = new Date(Date.now() + 86400000);
+day.min = tomorrow.toISOString().slice(0, 10);
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  status.className = 'status';
+  if (!data.name.trim() || !data.business.trim()) { status.textContent = 'Add your name and business name.'; status.classList.add('bad'); return; }
+  if (!data.phone.replace(/\D/g, '') && !data.email.includes('@')) { status.textContent = 'Add a phone number or email so we can reach you.'; status.classList.add('bad'); return; }
+  const button = form.querySelector('button');
+  button.disabled = true; status.textContent = 'Sending…';
+  try {
+    const r = await fetch('/api/public/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email thechillprostx@gmail.com.');
+    form.reset();
+    status.textContent = `You're booked. We'll reach out${data.day ? ' on ' + data.day : ''} to confirm. Thanks, ${data.name.split(' ')[0]}!`;
+    status.classList.add('ok');
+  } catch (err) {
+    status.textContent = err.message; status.classList.add('bad');
+  } finally { button.disabled = false; }
+});
