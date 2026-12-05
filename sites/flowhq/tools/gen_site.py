@@ -3,7 +3,7 @@ Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 202
 import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
 NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', 'Quick services'), ('/site/work.html', 'Our work'), ('/site/about.html', 'About'), ('/site/audit.html', 'Business audit'), ('/site/legal.html', 'Terms')]
-LAUNCH = 'https://square.link/u/7xkJCwa5'; ESSENTIALS = 'https://square.link/u/167ETOaG'; FIX_MO = 'https://square.link/u/KBiAGwpC'; FIX_PACK = 'https://square.link/u/VFHJnsj2'; AUDIT = 'https://square.link/u/KdDrM41t'
+LAUNCH = 'https://square.link/u/7xkJCwa5'; ESSENTIALS = 'https://square.link/u/167ETOaG'; FIX_MO = 'https://square.link/u/E1m3YvmG'; FIX_PACK = 'https://square.link/u/VFHJnsj2'; AUDIT = 'https://square.link/u/KdDrM41t'
 SVC = {'starter': 'https://square.link/u/Jh0nGDio', 'gbp': 'https://square.link/u/opbnRexo', 'competitor': 'https://square.link/u/KZPJlgfd', 'prospects5': 'https://square.link/u/IgFlPO3F', 'fix': 'https://square.link/u/bPVcHct5', 'landing': 'https://square.link/u/bEDwhKY0', 'qr': 'https://square.link/u/gKs3Ew6A', 'brand': 'https://square.link/u/CN9qqADJ'}
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
 

@@ -480,7 +480,12 @@ export default async function handler(req, res) {
       if (!keyOk(bearer, 'CRON_SECRET')) fail(403, 'Not allowed.');
       const due = await dueBots();
       if (due.length) return json(200, await runBots(due, 'schedule').catch(e => ({ error: String(e.message || e).slice(0, 200) })));
-      return json(200, central().hour === 5 ? { graded: await runGrader('daily') } : { idle: true });
+      if (central().hour === 5) return json(200, { graded: await runGrader('daily') });
+      // No bot due this hour: keep vetting the backlog so leads are primed (website found and checked, contacts pulled, scored).
+      const r = await siteBot({ seconds: 90, checks: 40 }).catch(e => ({ error: String(e.message || e).slice(0, 200) }));
+      await q(TARGET_SQL); await q(VET_SQL);
+      await q("INSERT INTO bot_runs(bot,detail) VALUES('lead_bots',$1)", JSON.stringify({ sites: r, by: 'idle' }));
+      return json(200, { vetted: r });
     }
     if (pathname === '/api/square/webhook' && req.method === 'POST') return json(200, await squareWebhook(req, url));
     let b = {};
