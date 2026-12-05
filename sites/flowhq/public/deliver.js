@@ -41,7 +41,7 @@ function drawDeliver(root) {
   const leadId = h('input', { type: 'number', placeholder: 'Lead ID (optional)', 'aria-label': 'Lead ID' });
   const fromLead = h('button', { type: 'button', class: 'ghost small', onclick: action(async () => {
     const r = await api('/api/leads?kind=prospect&view=all&id=' + Number(leadId.value)); const l = r.lead; if (!l) throw new Error('No lead with that ID.');
-    Object.assign(d, { business: l.name, website: l.website || d.website || '', contact: l.contact_name || d.contact || '' });
+    Object.assign(d, { lead_id: l.id, business: l.name, website: l.website || d.website || '', contact: l.contact_name || d.contact || '' });
     if (l.finding || l.site_finding) d.text[0] = d.text[0] || (l.site_finding || l.finding);
     save(); drawDeliver(root); toast('Filled from the lead.'); }) }, 'Fill from lead');
   const head = h('header', { class: 'rpt-head' });
@@ -80,6 +80,7 @@ function drawDeliver(root) {
       h('div', { class: 'deliver-meta' }, ...field('Business name', inp('business', 'Their business name')), ...field('Website', inp('website', 'Their website or none')), ...field('Prepared for', inp('contact', 'Owner or manager name')), h('div', { class: 'deliver-lead' }, leadId, fromLead)),
       h('details', { class: 'deliver-steps', open: true }, h('summary', { text: `How to do it (${t.days} business days)` }), h('ol', {}, t.steps.map(s => h('li', { text: s })))),
       h('div', { class: 'deliver-actions' }, h('button', { type: 'button', onclick: () => { document.querySelectorAll('.rpt textarea').forEach(x => { x.style.height = 'auto'; x.style.height = x.scrollHeight + 'px'; }); window.print(); } }, 'Print / Save as PDF'),
+        h('button', { type: 'button', class: 'ghost', onclick: action(async () => { const r = await api('/api/deliver/done', { service: `${t.name} (${t.price})`, business: d.business || '', lead_id: d.lead_id || null }); toast(r.lead_id ? 'Logged as delivered on their lead and in Activity.' : 'Logged as delivered in Activity.'); }) }, 'Mark as delivered'),
         h('button', { type: 'button', class: 'ghost', onclick: () => { try { localStorage.removeItem(delKey()); } catch {} drawDeliver(root); toast('Draft cleared.'); } }, 'Start a new one'))),
     h('article', { class: 'rpt' }, head, ...sections,
       h('footer', { class: 'rpt-foot', text: 'FlowHQ, a dba of Chill Professionals LLC · chillprostx@gmail.com · Findings reflect what we saw on the date above. Results vary; FlowHQ does not guarantee leads, sales or rankings.' })));

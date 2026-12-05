@@ -38,10 +38,12 @@ function campaignsPanel() {
 }
 async function drawCampaignList(root) {
   const stats = await api('/api/campaign/stats').then(r => r.stats).catch(() => []);
+  const due = await api('/api/campaign/due').then(r => r.due).catch(() => []);
   const sent = id => stats.filter(s => s.campaign === id).reduce((a, s) => a + s.n, 0);
   root.replaceChildren(
     h('p', { class: 'eyebrow', text: 'CAMPAIGNS' }), h('h1', { class: 'display-title', text: 'Pick a campaign. Send it to the right people.' }),
     h('p', { class: 'muted', text: 'Each email campaign pulls the leads that need that exact service right now, from the Lead Hub targets the bots keep updating. Open one to see who it goes to, then send.' }),
+    due.length ? h('section', { class: 'card camp-due' }, h('h2', { text: 'Follow-ups due' }), h('div', { class: 'camp-grid' }, due.map(x => { const c = CAMPAIGNS.find(k => k.id === x.campaign); return c ? h('button', { type: 'button', class: 'camp-card', onclick: () => { campUI.id = c.id; campUI.step = x.next_step; drawCampaign(root); } }, h('b', { text: `${x.n} ready for email ${x.next_step}` }), h('span', { text: c.name })) : null; }))) : null,
     h('h2', { text: 'Email campaigns' }),
     h('div', { class: 'camp-grid' }, CAMPAIGNS.map(c => h('button', { type: 'button', class: 'camp-card', onclick: () => { campUI.id = c.id; campUI.step = 1; drawCampaign(root); } },
       h('b', { text: c.name }), h('span', { text: c.offer }), h('small', { text: `Goes to: ${c.targets.map(t => (TARGET_LABEL[t] || t)).join(', ')} · Ad ${c.ad} · ${sent(c.id)} sent so far` })))),

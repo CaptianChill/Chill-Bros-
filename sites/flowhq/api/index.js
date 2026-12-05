@@ -780,6 +780,19 @@ export default async function handler(req, res) {
       }
       return json(200, { sent, failed, capped: (Array.isArray(b.items) ? b.items.length : 0) > items.length });
     }
+    if (path === '/api/deliver/done' && req.method === 'POST') {
+      owner(user); const service = clean(b.service, 80) || fail(400, 'Service missing.'), business = clean(b.business, 160) || fail(400, 'Add the business name first.');
+      const lead = b.lead_id ? await one('SELECT id,client_id FROM leads WHERE id=$1', Number(b.lead_id)) : await one("SELECT id,client_id FROM leads WHERE lower(name)=lower($1) ORDER BY id DESC LIMIT 1", business);
+      if (lead) await q(`UPDATE leads SET notes=left(notes || $1, 4000), updated_at=now()::text WHERE id=$2`, `\n${new Date().toISOString().slice(0, 10)}: delivered ${service}`, lead.id);
+      await event(lead?.client_id || null, 'delivered', `Delivered: ${service} for ${business}`, 0, 'owner');
+      return json(200, { ok: true, lead_id: lead?.id || null });
+    }
+    if (path === '/api/campaign/due' && req.method === 'GET') {
+      owner(user);
+      return json(200, { due: await q(`SELECT o.campaign, o.step + 1 AS next_step, count(DISTINCT l.id)::int n FROM outreach_log o JOIN leads l ON l.id=o.lead_id
+        WHERE l.stage='contacted' AND l.dnc=0 AND o.step < 3 AND o.created_at < now()-interval '3 days'
+        AND NOT EXISTS (SELECT 1 FROM outreach_log o2 WHERE o2.lead_id=o.lead_id AND o2.campaign=o.campaign AND o2.step > o.step) GROUP BY 1,2 ORDER BY 3 DESC`) });
+    }
     if (path === '/api/campaign/stats' && req.method === 'GET') { owner(user); return json(200, { stats: await q("SELECT campaign,step,count(*)::int n,max(created_at) last FROM outreach_log GROUP BY 1,2 ORDER BY 1,2") }); }
     if (path === '/api/payments' && req.method === 'GET') { owner(user); return json(200, { payments: await q('SELECT id,product,amount_cents,status,buyer_email,note,client_id,created_at FROM payments ORDER BY created_at DESC LIMIT 100'), partners: await q('SELECT * FROM partners ORDER BY id DESC LIMIT 200') }); }
     if (path === '/api/client/logo' && req.method === 'GET') {

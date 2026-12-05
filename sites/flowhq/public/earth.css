@@ -121,3 +121,4 @@ button.camp-card:hover{border-color:#5ce1ff}.camp-card span{color:#c2d694}.camp-
 .botq-note{flex-basis:100%;color:#5ce1ff;font-size:13px}.botq .bot-box{flex-basis:100%}
 .referral-card{display:flex;flex-direction:column;gap:4px;margin:10px 0;padding:12px 14px;border:1px solid #c2d694;border-radius:6px;background:#233022;color:#f1e8d6}.referral-card span{font-size:13px;color:#e7dcc6}.referral-card a{color:#5ce1ff;font-weight:600}
 .game-plan{margin:12px 0;padding:12px 14px;border:1px solid #5ce1ff;border-radius:6px;background:#17120f}.game-plan h3{margin:0 0 6px;color:#5ce1ff}.game-plan ol{margin:0;padding-left:20px}.game-plan li{margin:4px 0}.mini-audit th{text-align:left;padding:4px 8px;color:#c2d694;font-weight:600}.mini-audit td{padding:4px 8px}
+.camp-due{margin:12px 0;border-color:#5ce1ff}
