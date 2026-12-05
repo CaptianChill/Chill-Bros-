@@ -118,3 +118,5 @@ nav a[aria-current=page]{color:var(--pop)}
 .roi{margin:28px 0}.roi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.roi-grid label{display:flex;flex-direction:column;gap:6px;font-weight:600}.roi-grid input{font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid #c8baa3}.roi-out{font-size:20px;font-weight:700;margin:16px 0 6px}
 .ladder{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.ladder li{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:12px;border:1px solid #c8baa3}.ladder b{font-size:22px}
 .starter{margin:20px 0}
+.owner-note{max-width:820px}.owner-note p{font-size:18px;line-height:1.6}.sig{font-weight:700;margin-top:18px}
+.about{max-width:820px}.about p{font-size:18px;line-height:1.65}.facts{padding-left:20px;line-height:1.7}

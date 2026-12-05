@@ -2,7 +2,7 @@
 Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 2026-12-05)"""
 import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
-NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', 'Quick services'), ('/site/work.html', 'Our work'), ('/site/audit.html', 'Business audit'), ('/site/legal.html', 'Terms')]
+NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', 'Quick services'), ('/site/work.html', 'Our work'), ('/site/about.html', 'About'), ('/site/audit.html', 'Business audit'), ('/site/legal.html', 'Terms')]
 LAUNCH = 'https://square.link/u/7xkJCwa5'; ESSENTIALS = 'https://square.link/u/167ETOaG'; FIX_MO = 'https://square.link/u/KBiAGwpC'; FIX_PACK = 'https://square.link/u/VFHJnsj2'; AUDIT = 'https://square.link/u/KdDrM41t'
 SVC = {'starter': 'https://square.link/u/Jh0nGDio', 'gbp': 'https://square.link/u/opbnRexo', 'competitor': 'https://square.link/u/KZPJlgfd', 'prospects5': 'https://square.link/u/IgFlPO3F', 'fix': 'https://square.link/u/bPVcHct5', 'landing': 'https://square.link/u/bEDwhKY0', 'qr': 'https://square.link/u/gKs3Ew6A', 'brand': 'https://square.link/u/CN9qqADJ'}
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
@@ -96,6 +96,14 @@ page('index.html', 'FlowHQ: websites, leads and business tools for service compa
       <li><b>Keep the schedule full.</b> Add job leads anytime and track everything from your owner screen.</li>
     </ol>
     <p class="note">Built by people who have run a service business: dispatch, quotes, invoices and missed calls included.</p>
+  </section>
+
+  <section class="section owner-note">
+    <p class="eyebrow">FROM THE OWNER</p>
+    <h2>I built FlowHQ because I needed it first.</h2>
+    <p>I spent about 15 years in the service trades, from the truck to running my own HVAC and refrigeration company, Chill Pros. When I hit a hard stretch and the next job didn't come easy, I stopped waiting and started building. With AI as my assistant, I put together the website, quoting, invoicing and lead-finding tools I wished I'd had, and used them to bring income back in and put the busywork on autopilot.</p>
+    <p>FlowHQ is those same tools, set up for your business. No jargon, no long contracts, and a real person who knows what a missed call costs.</p>
+    <p class="sig">B.M., Founder · <a href="/site/about.html">Read the full story →</a></p>
   </section>
   {CTA}''', '/site/')
 
@@ -222,6 +230,41 @@ page('partners.html', 'Referral partners · FlowHQ', 'Earn a reward for every bu
     </form>
   </section>
   {CTA}'''.replace('{CTA}', CTA), '/site/partners.html')
+
+
+# ---------- About ----------
+page('about.html', 'About FlowHQ · Our story', 'FlowHQ was built by a service-business owner with about 15 years in the trades. Why it exists and how we work.', '''
+  <section class="section about">
+    <p class="eyebrow">OUR STORY</p>
+    <h1 class="h1-sm">Built by someone who's been on your side of the counter.</h1>
+    <p class="lead">FlowHQ didn't start in an office. It started in a service truck.</p>
+    <h2 class="h2-sm">Fifteen years in the trades</h2>
+    <p>I've spent about 15 years in the service industry: commercial and residential HVAC, refrigeration, ice machines and kitchen equipment. I went from technician to owner and ran my own company, Chill Pros. I know the work from both ends: the late-night emergency calls, the quotes nobody answers, the invoices that sit unpaid and the jobs lost because nobody picked up the phone.</p>
+    <h2 class="h2-sm">When things got hard, I built a way forward</h2>
+    <p>Like a lot of owners, I hit a rough stretch. Work slowed down and finding the next opportunity was harder than it should have been. Instead of waiting, I started building. With AI as my assistant every step of the way, I created the tools I wished I'd always had: a website customers could book from, a simple way to send quotes and get paid, and bots that find local businesses that need help right now.</p>
+    <p>Those tools brought income back in and automated a lot of the work I used to do by hand. FlowHQ is that same system, set up for other service businesses.</p>
+    <h2 class="h2-sm">How we work</h2>
+    <ul class="checks">
+      <li><b>Plain talk.</b> No tech jargon. You get the price and what's included in writing before anything starts.</li>
+      <li><b>Month to month.</b> No long contracts. You stay because it's working.</li>
+      <li><b>Honest about results.</b> We don't promise rankings, leads or revenue we can't control. We show you what we did and what changed.</li>
+      <li><b>A real person.</b> You talk to the owner, not a call center.</li>
+      <li><b>Your business, your brand.</b> Your website and owner screen carry your name and colors, not ours.</li>
+    </ul>
+    <p class="sig">B.M., Founder, FlowHQ</p>
+    <h2 class="h2-sm">The fine print</h2>
+    <ul class="facts">
+      <li>FlowHQ is a dba of Chill Professionals LLC, a Texas limited liability company.</li>
+      <li>We serve businesses nationwide and target each customer's own service area.</li>
+      <li>Payments are handled securely by Square. We never see or store your card number.</li>
+      <li>Results vary by business, market and effort. FlowHQ does not guarantee a number of leads, sales, rankings or revenue.</li>
+      <li>Leads and prospects are researched opportunities, not guaranteed customers.</li>
+      <li>Sample designs on this site use made-up businesses and data.</li>
+      <li>Contact: <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></li>
+      <li>Full <a href="/site/legal.html">terms</a>, <a href="/site/legal.html#privacy">privacy policy</a> and <a href="/site/legal.html#disclaimers">disclaimers</a>.</li>
+    </ul>
+  </section>
+  {CTA}'''.replace('{CTA}', CTA), '/site/about.html')
 
 # ---------- Work ----------
 page('work.html', 'Our work · FlowHQ', 'Live client example and interactive sample builds: an HVAC company website and owner screen, and an auto shop on a phone.', f'''
