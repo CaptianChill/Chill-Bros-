@@ -14,9 +14,10 @@ function drawBots(box, bots) {
     const dow = h('select', { 'aria-label': b.name + ' day' }, DOW.map((d, i) => h('option', { value: i, selected: b.dow === i ? '' : null, text: d })));
     const sync = () => { hour.hidden = mode.value === 'off'; dow.hidden = mode.value !== 'weekly'; };
     mode.onchange = sync; sync();
-    const last = b.last_run ? `Last run ${when(b.last_run.at)} (${b.last_run.by}): ${b.last_run.found} found, ${b.last_run.saved} saved${b.last_run.failed?.length ? ', some sources did not answer' : ''}.` : 'Not run yet.';
+    const last = b.last_run ? `Last run ${when(b.last_run.at)} (${b.last_run.by}): ${b.id === 'sites' ? `${b.last_run.found} checked, ${b.last_run.broken ?? 0} broken, ${b.last_run.outdated ?? 0} outdated` : `${b.last_run.found} found, ${b.last_run.saved} saved`}${b.last_run.failed?.length ? ', some sources did not answer' : ''}.` : 'Not run yet.';
     list.append(h('div', { class: 'bot-row' },
-      h('div', {}, h('b', { text: b.name }), h('p', { class: 'muted', text: b.what }), h('p', { class: 'bot-best', text: 'Best time: ' + b.best }), h('p', { class: 'muted small', text: last })),
+      h('div', {}, h('b', { text: b.name }), h('p', { class: 'muted', text: b.what }),
+        b.markets ? h('div', { class: 'bot-markets', role: 'group', 'aria-label': 'Markets' }, b.markets.map(m => h('label', {}, h('input', { type: 'checkbox', value: m.id, checked: m.on ? '' : null, onchange: action(async () => { const on = [...box.querySelectorAll('.bot-markets input:checked')].map(i => i.value); const r = await api('/api/hub/markets', { markets: on }); drawBots(box, r.bots); toast('Markets saved: ' + r.bots.find(x => x.id === 'map').markets.filter(x => x.on).map(x => x.name).join(', ')); }) }), ' ' + m.name))) : null, h('p', { class: 'bot-best', text: 'Best time: ' + b.best }), h('p', { class: 'muted small', text: last })),
       h('div', { class: 'bot-actions' },
         h('button', { type: 'button', class: 'small', onclick: action(async () => { toast(b.name + ' running. This can take a minute…'); const r = await api('/api/hub/bots', { bot: b.id }); drawBots(box, r.bots); await loadLeads(); toast(`${b.name} done: ${r[b.id]?.found ?? 0} found, ${r[b.id]?.saved ?? 0} saved.`); }) }, 'Run now'),
         h('div', { class: 'bot-sched' }, mode, dow, hour,

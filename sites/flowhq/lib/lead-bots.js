@@ -8,6 +8,8 @@
 const COUNTIES = ['BEXAR', 'COMAL', 'GUADALUPE', 'KENDALL', 'MEDINA', 'WILSON'];
 const TDLR_TYPES = { 'Electrical Contractor': 'electrical', 'Electrical Sign Contractor': 'signs' };
 const SA_BBOX = '(29.20,-98.80,29.75,-98.20)';
+// Markets the map bot can search (owner playbook: start in San Antonio, then Houston, Dallas, Austin, Phoenix).
+export const MARKETS = { san_antonio: ['San Antonio, TX', SA_BBOX], houston: ['Houston, TX', '(29.52,-95.80,30.11,-95.01)'], dallas: ['Dallas–Fort Worth, TX', '(32.55,-97.55,33.10,-96.55)'], austin: ['Austin, TX', '(30.10,-97.95,30.55,-97.55)'], phoenix: ['Phoenix, AZ', '(33.20,-112.40,33.80,-111.60)'] };
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 
 export const fmtPhone = p => { const d = String(p ?? '').replace(/\D/g, '').slice(-10); return /^[2-9]\d{9}$/.test(d) ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : ''; };
@@ -66,7 +68,8 @@ export async function licenseBot() {
 // Local service businesses on the free map. A website tag tells us they have a site (software fit); no tag means check it.
 const SERVICE = '^(plumber|electrician|hvac|roofer|painter|carpenter|gardener|landscaper|builder|tiler|floorer|glaziery|handyman|locksmith|cleaning|pest_control|window_construction|plasterer|stonemason|metal_construction|signmaker|photographer|caterer|upholsterer|tailor)$';
 const SHOPS = '^(car_repair|tyres|motorcycle_repair|car_parts|hairdresser|beauty|pet_grooming|dry_cleaning|laundry|locksmith|appliance|massage|tattoo|bicycle)$';
-export const mapQuery = `[out:json][timeout:50];(nwr["craft"~"${SERVICE}"]${SA_BBOX};nwr["shop"~"${SHOPS}"]${SA_BBOX};nwr["office"~"^(estate_agent|insurance|accountant|lawyer)$"]${SA_BBOX};nwr["healthcare"~"^(dentist|physiotherapist)$"]${SA_BBOX};);out tags center 4000;`;
+// Priority trades first (towing, HVAC, auto, mobile mechanics) are matched by name too, since the map rarely tags them.
+export const mapQuery = (bbox = SA_BBOX) => `[out:json][timeout:55];(nwr["craft"~"${SERVICE}"]${bbox};nwr["shop"~"${SHOPS}"]${bbox};nwr["name"~"(towing|wrecker|roadside|mobile mechanic|air conditioning|heating & air|heating and air|hvac|auto repair|detailing)",i]${bbox};nwr["office"~"^(estate_agent|insurance|accountant|lawyer)$"]${bbox};);out tags center 5000;`;
 const CHAIN = /(jiffy lube|firestone|discount tire|midas|meineke|pep boys|autozone|o'?reilly|great clips|supercuts|sport clips|valvoline|take 5|christian brothers|walmart|h-?e-?b|state farm|allstate|farmers insurance)/i;
 
 export function mapRows(elements) {
@@ -76,29 +79,34 @@ export function mapRows(elements) {
     const email = String(t.email || t['contact:email'] || '').trim().toLowerCase();
     const website = String(t.website || t['contact:website'] || '').trim();
     if (!t.name || CHAIN.test(t.name) || t.brand || (!phone && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email))) return null;
-    const kind = t.craft || t.shop || t.office || t.healthcare;
+    const nm = String(t.name).toLowerCase();
+    const kind = t.craft || t.shop || t.office || t.healthcare || (/tow|wrecker|roadside/.test(nm) ? 'towing' : /mechanic|auto repair/.test(nm) ? 'car_repair' : /detail/.test(nm) ? 'auto detailing' : /air|hvac|heating/.test(nm) ? 'hvac' : 'service');
     const street = [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ');
     return { kind: 'prospect', source_ref: `osm-${el.type}-${el.id}`, name: String(t.name).slice(0, 160), trade: kind.replace(/_/g, ' '),
-      category: /car_|tyres|motorcycle/.test(kind) ? 'Auto' : 'Other trades', phone, email: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) ? email : '',
+      category: /car_|tyres|motorcycle|towing|auto/.test(kind) ? 'Auto' : kind === 'hvac' ? 'HVAC' : 'Other trades', phone, email: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) ? email : '',
       address: [street, t['addr:city']].filter(Boolean).join(', '), website: website ? (/^https?:\/\//i.test(website) ? website : 'https://' + website) : '',
       summary: website ? 'Listed on OpenStreetMap with its own website.' : 'Listed on OpenStreetMap with no website on the listing. Check before you call.',
       source: `https://www.openstreetmap.org/${el.type}/${el.id}`, lane: website ? 'leads' : 'no_site', need: website ? 'leads' : 'website' };
   }).filter(Boolean);
 }
 
-export async function mapBot() {
-  const failed = [];
-  for (const endpoint of OVERPASS) {
-    try {
-      const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', 'user-agent': 'FlowHQ lead bot (read-only business map search)' },
-        body: new URLSearchParams({ data: mapQuery }), signal: AbortSignal.timeout(40000) });
-      if (!res.ok) { failed.push(`${new URL(endpoint).hostname} ${res.status}`); continue; }
-      const payload = await res.json();
-      if (!Array.isArray(payload.elements)) { failed.push(`${new URL(endpoint).hostname} bad payload`); continue; }
-      return { source: 'osm_trades', rows: dedupeByPhone(mapRows(payload.elements)), failed };
-    } catch (e) { failed.push(`${new URL(endpoint).hostname} ${e.name || 'error'}`); }
+export async function mapBot(markets = ['san_antonio']) {
+  const failed = [], rows = [];
+  for (const m of markets.filter(k => MARKETS[k])) {
+    let done = false;
+    for (const endpoint of OVERPASS) {
+      try {
+        const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', 'user-agent': 'FlowHQ lead bot (read-only business map search)' },
+          body: new URLSearchParams({ data: mapQuery(MARKETS[m][1]) }), signal: AbortSignal.timeout(55000) });
+        if (!res.ok) { failed.push(`${m}: ${new URL(endpoint).hostname} ${res.status}`); continue; }
+        const payload = await res.json();
+        if (!Array.isArray(payload.elements)) { failed.push(`${m}: ${new URL(endpoint).hostname} bad payload`); continue; }
+        rows.push(...mapRows(payload.elements).map(r => ({ ...r, summary: r.summary + ` Market: ${MARKETS[m][0]}.` }))); done = true; break;
+      } catch (e) { failed.push(`${m}: ${new URL(endpoint).hostname} ${e.name || 'error'}`); }
+    }
+    if (!done) failed.push(`${m}: no map server answered`);
   }
-  return { source: 'osm_trades', rows: [], failed };
+  return { source: 'osm_trades', rows: dedupeByPhone(rows), failed };
 }
 
 function dedupeByPhone(rows) {

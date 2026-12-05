@@ -17,7 +17,7 @@ const OFFERS = {
   job: { offer: 'Sell on FlowFix List', price: 'Up to 3 buyers per lead', link: '', starter: '', starterLink: '' } };
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
 const CATEGORIES = ['HVAC', 'Refrigeration', 'Cooking equipment', 'Auto', 'Other trades'];
-const leadUI = { fit: 'all', view: 'ready', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
+const leadUI = { target: '', fit: 'all', view: 'ready', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
 const inViewCount = c => leadUI.view === 'all' || (leadUI.view === 'ready' ? c.reach : leadUI.view === 'new' ? c.reach && c.fresh : leadUI.view === 'verified' ? c.researched : c.posted);
 const isFresh = l => l.created_at && Date.now() - Date.parse(String(l.created_at).replace(' ', 'T')) < 48 * 3600e3;
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
@@ -33,7 +33,7 @@ function leadsPanel() {
 }
 async function loadLeads(offset = 0) {
   const p = new URLSearchParams({ kind: leadUI.section === 'job' ? 'job' : 'prospect', offset });
-  if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.fit !== 'all') p.set('fit', leadUI.fit); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.category) p.set('category', leadUI.category); p.set('view',leadUI.view); if (leadUI.q) p.set('q', leadUI.q); }
+  if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.fit !== 'all') p.set('fit', leadUI.fit); if (leadUI.section === 'prospect' && leadUI.target) p.set('target', leadUI.target); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.category) p.set('category', leadUI.category); p.set('view',leadUI.view); if (leadUI.q) p.set('q', leadUI.q); }
   else { p.set('stage', 'closed'); p.set('view', 'all'); }
   if (leadUI.id) p.set('id', leadUI.id);
   const d = await api('/api/leads?' + p);
@@ -78,12 +78,12 @@ function drawLeads(root, keepDetail = false) {
   const guide = h('section', { class: 'hub-guide', 'aria-label': 'Sales steps' },
     h('div', {}, h('p', { class: 'eyebrow', text: 'SALES IN 5 STEPS' }), h('h2', { text: 'Pick, call, quote, build, launch.' })),
     h('ol', {},
-      h('li', {}, h('b', { text: '1. Pick a group' }), h('span', { text: 'Needs a website, Needs software, FlowFix buyer or Chill Pros. HOT and NEW leads float to the top.' })),
-      h('li', {}, h('b', { text: '2. Call or email' }), h('span', { text: 'Open the lead. Read "How it could help them", then use the script. No answer? Copy the text or email.' })),
+      h('li', {}, h('b', { text: '1. Pick a target' }), h('span', { text: 'Start at "Who to call first": broken websites, then no website, outdated websites, businesses asking for customers. Every lead shows what we found. Open the bots under Lead bots to find more.' })),
+      h('li', {}, h('b', { text: '2. Call or email' }), h('span', { text: 'Open the lead. Read "What we found" and open with it, then use the script. No answer? Copy the text or email.' })),
       h('li', {}, h('b', { text: '3. Send the quote' }), h('span', { text: 'Copy the ready quote. It has the right plan, price and pay link. Move the lead to Interested.' })),
       h('li', {}, h('b', { text: '4. Build from the kit' }), h('span', { text: 'After payment: send the intake link, collect logo, photos, services, area and hours, build the preview from the V Performance layout.' })),
       h('li', {}, h('b', { text: '5. Close and hand over' }), h('span', { text: 'When they pay: open the lead, pick their plan and press Close sale with "Create their FlowHQ account" ticked. Their owner page appears under Overview: copy their invite link and text it to them. They sign in, see their requests, quotes, invoices and leads.' }))));
-  const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Backend & bot controls' }),
+  const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Lead bots: run now, schedule, markets' }),
     h('p', { class: 'muted', text: 'Imported leads stay in the backend. The grader selects the posted list; it does not contact anyone or verify demand on its own.' }), botBar);
   const reporting = h('details', { class: 'hub-tools' }, h('summary', { text: 'Totals & sales summary' }), stats);
   if (leadUI.section === 'customers') { root.replaceChildren(guide, sections, customersView(d), tools, reporting); return; }
@@ -102,6 +102,14 @@ function drawLeads(root, keepDetail = false) {
         h('button', { type: 'button', class: 'lane fit-' + k, 'aria-pressed': String(leadUI.fit === k), onclick: () => go({ fit: k }) },
           h('b', { text: FIT_NAMES[k] }), h('span', { text: mine.filter(c => k === 'all' || c.fit === k).reduce((a, c) => a + c.n, 0).toLocaleString() }), FIT_HINT[k] ? h('small', { text: FIT_HINT[k] }) : null)))
     : null;
+  const TG = d.targetNames || {};
+  const targetBar = kind === 'prospect' && Object.keys(TG).length ? h('section', { class: 'target-bar', 'aria-label': 'Who to call first' },
+    h('p', { class: 'eyebrow', text: 'WHO TO CALL FIRST' }),
+    h('div', { class: 'target-chips', role: 'group' },
+      h('button', { type: 'button', class: 'target-chip', 'aria-pressed': String(!leadUI.target), onclick: () => go({ target: '' }) }, h('b', { text: 'All targets' }), h('span', { text: 'best first' })),
+      Object.entries(TG).map(([k, [name, score]]) => { const t = (d.targets || []).find(x => x.target === k); return h('button', { type: 'button', class: 'target-chip tg-' + k, 'aria-pressed': String(leadUI.target === k), onclick: () => go({ target: k }) },
+        h('b', { text: name }), h('span', { text: `${(t?.reach || 0).toLocaleString()} ready · score ${score}` })); })),
+    h('small', { class: 'muted', text: 'Bots keep adding and checking prospects. Broken websites first, then no website, outdated websites, businesses asking for customers and newly opened ones. Towing, HVAC, auto and mobile mechanics rank higher within each group. Scores are sales-potential estimates, not measured rates.' })) : null;
   const inView = mine.filter(c => (kind !== 'prospect' || leadUI.fit === 'all' || c.fit === leadUI.fit) && (!leadUI.category || c.category === leadUI.category));
   const names = stageNames(), keys = Object.keys(names);
   const pick = k => { go({ stage: k }); setTimeout(() => $('lead-tab-' + k)?.focus(), 300); };
@@ -115,10 +123,10 @@ function drawLeads(root, keepDetail = false) {
   const rows = d.rows;
   const list = h('div', { class: 'lead-list' }, search,
     rows.length ? rows.map(l => h('button', { type: 'button', class: 'lead-row' + (l.dnc ? ' dnc' : ''), 'aria-current': String(l.id === leadUI.id), onclick: () => { leadUI.id = l.id; leadUI.lead = l; leadUI.dirty = false; leadUI.plan = null; drawLeads(root); root.querySelector('.lead-detail h2')?.focus(); } },
-      h('span', { class: 'lead-id' }, h('span', { class: 'lead-tags' }, l.lane === 'hot' ? h('i', { class: 'tag hot', text: 'HOT' }) : null, isFresh(l) ? h('i', { class: 'tag new', text: 'NEW' }) : null, l.fit ? h('i', { class: 'tag fit-' + l.fit, text: FIT_SHORT[l.fit] || l.fit }) : null),
-        h('b', { text: l.name }), l.benefit ? h('small', { class: 'benefit-line', text: l.benefit }) : null, h('small', { text: [l.trade && !['multiple', 'Other trades'].includes(l.trade) ? l.trade.replace(/_/g, ' ') : l.category,l.opportunity?.ready?l.opportunity.label:'',l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', !l.opportunity?.ready&&l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
+      h('span', { class: 'lead-id' }, h('span', { class: 'lead-tags' }, l.target && TG[l.target] && !['unchecked', 'good_site'].includes(l.target) ? h('i', { class: 'tag tg-' + l.target, text: TG[l.target][0].toUpperCase() }) : null, l.lane === 'hot' ? h('i', { class: 'tag hot', text: 'HOT' }) : null, isFresh(l) ? h('i', { class: 'tag new', text: 'NEW' }) : null, l.fit ? h('i', { class: 'tag fit-' + l.fit, text: FIT_SHORT[l.fit] || l.fit }) : null),
+        h('b', { text: l.name }), l.finding ? h('small', { class: 'finding-line', text: '🔎 ' + l.finding }) : null, l.benefit ? h('small', { class: 'benefit-line', text: l.benefit }) : null, h('small', { text: [l.trade && !['multiple', 'Other trades'].includes(l.trade) ? l.trade.replace(/_/g, ' ') : l.category,l.opportunity?.ready?l.opportunity.label:'',l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', !l.opportunity?.ready&&l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
       h('span', { class: 'lead-side' }, h('span', { class: 'grade', title: 'Research readiness is separate from close readiness', text: l.opportunity?.ready?'CHECKED':String(l.grade) }), h('span', { text: l.phone || (l.email ? 'Published email' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
-      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, group or search, or add a lead below.' }), h('button', { type: 'button', class: 'ghost', onclick: () => go({ view:'ready', stage:kind === 'job' ? 'available' : 'new', fit:'all', category:'', source:'', q:'' }) }, 'Show current researched leads')),
+      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, group or search, or add a lead below.' }), h('button', { type: 'button', class: 'ghost', onclick: () => go({ view:'ready', stage:kind === 'job' ? 'available' : 'new', fit:'all', target:'', category:'', source:'', q:'' }) }, 'Show current researched leads')),
     h('p', { class: 'result-count', text: `Showing ${rows.length} of ${d.total}` }),
     rows.length < d.total ? h('button', { type: 'button', class: 'ghost', onclick: action(async () => loadLeads(rows.length)) }, 'Show 100 more') : null,
     addLeadForm(kind));
@@ -127,7 +135,7 @@ function drawLeads(root, keepDetail = false) {
   const advanced = null;
   const help = h('details', { class:'hub-tools' }, h('summary', { text:'How to work a prospect — step by step' }), guide);
   const share = kind === 'prospect' ? h('details', { class:'hub-tools' }, h('summary', { text:'Show customers an example — copy link or email' }), exampleShare()) : null;
-  root.replaceChildren(...[guide, sections, filters, viewBar, tabs, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, tools, reporting].filter(Boolean));
+  root.replaceChildren(...[guide, sections, targetBar, filters, viewBar, tabs, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, tools, reporting].filter(Boolean));
 }
 
 function customersView(d) {
@@ -293,7 +301,10 @@ function callScript(l) {
   const q = l.quality?.data || {};
   return [
     `PREP: Check the source, named decision-maker, contact basis and do-not-contact status. Missing evidence is a question, never a sales claim.`,
-    `OPEN: "Hi, this is ${me} with FlowHQ. Is now a suitable time for a short question about how ${l.name} handles new work?"`,
+    l.finding && !/not checked|unknown|already works/i.test(l.finding)
+      ? `OPEN: "Hi, this is ${me} with FlowHQ. I help local businesses get more customers and improve their online presence. I was looking at ${l.name} and noticed: ${l.finding.replace(/\.$/, '')}. I have a few ideas that could help with that and bring in more business. We do a personalized business audit for $25, or if you'd rather we take care of everything, I can walk you through our packages. Are you the person who handles that?"`
+      : `OPEN: "Hi, this is ${me} with FlowHQ. Is now a suitable time for a short question about how ${l.name} handles new work?"`,
+    `IF THEY ARE ALREADY INTERESTED in a website or full service, skip the audit and go straight to the quote.`,
     `1 / WHY THEY NEED IT: "What is getting in the way of your business right now: missed calls, booking appointments, no-shows, quoting, keeping the schedule full, or something else?"`,
     `2 / CUSTOMER BENEFIT: "What does that problem cost in staff time or profitable jobs? What would improving it let you do?"`,
     `Recorded need: ${q.confirmed_need || 'Not confirmed — ask first.'}`,
@@ -388,6 +399,7 @@ function fitCard(l) {
     `${hi}\n\nThis is ${me} with FlowHQ in San Antonio. ${l.fit === 'flowfix' ? 'We send local contractors ready-to-call repair jobs in their trade.' : l.fit === 'software' ? 'We add quote requests, online booking and invoices to the website you already have.' : 'We build websites for local service businesses with a quote form and online booking, so customers can reach you even when you miss the call.'}\n\nWhat we would recommend for ${l.name}: ${o.offer}, ${o.price}.${o.link ? ' You can start here: ' + o.link : ' Reply and I will send a written quote.'}${o.starterLink ? '\nNot ready for that? Start smaller: ' + o.starter + ', ' + o.starterLink : ''}\n\nPrices, examples and how it works: https://flowhq-orpin.vercel.app/site\n\n${me}\nFlowHQ · chillprostx@gmail.com\nReply "no thanks" and I will not follow up.`;
   return h('section', { class: 'fit-card fit-' + l.fit, 'aria-label': 'Who this lead is for' },
     h('p', { class: 'eyebrow', text: 'WHO IT\'S FOR · ' + (FIT_NAMES[l.fit] || FIT_SHORT[l.fit] || l.fit).toUpperCase() }),
+    l.finding ? h('h3', { text: 'What we found' }) : null, l.finding ? h('p', { class: 'finding-line', text: l.finding }) : null,
     h('h3', { text: 'How it could help them' }), h('p', { text: l.benefit || '' }),
     h('dl', { class: 'lead-facts' }, h('dt', { text: 'Offer' }), h('dd', { text: `${o.offer} · ${o.price}` }),
       o.starter ? h('dt', { text: 'Easy first yes' }) : null, o.starter ? h('dd', { text: o.starter }) : null,

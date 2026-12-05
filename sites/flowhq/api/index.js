@@ -1,6 +1,7 @@
 // FlowHQ web API. Ported from the local review app (desktop/server.mjs) to Vercel + Neon Postgres.
 // Every route, permission rule and stage gate matches the local version.
-import { licenseBot, mapBot } from '../lib/lead-bots.js';
+import { licenseBot, mapBot, MARKETS } from '../lib/lead-bots.js';
+import { checkSites } from '../lib/site-check.js';
 import * as builder from '../lib/builder.js';
 import { productFor, squareSigOk } from '../lib/square.js';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
@@ -123,8 +124,9 @@ async function hubMeta() {
     q("SELECT l.id,l.name,l.client_id,l.plan,l.setup_cents,l.monthly_cents,l.closed_at,(SELECT count(*)::int FROM leads j WHERE j.kind='job' AND j.assigned_client=l.client_id AND l.client_id IS NOT NULL) leads_assigned FROM leads l WHERE l.kind='prospect' AND l.stage='closed' ORDER BY l.closed_at,l.id"),
     one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'')||':'||floor(extract(epoch from now())/60) v FROM leads")]);
   const bot = await one("SELECT bot,detail,created_at FROM bot_runs WHERE bot='grader' ORDER BY id DESC LIMIT 1");
+  const targets = await q(`SELECT target,count(*)::int n,count(*) FILTER (WHERE ${REACH})::int reach FROM leads WHERE kind='prospect' AND target<>'' AND stage NOT IN ('closed','lost','archived') GROUP BY 1`);
   const used = id => founding.find(f => f.plan === id)?.n || 0;
-  return { counts, totals, customers, bot, qualityFields: QUALITY_FIELDS, version: version.v, plans: PLANS.map(p => p.founding ? { ...p, spots_left: Math.max(0, p.founding - used(p.id)) } : p), commission: { setup: 0.2, monthly: 0.15 } };
+  return { targets, targetNames: TARGETS, counts, totals, customers, bot, qualityFields: QUALITY_FIELDS, version: version.v, plans: PLANS.map(p => p.founding ? { ...p, spots_left: Math.max(0, p.founding - used(p.id)) } : p), commission: { setup: 0.2, monthly: 0.15 } };
 }
 async function leadList(params) {
   const where = ['kind=$1'], vals = [params.get('kind') === 'job' ? 'job' : 'prospect'];
@@ -134,6 +136,7 @@ async function leadList(params) {
   if (params.get('source')) add('source_system=?', clean(params.get('source'), 40));
   if (params.get('category')) add('category=?', clean(params.get('category'), 80));
   if (FITS.includes(params.get('fit'))) add('fit=?', params.get('fit'));
+  if (TARGETS[params.get('target')]) add('target=?', params.get('target'));
   const view = params.get('view') || 'ready';
   if (view === 'verified') where.push("research_ready=1 AND research_valid_until>now() AND tier NOT IN('blocked','dupe')");
   else if (view === 'ready') where.push(REACH);
@@ -144,7 +147,7 @@ async function leadList(params) {
   const offset = Math.max(0, Math.min(100000, parseInt(params.get('offset'), 10) || 0));
   const w = where.join(' AND ');
   const [rows, { n }] = await Promise.all([
-    q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, (lane='hot') DESC, (tier='solid') DESC, (email<>'' AND phone<>'') DESC, grade DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
+    q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, target_score DESC, (lane='hot') DESC, (tier='solid') DESC, (email<>'' AND phone<>'') DESC, grade DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
     one(`SELECT count(*)::int n FROM leads WHERE ${w}`, ...vals)]);
   return { rows: rows.map(decoratedLead), total: n, offset };
 }
@@ -190,6 +193,30 @@ y AS (SELECT x.id, x.f,
     ELSE 'Contractor (' || x.what || '). FlowFix List sends ready-to-call San Antonio repair jobs in their trade, which could fill open days without paying for ads. Could also use FlowHQ software for quotes and booking.'
   END AS b FROM x)
 UPDATE leads l SET fit=y.f, fits=y.fs, benefit=y.b FROM y WHERE y.id=l.id AND (l.fit,l.fits,l.benefit) IS DISTINCT FROM (y.f,y.fs,y.b)`;
+// Who to call first (owner playbook 2026-12-05). Scores are the playbook's sales-potential estimates, not measured rates.
+// Industry bonus: very high = towing, HVAC, auto repair, mobile mechanics; high = plumbing, roofing, electrical, detailing, landscaping, cleaning.
+const INDUSTRY_BONUS = `CASE WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(tow|wrecker|roadside|hvac|air cond|heating|cooling|refrigerat|auto|car.repair|mechanic|tyre|tire)' THEN 5
+  WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(plumb|roof|electric|detail|landscap|lawn|garden|clean)' THEN 2 ELSE 0 END`;
+export const TARGETS = { broken_site: ['Broken website', 95], no_site: ['No website', 92], outdated_site: ['Outdated website', 87], seeking: ['Looking for customers', 84], new_business: ['Newly opened', 78], unchecked: ['Website not checked', 50], good_site: ['Good website already', 15] };
+export const TARGET_SQL = `
+WITH t AS (SELECT id, CASE
+    WHEN kind<>'prospect' OR fit IN ('chillpros','job') THEN ''
+    WHEN site_status='broken' THEN 'broken_site'
+    WHEN coalesce(website,'')='' AND source_system IN ('osm_trades','website_form') THEN 'no_site'
+    WHEN site_status='outdated' OR (coalesce(website,'')<>'' AND website ~* '${WEAK_SITE}') THEN 'outdated_site'
+    WHEN lane='hot' OR coalesce(summary,'') ~* '${ACTIVE}' THEN 'seeking'
+    WHEN coalesce(summary,'') ~* '(grand opening|just opened|newly opened|new business)' THEN 'new_business'
+    WHEN site_status='ok' THEN 'good_site'
+    ELSE 'unchecked' END tg FROM leads),
+u AS (SELECT l.id, t.tg,
+    CASE t.tg ${Object.entries({ broken_site: 95, no_site: 92, outdated_site: 87, seeking: 84, new_business: 78, unchecked: 50, good_site: 15 }).map(([k, v]) => `WHEN '${k}' THEN ${v}`).join(' ')} ELSE 0 END + CASE WHEN t.tg='' THEN 0 ELSE (${INDUSTRY_BONUS}) END AS sc,
+    CASE t.tg WHEN 'broken_site' THEN l.site_finding WHEN 'outdated_site' THEN coalesce(nullif(l.site_finding,''),'They only have a free or social page, not a real website.')
+      WHEN 'no_site' THEN 'No website on their public listing. Confirm on Google before you call.'
+      WHEN 'seeking' THEN 'They are actively asking for work or customers.' WHEN 'new_business' THEN 'Newly opened business.'
+      WHEN 'good_site' THEN 'Their website already works well. Lead with software or FlowFix jobs, not a new site.'
+      WHEN 'unchecked' THEN CASE WHEN coalesce(l.website,'')<>'' THEN 'Website not checked yet. The website check bot will look at it.' ELSE 'Website unknown. Look them up on Google before you call.' END ELSE '' END AS fd
+  FROM leads l JOIN t ON t.id=l.id)
+UPDATE leads l SET target=u.tg, target_score=u.sc, finding=u.fd FROM u WHERE u.id=l.id AND (l.target,l.target_score,l.finding) IS DISTINCT FROM (u.tg,u.sc,u.fd)`;
 const GRADE_SQL = `
 WITH f AS (
   SELECT id,
@@ -237,6 +264,7 @@ async function runGrader(who, log = true) {
   }
   const r = await q(GRADE_SQL + ' RETURNING l.id');
   await q(FIT_SQL);
+  await q(TARGET_SQL);
   const researched=(await q("SELECT * FROM leads WHERE research<>'{}' OR research_ready=1")).map(l=>{const op=assessOpportunity(l);return {id:l.id,ready:op.ready?1:0,valid_until:researchUntil(op),updated_at:l.updated_at};});
   for(let i=0;i<researched.length;i+=100)await q('UPDATE leads l SET research_ready=x.ready,research_valid_until=x.valid_until FROM jsonb_to_recordset($1::jsonb) AS x(id integer,ready integer,valid_until timestamptz,updated_at text) WHERE l.id=x.id AND l.updated_at IS NOT DISTINCT FROM x.updated_at',JSON.stringify(researched.slice(i,i+100)));
   if (!log) return { changed: r.length };
@@ -284,16 +312,18 @@ async function ingest(source, rows) {
 // Lead bots the owner can run by hand or put on a schedule (Central time). Schedules start OFF.
 export const BOTS = {
   licenses: { name: 'License bot', what: 'New Texas electrical, sign and plumbing licenses in the San Antonio area (state license records).', best: 'State records refresh overnight. If you schedule it, early morning (6 AM) catches new licenses before anyone else calls.' },
-  map: { name: 'Map bot', what: 'Service businesses on OpenStreetMap around San Antonio, with or without a website.', best: 'Map data changes slowly. Once a week is plenty.' },
+  map: { name: 'Map bot', what: 'Service businesses on public map data in the markets you turn on (towing, HVAC, auto and other trades first). No website on the listing = No-website target.', best: 'Map data changes slowly. Once a week is plenty. Turn on one new market at a time.' },
+  sites: { name: 'Website check bot', what: 'Opens the website of up to 60 prospects per run and flags broken sites (errors, parked, dead) and outdated ones (not phone-friendly, old ©, no quote form). Each gets a specific finding to open the call with.', best: 'Runs fast. Every day at 7 AM catches sites that broke overnight before you start calling.' },
 };
 const central = (d = new Date()) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }).formatToParts(d).map(x => [x.type, x.value])); return { hour: Number(p.hour), dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) }; };
 async function botStatus() {
   const sched = Object.fromEntries((await q('SELECT * FROM bot_schedules')).map(r => [r.bot, r]));
   const runs = await q("SELECT detail,created_at FROM bot_runs WHERE bot='lead_bots' ORDER BY id DESC LIMIT 20");
+  const markets = JSON.parse((await one("SELECT value FROM bot_settings WHERE key='markets'"))?.value || '["san_antonio"]');
   return Object.entries(BOTS).map(([id, b]) => {
     const last = runs.map(r => ({ at: r.created_at, d: JSON.parse(r.detail) })).find(r => r.d[id]);
     const s = sched[id] || { mode: 'off', hour: 6, dow: 1 };
-    return { id, ...b, mode: s.mode, hour: s.hour, dow: s.dow, last_run: last ? { at: last.at, by: last.d.by, ...last.d[id] } : null };
+    return { id, ...b, ...(id === 'map' ? { markets: Object.entries(MARKETS).map(([k, [name]]) => ({ id: k, name, on: markets.includes(k) })) } : {}), mode: s.mode, hour: s.hour, dow: s.dow, last_run: last ? { at: last.at, by: last.d.by, ...last.d[id] } : null };
   });
 }
 async function dueBots(now = new Date()) {
@@ -302,10 +332,22 @@ async function dueBots(now = new Date()) {
   return rows.filter(r => (r.mode === 'daily' || (r.mode === 'weekly' && r.dow === dow)) && (!r.last_run || now - new Date(r.last_run) > 50 * 60e3) && BOTS[r.bot]).map(r => r.bot);
 }
 
+// Website check bot: priority trades first, then anything never checked or checked over 30 days ago.
+async function siteBot() {
+  const due = await q(`SELECT id,website FROM leads WHERE kind='prospect' AND coalesce(website,'')<>'' AND fit NOT IN ('chillpros','job') AND dnc=0
+    AND (site_checked_at IS NULL OR site_checked_at < now()-interval '30 days') ORDER BY site_checked_at NULLS FIRST, (${INDUSTRY_BONUS}) DESC, id DESC LIMIT 60`);
+  const results = await checkSites(due);
+  if (results.length) await q(`UPDATE leads l SET site_status=x.status,site_finding=x.finding,site_checked_at=now() FROM jsonb_to_recordset($1::jsonb) AS x(id integer,status text,finding text) WHERE l.id=x.id`, JSON.stringify(results));
+  const n = s => results.filter(r => r.status === s).length;
+  return { found: results.length, saved: n('broken') + n('outdated'), broken: n('broken'), outdated: n('outdated'), ok: n('ok'), failed: [] };
+}
+
 async function runBots(which, who) {
-  const bots = { licenses: licenseBot, map: mapBot };
+  const markets = JSON.parse((await one("SELECT value FROM bot_settings WHERE key='markets'"))?.value || '["san_antonio"]');
+  const bots = { licenses: licenseBot, map: () => mapBot(markets) };
   const report = {};
   for (const name of which) {
+    if (name === 'sites') { report.sites = await siteBot(); continue; }
     const { source, rows, failed } = await bots[name]();
     let added = 0;
     for (let i = 0; i < rows.length; i += 100) added += await ingest(source, rows.slice(i, i + 100));
@@ -638,6 +680,12 @@ export default async function handler(req, res) {
     if (path === '/api/hub/grade' && req.method === 'POST') { owner(user); return json(200, await runGrader('owner')); }
     if (path === '/api/hub/bots' && req.method === 'GET') { owner(user); return json(200, { bots: await botStatus(), now: central() }); }
     if (path === '/api/hub/bots' && req.method === 'POST') { owner(user); const which = BOTS[b.bot] ? [b.bot] : Object.keys(BOTS); const r = await runBots(which, 'owner'); return json(200, { ...r, bots: await botStatus() }); }
+    if (path === '/api/hub/markets' && req.method === 'POST') {
+      owner(user); const on = (Array.isArray(b.markets) ? b.markets : []).filter(k => MARKETS[k]);
+      if (!on.length) fail(400, 'Keep at least one market on.');
+      await q("INSERT INTO bot_settings(key,value) VALUES('markets',$1) ON CONFLICT(key) DO UPDATE SET value=$1", JSON.stringify(on));
+      return json(200, { bots: await botStatus() });
+    }
     if (path === '/api/hub/bots/schedule' && req.method === 'POST') {
       owner(user); if (!BOTS[b.bot]) fail(400, 'Unknown bot.');
       const mode = ['off', 'daily', 'weekly'].includes(b.mode) ? b.mode : fail(400, 'Pick off, daily or weekly.');
