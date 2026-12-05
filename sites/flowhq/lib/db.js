@@ -55,6 +55,8 @@ CREATE INDEX IF NOT EXISTS leads_fit ON leads(kind,fit,stage);
 ALTER TABLE clients ADD COLUMN IF NOT EXISTS brand_color text NOT NULL DEFAULT '';
 ALTER TABLE clients ADD COLUMN IF NOT EXISTS brand_logo text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS bot_runs(id serial PRIMARY KEY,bot text NOT NULL,detail text NOT NULL,created_at text DEFAULT ${NOW});
+CREATE TABLE IF NOT EXISTS bot_schedules(bot text PRIMARY KEY,mode text NOT NULL DEFAULT 'off',hour integer NOT NULL DEFAULT 6,dow integer NOT NULL DEFAULT 1,last_run text);
+CREATE TABLE IF NOT EXISTS payments(id text PRIMARY KEY,kind text NOT NULL,product text NOT NULL,amount_cents integer NOT NULL DEFAULT 0,status text NOT NULL,buyer_email text NOT NULL DEFAULT '',note text NOT NULL DEFAULT '',client_id integer REFERENCES clients(id),created_at text DEFAULT ${NOW},updated_at text DEFAULT ${NOW});
 CREATE UNIQUE INDEX IF NOT EXISTS leads_source ON leads(source_system,source_ref);
 CREATE INDEX IF NOT EXISTS leads_kind_stage ON leads(kind,stage);
 `;

@@ -74,3 +74,13 @@ button:disabled{cursor:not-allowed}.muted{color:var(--sub)}
 .b-starters{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 10px}
 .b-input{border-top:1px solid #493928;padding:14px 18px;display:flex;flex-direction:column;gap:8px}.b-input .row{justify-content:space-between;align-items:center}
 @media(max-width:900px){.builder{grid-template-columns:1fr}.b-side{position:static}}
+/* Lead bot controls + payments */
+.bot-bar{flex-wrap:wrap}.bot-box{flex-basis:100%;margin-top:4px}
+.bot-box summary{cursor:pointer;color:#f1e8d6;padding:6px 0}
+.bot-list{display:grid;gap:10px;margin-top:8px}
+.bot-row{display:grid;grid-template-columns:1fr auto;gap:16px;padding:12px;border:1px solid #3f5134;border-radius:4px;background:#17120f}
+.bot-row p{margin:4px 0}.bot-best{color:#5ce1ff}
+.bot-actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.bot-sched{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.bot-sched select{width:auto}
+.pay-table{width:100%;border-collapse:collapse;margin-top:16px}.pay-table th,.pay-table td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+@media(max-width:660px){.bot-row{grid-template-columns:1fr}.bot-actions{align-items:stretch}}

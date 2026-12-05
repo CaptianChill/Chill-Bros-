@@ -127,7 +127,7 @@ function render() {
   // Clients always work inside their one account.
   if (user.role === 'client' && state.view === 'client') state.clientId = state.dash.clients[0]?.id ?? null;
   const v = state.view;
-  const right = v === 'leads' && user.role === 'owner' ? leadsPanel() : v === 'builder' && user.role === 'owner' ? builderPanel() : v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
+  const right = v === 'leads' && user.role === 'owner' ? leadsPanel() : v === 'builder' && user.role === 'owner' ? builderPanel() : v === 'payments' && user.role === 'owner' ? paymentsPanel() : v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
     : v === 'updates' ? feedCard() : v === 'login' ? loginPanel() : state.clientId ? clientPanel()
     : user.role === 'client' ? h('section', { class: 'card' }, h('h2', { text: 'Your account is being set up.' }), h('p', { class: 'muted', text: 'Your FlowHQ contact will link it shortly.' })) : workflowHome();
   main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
@@ -162,7 +162,7 @@ function ownerGo(view='client',clientId=null,tab='overview'){state.view=view;sta
 function ownerNavigation(){
   const role=state.dash.user.role;
   const current=state.view==='client'?(state.clientId&&role!=='client'?'account':'client'):state.view;
-  const items=role==='owner'?[['client','01','Overview'],['leads','02','Lead Hub'],['builder','03','Website Builder'],['updates','04','Activity'],['team','05','Team & access'],['login','06','My login']]
+  const items=role==='owner'?[['client','01','Overview'],['leads','02','Lead Hub'],['payments','03','Payments'],['builder','04','Website Builder'],['updates','05','Activity'],['team','06','Team & access'],['login','07','My login']]
     :role==='rep'?[['client','01','My accounts'],['updates','02','Activity'],['login','03','My login']]
     :[['client','01','My project'],['updates','02','Updates'],['login','03','My login']];
   return h('aside',{class:'owner-navigation','aria-label':ROLE_COPY[role].label+' navigation'},
@@ -684,9 +684,9 @@ function applyClientBrand() {
   const c = state.clientId ? state.dash.clients.find(x => x.id === state.clientId) : null;
   const root = document.documentElement.style, logo = document.querySelector('.top .brand img');
   if (logo && !logo.dataset.flow) logo.dataset.flow = logo.getAttribute('src');
-  if (!c || (!c.brand_color && !c.brand_logo)) { ['--accent', '--accent-ink'].forEach(k => root.removeProperty(k)); if (logo) { logo.src = logo.dataset.flow; logo.alt = 'FlowHQ'; } $('powered')?.remove(); return; }
+  if (!c || (!c.brand_color && !c.has_logo)) { ['--accent', '--accent-ink'].forEach(k => root.removeProperty(k)); if (logo) { logo.src = logo.dataset.flow; logo.alt = 'FlowHQ'; } $('powered')?.remove(); return; }
   if (c.brand_color) { const n = parseInt(c.brand_color.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; root.setProperty('--accent', c.brand_color); root.setProperty('--accent-ink', lum > 0.6 ? '#1c1c1c' : '#ffffff'); }
-  if (logo && c.brand_logo) { logo.src = c.brand_logo; logo.alt = c.name; }
+  if (logo && c.has_logo) { logo.src = `/api/client/logo?id=${c.id}&v=${c.logo_v}`; logo.alt = c.name; }
   if (!$('powered')) document.querySelector('.top .brand')?.append(h('small', { id: 'powered', class: 'powered', text: 'Powered by FlowHQ' }));
 }
 function brandEditor(client) {

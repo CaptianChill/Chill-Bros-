@@ -2,6 +2,7 @@
 // Every route, permission rule and stage gate matches the local version.
 import { licenseBot, mapBot } from '../lib/lead-bots.js';
 import * as builder from '../lib/builder.js';
+import { productFor, squareSigOk } from '../lib/square.js';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { q, one } from '../lib/db.js';
 import { FORMS, validateSubmission } from '../lib/intake.js';
@@ -47,10 +48,10 @@ async function visibleMessage(user, m) {
 }
 // Booking alert: a push to the owner's phone (ntfy app). No customer details leave FlowHQ. Never blocks the booking.
 const ALERT_TOPIC = process.env.FLOWHQ_ALERT_TOPIC || 'flowhq-bookings-9b3f5e0066';
-async function alertOwner(message) {
+async function alertOwner(message, title = 'New FlowHQ booking') {
   try {
     await fetch('https://ntfy.sh/' + ALERT_TOPIC, { method: 'POST', body: message,
-      headers: { Title: 'New FlowHQ booking', Tags: 'bell', Priority: 'high', Click: 'https://flowhq-orpin.vercel.app/' },
+      headers: { Title: title, Tags: 'bell', Priority: 'high', Click: 'https://flowhq-orpin.vercel.app/' },
       signal: AbortSignal.timeout(4000) });
   } catch (e) { console.error('[booking-alert]', e?.message || e); }
 }
@@ -280,6 +281,27 @@ async function ingest(source, rows) {
   return r.length;
 }
 
+// Lead bots the owner can run by hand or put on a schedule (Central time). Schedules start OFF.
+export const BOTS = {
+  licenses: { name: 'License bot', what: 'New Texas electrical, sign and plumbing licenses in the San Antonio area (state license records).', best: 'State records refresh overnight. If you schedule it, early morning (6 AM) catches new licenses before anyone else calls.' },
+  map: { name: 'Map bot', what: 'Service businesses on OpenStreetMap around San Antonio, with or without a website.', best: 'Map data changes slowly. Once a week is plenty.' },
+};
+const central = (d = new Date()) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23', weekday: 'short' }).formatToParts(d).map(x => [x.type, x.value])); return { hour: Number(p.hour), dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) }; };
+async function botStatus() {
+  const sched = Object.fromEntries((await q('SELECT * FROM bot_schedules')).map(r => [r.bot, r]));
+  const runs = await q("SELECT detail,created_at FROM bot_runs WHERE bot='lead_bots' ORDER BY id DESC LIMIT 20");
+  return Object.entries(BOTS).map(([id, b]) => {
+    const last = runs.map(r => ({ at: r.created_at, d: JSON.parse(r.detail) })).find(r => r.d[id]);
+    const s = sched[id] || { mode: 'off', hour: 6, dow: 1 };
+    return { id, ...b, mode: s.mode, hour: s.hour, dow: s.dow, last_run: last ? { at: last.at, by: last.d.by, ...last.d[id] } : null };
+  });
+}
+async function dueBots(now = new Date()) {
+  const { hour, dow } = central(now);
+  const rows = await q("SELECT * FROM bot_schedules WHERE mode<>'off' AND hour=$1", hour);
+  return rows.filter(r => (r.mode === 'daily' || (r.mode === 'weekly' && r.dow === dow)) && (!r.last_run || now - new Date(r.last_run) > 50 * 60e3) && BOTS[r.bot]).map(r => r.bot);
+}
+
 async function runBots(which, who) {
   const bots = { licenses: licenseBot, map: mapBot };
   const report = {};
@@ -290,8 +312,41 @@ async function runBots(which, who) {
     report[name] = { found: rows.length, saved: added, failed };
   }
   await q("INSERT INTO bot_runs(bot,detail) VALUES('lead_bots',$1)", JSON.stringify({ ...report, by: who }));
+  for (const name of which) await q("INSERT INTO bot_schedules(bot,last_run) VALUES($1,$2) ON CONFLICT(bot) DO UPDATE SET last_run=$2", name, new Date().toISOString());
   const graded = await runGrader(who);
   return { ...report, graded };
+}
+
+// Square tells FlowHQ when a FlowHQ / FlowFix checkout is paid. Chill Pros payments share the Square account,
+// so only payments whose checkout note names FlowHQ or FlowFix are recorded here; everything else is ignored.
+async function rawBody(req) {
+  if (typeof req.rawBody === 'string' || Buffer.isBuffer(req.rawBody)) return String(req.rawBody);
+  const chunks = []; for await (const c of req) chunks.push(Buffer.from(c)); return Buffer.concat(chunks).toString('utf8');
+}
+async function squareWebhook(req, url) {
+  const body = await rawBody(req);
+  const notifyUrl = process.env.SQUARE_WEBHOOK_URL || `https://${url.host}${url.pathname}`;
+  if (!squareSigOk(process.env.SQUARE_WEBHOOK_SIGNATURE_KEY, notifyUrl, body, req.headers['x-square-hmacsha256-signature'])) fail(403, 'Bad signature.');
+  const evt = checked(() => JSON.parse(body));
+  const p = evt?.data?.object?.payment;
+  if (!p || !String(evt.type || '').startsWith('payment.')) return { ignored: true };
+  let note = p.note || '';
+  if (!productFor(note) && p.order_id && process.env.SQUARE_ACCESS_TOKEN) {
+    const o = await fetch(`https://connect.squareup.com/v2/orders/${encodeURIComponent(p.order_id)}`, { headers: { Authorization: `Bearer ${process.env.SQUARE_ACCESS_TOKEN}`, 'Square-Version': '2025-10-16' } }).then(r => r.ok ? r.json() : null).catch(() => null);
+    note = [note, ...(o?.order?.line_items || []).map(l => l.name)].join(' · ');
+  }
+  const product = productFor(note);
+  if (!product) return { ignored: true };
+  const cents = Number(p.amount_money?.amount || 0);
+  const before = await one('SELECT status FROM payments WHERE id=$1', p.id);
+  await q(`INSERT INTO payments(id,kind,product,amount_cents,status,buyer_email,note) VALUES($1,'payment',$2,$3,$4,$5,$6)
+    ON CONFLICT(id) DO UPDATE SET status=$4,amount_cents=$3,buyer_email=CASE WHEN $5='' THEN payments.buyer_email ELSE $5 END,updated_at=to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
+    p.id, product, cents, clean(p.status, 30), clean(p.buyer_email_address || '', 200), clean(note, 300));
+  if (p.status === 'COMPLETED' && before?.status !== 'COMPLETED') {
+    await event(null, 'payment', `Paid: ${product} $${(cents / 100).toFixed(2)}`, 1, 'owner');
+    await alertOwner(`${product}: $${(cents / 100).toFixed(2)} paid${p.buyer_email_address ? ' by ' + p.buyer_email_address : ''}. Open FlowHQ > Payments.`, 'FlowHQ sale');
+  }
+  return { ok: true };
 }
 
 export default async function handler(req, res) {
@@ -316,9 +371,11 @@ export default async function handler(req, res) {
     if (pathname === '/api/cron/grade' && req.method === 'GET') {
       const bearer = String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (!keyOk(bearer, 'CRON_SECRET')) fail(403, 'Not allowed.');
-      const bots = await runBots(['licenses', 'map'], 'daily').catch(e => ({ error: String(e.message || e).slice(0, 200) }));
-      return json(200, bots.graded ? bots : { bots, graded: await runGrader('daily') });
+      const due = await dueBots();
+      if (due.length) return json(200, await runBots(due, 'schedule').catch(e => ({ error: String(e.message || e).slice(0, 200) })));
+      return json(200, central().hour === 5 ? { graded: await runGrader('daily') } : { idle: true });
     }
+    if (pathname === '/api/square/webhook' && req.method === 'POST') return json(200, await squareWebhook(req, url));
     let b = {};
     if (req.method === 'POST') {
       if (req.headers.origin !== `https://${host}`) fail(403, 'Open this request from FlowHQ.');
@@ -406,9 +463,10 @@ export default async function handler(req, res) {
       return json(200, { ok: true });
     }
     if (path === '/api/dashboard' && req.method === 'GET') {
-      const clients = user.role === 'owner' ? await q('SELECT * FROM clients ORDER BY id DESC')
-        : user.role === 'rep' ? await q('SELECT * FROM clients WHERE rep_id=$1 ORDER BY id DESC', user.id)
-        : await q('SELECT * FROM clients WHERE id=$1', user.client_id);
+      const COLS = "id,name,rep_id,status,updated_at,brand_color,(brand_logo<>'') has_logo,md5(brand_logo) logo_v";
+      const clients = user.role === 'owner' ? await q(`SELECT ${COLS} FROM clients ORDER BY id DESC`)
+        : user.role === 'rep' ? await q(`SELECT ${COLS} FROM clients WHERE rep_id=$1 ORDER BY id DESC`, user.id)
+        : await q(`SELECT ${COLS} FROM clients WHERE id=$1`, user.client_id);
       const ids = new Set(clients.map(c => c.id));
       const events = (await q('SELECT * FROM events ORDER BY id DESC LIMIT 500'))
         .filter(e => AUDIENCE[user.role].includes(e.audience) && (e.client_id === null ? user.role === 'owner' : ids.has(e.client_id))).slice(0, 50);
@@ -578,7 +636,21 @@ export default async function handler(req, res) {
       return json(200, { ok: true });
     }
     if (path === '/api/hub/grade' && req.method === 'POST') { owner(user); return json(200, await runGrader('owner')); }
-    if (path === '/api/hub/bots' && req.method === 'POST') { owner(user); const which = ['licenses', 'map'].includes(b.bot) ? [b.bot] : ['licenses', 'map']; return json(200, await runBots(which, 'owner')); }
+    if (path === '/api/hub/bots' && req.method === 'GET') { owner(user); return json(200, { bots: await botStatus(), now: central() }); }
+    if (path === '/api/hub/bots' && req.method === 'POST') { owner(user); const which = BOTS[b.bot] ? [b.bot] : Object.keys(BOTS); const r = await runBots(which, 'owner'); return json(200, { ...r, bots: await botStatus() }); }
+    if (path === '/api/hub/bots/schedule' && req.method === 'POST') {
+      owner(user); if (!BOTS[b.bot]) fail(400, 'Unknown bot.');
+      const mode = ['off', 'daily', 'weekly'].includes(b.mode) ? b.mode : fail(400, 'Pick off, daily or weekly.');
+      const hour = Number.isInteger(b.hour) && b.hour >= 0 && b.hour < 24 ? b.hour : 6, dow = Number.isInteger(b.dow) && b.dow >= 0 && b.dow < 7 ? b.dow : 1;
+      await q('INSERT INTO bot_schedules(bot,mode,hour,dow) VALUES($1,$2,$3,$4) ON CONFLICT(bot) DO UPDATE SET mode=$2,hour=$3,dow=$4', b.bot, mode, hour, dow);
+      return json(200, { bots: await botStatus() });
+    }
+    if (path === '/api/payments' && req.method === 'GET') { owner(user); return json(200, { payments: await q('SELECT id,product,amount_cents,status,buyer_email,note,client_id,created_at FROM payments ORDER BY created_at DESC LIMIT 100') }); }
+    if (path === '/api/client/logo' && req.method === 'GET') {
+      const id = Number(url.searchParams.get('id')); await requireClient(user, id);
+      const c = await one('SELECT brand_logo FROM clients WHERE id=$1', id); const m = /^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/.exec(c?.brand_logo || '') || fail(404, 'No logo.');
+      res.setHeader('Content-Type', m[1]); res.setHeader('Cache-Control', 'private, max-age=86400'); return res.status(200).send(Buffer.from(m[2], 'base64'));
+    }
     if (path === '/api/leads/version' && req.method === 'GET') { owner(user); return json(200, await one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'')||':'||floor(extract(epoch from now())/60) v FROM leads")); }
     if (path === '/api/leads' && req.method === 'GET') {
       owner(user); const [meta, list] = await Promise.all([hubMeta(), leadList(url.searchParams)]);

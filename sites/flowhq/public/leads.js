@@ -7,7 +7,7 @@ const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'S
 const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowHQ website form', places_research: 'Business research', manual: 'Added by hand' };
 // Who each lead is for (set by the lead bot). The offer, starter step and pay links come from the live pricing sheet.
 const FIT_NAMES = { all: 'Everyone', website: 'Needs a website', software: 'Has a site · needs software', flowfix: 'Wants more jobs · FlowFix List', chillpros: 'Chill Pros service' };
-const FIT_HINT = { website: 'No real website. Offer Launch ($599 + $297/mo) or start with the $49 check.', software: 'Has a website. Offer FlowHQ software ($149/mo): quotes, booking, invoices.', flowfix: 'Contractors. Offer FlowFix List: free lead, then $49 for 10 or $99/mo.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
+const FIT_HINT = { website: 'No real website. Offer Launch ($599 + $297/mo) or start with the $25 Business Audit.', software: 'Has a website. Offer FlowHQ software ($149/mo): quotes, booking, invoices.', flowfix: 'Contractors. Offer FlowFix List: free lead, then $49 for 10 or $99/mo.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
 const FIT_SHORT = { website: 'NEEDS WEBSITE', software: 'NEEDS SOFTWARE', flowfix: 'FLOWFIX BUYER', chillpros: 'CHILL PROS', job: 'REPAIR JOB' };
 const OFFERS = {
   website: { offer: 'Launch website', price: '$599 setup + $297/mo', link: 'https://square.link/u/krOYY5X2', starter: '$49 Website & Google Check', starterLink: 'https://square.link/u/gLx3UGg1' },
@@ -74,7 +74,7 @@ function drawLeads(root, keepDetail = false) {
     h('span', { class: 'bot-dot', 'aria-hidden': 'true' }),
     h('span', {}, h('b', { text: 'Lead bot' }), ` checks ${total.toLocaleString()} records. ${sum(c=>c.researched)} source-checked opportunities; ${solid} close-ready. Public requests and project prospects are labeled separately.${d.bot ? ' Last run ' + when(d.bot.created_at) + '.' : ''}`),
     h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { const r = await api('/api/hub/grade', {}); await loadLeads(); toast(`Lead bot ran. ${r.changed} leads re-graded.`); }) }, 'Re-grade now'),
-    h('button', { type: 'button', class: 'small', onclick: action(async () => { toast('Lead bots running. This can take a minute…'); const r = await api('/api/hub/bots', {}); await loadLeads(); toast(`Lead bots done. Licenses: ${r.licenses?.found ?? 0} found. Map: ${r.map?.found ?? 0} found.${[...(r.licenses?.failed || []), ...(r.map?.failed || [])].length ? ' Some sources did not answer.' : ''}`); }) }, 'Find more leads'));
+    botBox());
   const guide = h('section', { class: 'hub-guide', 'aria-label': 'Sales steps' },
     h('div', {}, h('p', { class: 'eyebrow', text: 'SALES IN 5 STEPS' }), h('h2', { text: 'Pick, call, quote, build, launch.' })),
     h('ol', {},

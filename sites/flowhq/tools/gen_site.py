@@ -55,7 +55,7 @@ page('index.html', 'FlowHQ: websites, leads and business tools for service compa
     <p class="eyebrow">WHICH ONE IS FOR YOU?</p>
     <h2>Pick the line that sounds like your business.</h2>
     <div class="grid three">
-      <a class="card pick link" href="/site/pricing.html#launch"><span class="num">NO WEBSITE YET</span><h3>"Customers can't find me or book me online."</h3><p>A real website with a quote form and online booking, plus an owner screen that texts you every request.</p><span class="go">Launch from $599 →</span></a>
+      <a class="card pick link" href="/site/pricing.html#launch"><span class="num">NO WEBSITE YET</span><h3>"Customers can't find me or book me online."</h3><p>A real website with a quote form and online booking, plus an owner screen that alerts your phone for every request.</p><span class="go">Launch from $599 →</span></a>
       <a class="card pick link" href="/site/pricing.html#rescue"><span class="num">SITE BROKEN OR OUTDATED</span><h3>"My site is slow, broken or hacked."</h3><p>We clean it up, fix what's broken, secure it and get it working again.</p><span class="go">Site Rescue from $299 →</span></a>
       <a class="card pick link" href="/site/pricing.html#leads"><span class="num">NEED MORE WORK</span><h3>"I have open days and need more jobs."</h3><p>Pre-screened job leads from your service area. Each lead goes to 3 businesses at most.</p><span class="go">Leads from $49 →</span></a>
     </div>
@@ -100,10 +100,10 @@ def plan(id_, name, tag, price, per, reg, blurb, items, btn, href, extra=''):
 <div class="buy"><a class="btn" href="{href}">{btn}</a></div></article>'''
 plans = ''.join([
  plan('launch', 'Launch', 'FOUNDING PRICE', '$599 setup', '+ $297/mo once you\'re live', '$999 + $397/mo', 'Best if you don\'t have a real website yet.',
-  ['Custom website for your trade, up to 5 pages, phone and laptop friendly', 'Quote request form and online booking', 'Owner screen: requests, quotes, jobs, invoices and pay links', 'A text to your phone for every new request', 'Hosting, security updates and SSL included', 'Up to 1 hour of small changes every month', 'Help setting up your Google Business Profile'],
+  ['Custom website for your trade, up to 5 pages, phone and laptop friendly', 'Quote request form and online booking', 'Owner screen: requests, quotes, jobs, invoices and pay links', 'An instant phone alert for every new request', 'Hosting, security updates and SSL included', 'Up to 1 hour of small changes every month', 'Help setting up your Google Business Profile'],
   'Pay $599 and start', LAUNCH),
  plan('growth', 'Growth', 'FOUNDING PRICE', '$999 setup', '+ $499/mo', '$1,999 + $797/mo', 'For businesses ready to turn more inquiries into booked jobs.',
-  ['Everything in Launch', 'Automatic follow-up on quotes that haven\'t been approved', 'Review requests sent after every paid job', 'Monthly performance report: requests, quotes, jobs and reviews', 'Up to 2 hours of changes every month', 'Quarterly check-in call'],
+  ['Everything in Launch', 'We follow up on quotes that haven\'t been approved, for you', 'We ask happy customers for Google reviews, for you', 'Monthly performance report: requests, quotes, jobs and reviews', 'Up to 2 hours of changes every month', 'Quarterly check-in call'],
   'Book a call to start', '/site/book.html?plan=growth'),
  plan('dominate', 'Dominate', 'FOUNDING PRICE', '$1,499 setup', '+ $997/mo, plus ad spend', '$3,499 + $1,497/mo', 'The full system, built, connected and managed for you.',
   ['Everything in Growth', 'Premium custom website with more pages and custom features', 'Brand kit: logo cleanup, colors and fonts used everywhere', 'Google Ads and Local Services Ads set up and managed (ad spend is paid by you to Google; management included)', 'Job leads every week from your service area', 'Monthly strategy call and performance review', 'Priority support: same-business-day replies', 'Up to 4 hours of changes every month'],
@@ -111,7 +111,7 @@ plans = ''.join([
 ])
 small = ''.join([
  plan('software', 'Software only', 'FOUNDING PRICE', '$149/mo', 'no setup fee', '$199/mo', 'Already have a website you like? Keep it.',
-  ['Owner screen: requests, quotes, jobs, invoices, pay links', 'A quote form you can add to your current site', 'Text alerts for new requests'], 'Book a call to start', '/site/book.html?plan=software'),
+  ['Owner screen: requests, quotes, jobs, invoices, pay links', 'A quote form you can add to your current site', 'Phone alerts for new requests'], 'Book a call to start', '/site/book.html?plan=software'),
  plan('leads', 'Job leads', 'FOUNDING PRICE', '$99/mo', 'or try 10 leads for $49', '$149/mo', 'Pre-screened job leads: real people and businesses near you looking for your kind of work.',
   ['Up to 4 new leads every Monday, for your trade and service area', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call', '30-day money-back guarantee on your first month'],
   'Start $99/mo', FIX_MO, '<p class="mini"><a href="' + FIX_PACK + '">Or buy a one-time 10-lead pack for $49</a></p>'),
@@ -132,7 +132,7 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
     <table class="compare"><tr><th></th><th>Software</th><th>Launch</th><th>Growth</th><th>Dominate</th></tr>
       <tr><td>Website built for you</td><td>—</td><td>✓</td><td>✓</td><td>✓ premium</td></tr>
       <tr><td>Owner screen, quotes, invoices, pay links</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-      <tr><td>Automatic quote follow-up and review requests</td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Quote follow-up and review requests (done for you)</td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
       <tr><td>Monthly report</td><td>—</td><td>—</td><td>✓</td><td>✓ plus strategy call</td></tr>
       <tr><td>Brand kit</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
       <tr><td>Google Ads managed</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
