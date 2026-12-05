@@ -1,5 +1,6 @@
 // FlowHQ web API. Ported from the local review app (desktop/server.mjs) to Vercel + Neon Postgres.
 // Every route, permission rule and stage gate matches the local version.
+import { licenseBot, mapBot } from '../lib/lead-bots.js';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { q, one } from '../lib/db.js';
 import { FORMS, validateSubmission } from '../lib/intake.js';
@@ -106,13 +107,15 @@ function leadFields(b, current = {}) {
   if (!out.name) fail(400, 'Enter the business name.');
   return out;
 }
+const REACH = "((phone<>'' OR email<>'') AND dnc=0 AND tier NOT IN('blocked','dupe'))";
+const FITS = ['website','software','flowfix','chillpros','job'];
 const COLS = 'name,trade,phone,address,notes,source,category,email,website,contact_name,score,summary,kind,lane,need,rating,reviews';
 const decoratedLead=l=>{const row={...l,dnc:l.dnc||l.tier==='blocked'?1:0};return {...row,quality:assessLead(row),opportunity:assessOpportunity(row)};};
 const researchUntil=op=>op.ready?new Date(Math.min(Date.parse(op.research.expires_at),Date.parse(op.research.checked_at+'T00:00:00Z')+8*86400000)).toISOString():null;
 const colVals = f => COLS.split(',').map(c => f[c]);
 async function hubMeta() {
   const [counts, totals, founding, customers, version] = await Promise.all([
-    q('SELECT kind,lane,stage,source_system,category,(tier=\'solid\' AND complete=1) posted,(research_ready=1 AND research_valid_until>now() AND tier NOT IN(\'blocked\',\'dupe\')) researched,count(*)::int n FROM leads GROUP BY 1,2,3,4,5,6,7'),
+    q(`SELECT kind,lane,stage,source_system,category,fit,(tier='solid' AND complete=1) posted,(research_ready=1 AND research_valid_until>now() AND tier NOT IN('blocked','dupe')) researched,${REACH} reach,(created_at::timestamptz > now()-interval '48 hours') fresh,count(*)::int n FROM leads GROUP BY 1,2,3,4,5,6,7,8,9,10`),
     one("SELECT count(*)::int customers,coalesce(sum(monthly_cents),0)::int mrr,coalesce(sum(setup_cents),0)::int upfront FROM leads WHERE kind='prospect' AND stage='closed'"),
     q("SELECT plan,count(*)::int n FROM leads WHERE stage='closed' GROUP BY 1"),
     q("SELECT l.id,l.name,l.client_id,l.plan,l.setup_cents,l.monthly_cents,l.closed_at,(SELECT count(*)::int FROM leads j WHERE j.kind='job' AND j.assigned_client=l.client_id AND l.client_id IS NOT NULL) leads_assigned FROM leads l WHERE l.kind='prospect' AND l.stage='closed' ORDER BY l.closed_at,l.id"),
@@ -128,14 +131,18 @@ async function leadList(params) {
   if ([...LEAD_STAGES, ...JOB_STAGES].includes(params.get('stage'))) add('stage=?', params.get('stage'));
   if (params.get('source')) add('source_system=?', clean(params.get('source'), 40));
   if (params.get('category')) add('category=?', clean(params.get('category'), 80));
-  if(params.get('view')==='verified')where.push("research_ready=1 AND research_valid_until>now() AND tier NOT IN('blocked','dupe')");
-  else if (params.get('view') !== 'all') { add("tier=?", 'solid');where.push('complete=1'); }
+  if (FITS.includes(params.get('fit'))) add('fit=?', params.get('fit'));
+  const view = params.get('view') || 'ready';
+  if (view === 'verified') where.push("research_ready=1 AND research_valid_until>now() AND tier NOT IN('blocked','dupe')");
+  else if (view === 'ready') where.push(REACH);
+  else if (view === 'new') where.push(REACH, "created_at::timestamptz > now()-interval '48 hours'");
+  else if (view === 'posted') { add("tier=?", 'solid'); where.push('complete=1'); }
   const term = clean(params.get('q') || '', 80);
   if (term) add("(name ILIKE ? OR phone ILIKE $X OR category ILIKE $X OR trade ILIKE $X OR address ILIKE $X)".replaceAll('$X', '$' + (vals.length + 1)), '%' + term + '%');
   const offset = Math.max(0, Math.min(100000, parseInt(params.get('offset'), 10) || 0));
   const w = where.join(' AND ');
   const [rows, { n }] = await Promise.all([
-    q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, (tier='solid') DESC, grade DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
+    q(`SELECT * FROM leads WHERE ${w} ORDER BY dnc, (lane='hot') DESC, (tier='solid') DESC, (email<>'' AND phone<>'') DESC, grade DESC, reviews DESC, id DESC LIMIT 100 OFFSET ${offset}`, ...vals),
     one(`SELECT count(*)::int n FROM leads WHERE ${w}`, ...vals)]);
   return { rows: rows.map(decoratedLead), total: n, offset };
 }
@@ -147,6 +154,40 @@ const PRIORITY = "('HVAC','Refrigeration','Cooking equipment','Auto')";
 // prospects (restaurants, clinics), not FlowHQ buyers, so they sink; placeholder emails sink too.
 const WEAK_SITE = "(wixsite\\.com|business\\.site|facebook\\.com|fb\\.com|godaddysites\\.com|square\\.site|weebly\\.com|sites\\.google\\.com|linktr\\.ee|surroundwebdesign\\.com|nextdoor\\.com|yelp\\.com|instagram\\.com|carrd\\.co|squarespace\\.com|wordpress\\.com|webnode)";
 const ACTIVE = "(asks? for work|looking for (work|customers|clients|a website|leads)|new (clients|customers)|openings|request(s|ing)? (an )?estimates?|inbox has problems|text (us|me|because)|now hiring|grand opening|just opened|newly opened|need(s)? (a )?(new )?website|website (help|designer)|limited (mechanic )?capacity|more (jobs|customers|work))";
+
+// Who each lead is for (owner request 2026-12-05). One primary fit, any other offers that could also help,
+// and a plain-English "how it could help them" line. Wording stays conditional: it is a reason to call, not a claim.
+const CONTRACTOR = "(hvac|refrigerat|plumb|electric|pest|clean|sign|low.voltage|security|hood|ice.machine|lawn|pressure|fence|tree|roof|mechanic|detail|tint|appliance|landscap|paint|handyman|construction|garage|pool|repair|remodel|concrete|moving|junk)";
+const FIT_SQL = `
+WITH s AS (
+  SELECT id, kind, lane, source_system,
+    (lane='leads' OR (coalesce(website,'')<>'' AND website !~* '${WEAK_SITE}')) AS has_site,
+    (coalesce(website,'')<>'' AND website ~* '${WEAK_SITE}') AS weak_site,
+    (source_system='leadbiz_buyers' OR (coalesce(trade,'')||' '||coalesce(category,'')) ~* '${CONTRACTOR}') AS contractor,
+    coalesce(summary,'') ~* 'national/regional brand' AS chain,
+    CASE lower(coalesce(trade,'')) WHEN 'hvac_r' THEN 'HVAC' WHEN 'hvac_refrigeration' THEN 'HVAC and refrigeration' WHEN 'hvac' THEN 'HVAC'
+      ELSE replace(CASE WHEN coalesce(trade,'') IN ('','multiple','Other trades') THEN lower(coalesce(nullif(nullif(category,'Other trades'),''),'service')) ELSE lower(replace(trade,'_',' ')) END,'hvac','HVAC') END AS what
+  FROM leads),
+x AS (
+  SELECT s.*, CASE WHEN kind='job' THEN 'job' WHEN source_system='revenue_radar' THEN 'chillpros'
+    WHEN has_site AND source_system='leadbiz_buyers' THEN 'flowfix' WHEN has_site THEN 'software' ELSE 'website' END AS f
+  FROM s),
+y AS (SELECT x.id, x.f,
+  concat_ws(',', CASE WHEN x.f IN ('website','software') AND x.contractor THEN 'flowfix' END, CASE WHEN x.f='flowfix' THEN 'software' END, CASE WHEN x.f='website' THEN 'software' END) AS fs,
+  CASE x.f
+    WHEN 'job' THEN 'Repair request (' || x.what || '). Sell it on FlowFix List to up to 3 contractors in that trade.'
+    WHEN 'chillpros' THEN 'Runs commercial kitchen, refrigeration, ice or HVAC equipment. A Chill Pros service call or maintenance plan could keep it running and help avoid emergency shutdowns.'
+      || CASE WHEN x.chain THEN ' Chain location: corporate often picks the vendor, so ask who handles repairs.' ELSE ' Independent: the owner or manager usually decides.' END
+    WHEN 'website' THEN CASE WHEN x.lane='hot' THEN 'Asking for work or help right now. ' ELSE '' END
+      || CASE WHEN x.weak_site THEN 'Only a free or social page found. A' WHEN x.source_system IN ('tx_licenses','osm_trades') THEN 'Website not checked yet. If they have none, a' ELSE 'No website found. A' END
+      || ' FlowHQ site with a quote form and online booking lets people who find them on Google request ' || x.what || ' work any time, even when they miss the call.'
+      || CASE WHEN x.contractor THEN ' Could also use FlowFix List for extra jobs.' ELSE '' END
+    WHEN 'software' THEN CASE WHEN x.lane='hot' THEN 'Asking for work or help right now. ' ELSE '' END
+      || 'Already has a website. FlowHQ software could add quote requests, estimate approval, booking and invoices to it, so fewer jobs slip through.'
+      || CASE WHEN x.contractor THEN ' Could also use FlowFix List for extra jobs.' ELSE '' END
+    ELSE 'Contractor (' || x.what || '). FlowFix List sends ready-to-call San Antonio repair jobs in their trade, which could fill open days without paying for ads. Could also use FlowHQ software for quotes and booking.'
+  END AS b FROM x)
+UPDATE leads l SET fit=y.f, fits=y.fs, benefit=y.b FROM y WHERE y.id=l.id AND (l.fit,l.fits,l.benefit) IS DISTINCT FROM (y.f,y.fs,y.b)`;
 const GRADE_SQL = `
 WITH f AS (
   SELECT id,
@@ -193,6 +234,7 @@ async function runGrader(who, log = true) {
     await q('UPDATE leads l SET complete=x.complete FROM jsonb_to_recordset($1::jsonb) AS x(id integer,updated_at text,complete integer) WHERE l.id=x.id AND l.updated_at IS NOT DISTINCT FROM x.updated_at AND l.complete IS DISTINCT FROM x.complete',JSON.stringify(batch));
   }
   const r = await q(GRADE_SQL + ' RETURNING l.id');
+  await q(FIT_SQL);
   const researched=(await q("SELECT * FROM leads WHERE research<>'{}' OR research_ready=1")).map(l=>{const op=assessOpportunity(l);return {id:l.id,ready:op.ready?1:0,valid_until:researchUntil(op),updated_at:l.updated_at};});
   for(let i=0;i<researched.length;i+=100)await q('UPDATE leads l SET research_ready=x.ready,research_valid_until=x.valid_until FROM jsonb_to_recordset($1::jsonb) AS x(id integer,ready integer,valid_until timestamptz,updated_at text) WHERE l.id=x.id AND l.updated_at IS NOT DISTINCT FROM x.updated_at',JSON.stringify(researched.slice(i,i+100)));
   if (!log) return { changed: r.length };
@@ -202,7 +244,7 @@ async function runGrader(who, log = true) {
   await q("DELETE FROM bot_runs WHERE id NOT IN (SELECT id FROM bot_runs ORDER BY id DESC LIMIT 200)");
   return JSON.parse(detail);
 }
-const INGEST_COLS = ['kind','source_ref','name','trade','category','phone','email','contact_name','address','summary','score','source','dnc','stage','signal_at','verified','lane','need'];
+const INGEST_COLS = ['kind','source_ref','name','trade','category','phone','email','contact_name','address','summary','score','source','dnc','stage','signal_at','verified','lane','need','website'];
 async function ingest(source, rows) {
   if (!/^[a-z_]{2,40}$/.test(source)) fail(400, 'Bad source.');
   if (!Array.isArray(rows) || !rows.length || rows.length > 100) fail(400, 'Send 1 to 100 rows per batch.');
@@ -216,9 +258,9 @@ async function ingest(source, rows) {
     SELECT $1, CASE WHEN x.kind='job' THEN 'job' ELSE 'prospect' END, left(x.source_ref,200), left(x.name,160), left(coalesce(x.trade,''),80), left(coalesce(x.category,''),80),
       left(coalesce(x.phone,''),40), left(coalesce(x.email,''),160), left(coalesce(x.contact_name,''),120), left(coalesce(x.address,''),200), left(coalesce(x.summary,''),2000),
       left(coalesce(x.score,''),20), left(coalesce(x.source,''),2048), coalesce(x.dnc,0), coalesce(x.stage, CASE WHEN x.kind='job' THEN 'available' ELSE 'new' END), x.signal_at, coalesce(x.verified,0),
-      coalesce(x.lane,'no_site'), coalesce(x.need,'website')
+      coalesce(x.lane,'no_site'), coalesce(x.need,'website'), left(coalesce(x.website,''),300)
     FROM jsonb_to_recordset($2::jsonb) AS x(${defs})
-    ON CONFLICT (source_system,source_ref) DO UPDATE SET name=EXCLUDED.name, trade=EXCLUDED.trade, category=EXCLUDED.category,
+    ON CONFLICT (source_system,source_ref) DO UPDATE SET website=CASE WHEN EXCLUDED.website<>'' THEN EXCLUDED.website ELSE leads.website END, name=EXCLUDED.name, trade=EXCLUDED.trade, category=EXCLUDED.category,
       phone=CASE WHEN EXCLUDED.phone<>'' THEN EXCLUDED.phone ELSE leads.phone END, email=CASE WHEN EXCLUDED.email<>'' THEN EXCLUDED.email ELSE leads.email END,
       contact_name=CASE WHEN EXCLUDED.contact_name<>'' THEN EXCLUDED.contact_name ELSE leads.contact_name END, address=EXCLUDED.address, summary=EXCLUDED.summary,
       score=EXCLUDED.score, source=EXCLUDED.source, signal_at=EXCLUDED.signal_at, verified=EXCLUDED.verified, dnc=GREATEST(leads.dnc,EXCLUDED.dnc),
@@ -235,6 +277,20 @@ async function ingest(source, rows) {
     await q('UPDATE leads l SET research=x.research,research_ready=x.ready,research_valid_until=x.valid_until,updated_at=now()::text FROM jsonb_to_recordset($1::jsonb) AS x(id integer,research text,ready integer,valid_until timestamptz) WHERE l.id=x.id',JSON.stringify(updates));
   }
   return r.length;
+}
+
+async function runBots(which, who) {
+  const bots = { licenses: licenseBot, map: mapBot };
+  const report = {};
+  for (const name of which) {
+    const { source, rows, failed } = await bots[name]();
+    let added = 0;
+    for (let i = 0; i < rows.length; i += 100) added += await ingest(source, rows.slice(i, i + 100));
+    report[name] = { found: rows.length, saved: added, failed };
+  }
+  await q("INSERT INTO bot_runs(bot,detail) VALUES('lead_bots',$1)", JSON.stringify({ ...report, by: who }));
+  const graded = await runGrader(who);
+  return { ...report, graded };
 }
 
 export default async function handler(req, res) {
@@ -259,7 +315,8 @@ export default async function handler(req, res) {
     if (pathname === '/api/cron/grade' && req.method === 'GET') {
       const bearer = String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (!keyOk(bearer, 'CRON_SECRET')) fail(403, 'Not allowed.');
-      return json(200, await runGrader('daily'));
+      const bots = await runBots(['licenses', 'map'], 'daily').catch(e => ({ error: String(e.message || e).slice(0, 200) }));
+      return json(200, bots.graded ? bots : { bots, graded: await runGrader('daily') });
     }
     let b = {};
     if (req.method === 'POST') {
@@ -499,6 +556,7 @@ export default async function handler(req, res) {
       try { return json(200, await researchBusiness(b)); } catch (e) { fail(e.status || 400, e.message); }
     }
     if (path === '/api/hub/grade' && req.method === 'POST') { owner(user); return json(200, await runGrader('owner')); }
+    if (path === '/api/hub/bots' && req.method === 'POST') { owner(user); const which = ['licenses', 'map'].includes(b.bot) ? [b.bot] : ['licenses', 'map']; return json(200, await runBots(which, 'owner')); }
     if (path === '/api/leads/version' && req.method === 'GET') { owner(user); return json(200, await one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'')||':'||floor(extract(epoch from now())/60) v FROM leads")); }
     if (path === '/api/leads' && req.method === 'GET') {
       owner(user); const [meta, list] = await Promise.all([hubMeta(), leadList(url.searchParams)]);

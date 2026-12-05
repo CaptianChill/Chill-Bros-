@@ -4,10 +4,22 @@ const LANE_HINT = { hot: 'Start here. They are asking for work or help right now
 const NEED_NAMES = { website: 'New customers (website)', leads: 'More jobs (Fix List leads)', both: 'Both' };
 const LEAD_STAGE_NAMES = { new: 'To call', contacted: 'Contacted', interested: 'Interested', closed: 'Closed', lost: 'Lost', archived:'Archived' };
 const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'Sent', won: 'Won', dead: 'Dead' };
-const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', places_research: 'Business research', manual: 'Added by hand' };
+const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowHQ website form', places_research: 'Business research', manual: 'Added by hand' };
+// Who each lead is for (set by the lead bot). The offer, starter step and pay links come from the live pricing sheet.
+const FIT_NAMES = { all: 'Everyone', website: 'Needs a website', software: 'Has a site · needs software', flowfix: 'Wants more jobs · FlowFix List', chillpros: 'Chill Pros service' };
+const FIT_HINT = { website: 'No real website. Offer Launch ($599 + $297/mo) or start with the $49 check.', software: 'Has a website. Offer FlowHQ software ($149/mo): quotes, booking, invoices.', flowfix: 'Contractors. Offer FlowFix List: free lead, then $49 for 10 or $99/mo.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
+const FIT_SHORT = { website: 'NEEDS WEBSITE', software: 'NEEDS SOFTWARE', flowfix: 'FLOWFIX BUYER', chillpros: 'CHILL PROS', job: 'REPAIR JOB' };
+const OFFERS = {
+  website: { offer: 'Launch website', price: '$599 setup + $297/mo', link: 'https://square.link/u/krOYY5X2', starter: '$49 Website & Google Check', starterLink: 'https://square.link/u/gLx3UGg1' },
+  software: { offer: 'FlowHQ software', price: '$149/mo, no setup', link: '', starter: '$49 Website & Google Check', starterLink: 'https://square.link/u/gLx3UGg1' },
+  flowfix: { offer: 'FlowFix List Monthly (founding)', price: '$99/mo, normally $149', link: 'https://square.link/u/KBiAGwpC', starter: 'FlowFix List 10-Lead Pack, $49', starterLink: 'https://square.link/u/VFHJnsj2' },
+  chillpros: { offer: 'Chill Pros service call or maintenance plan', price: 'Quoted after a site visit', link: '', starter: '', starterLink: '' },
+  job: { offer: 'Sell on FlowFix List', price: 'Up to 3 buyers per lead', link: '', starter: '', starterLink: '' } };
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
 const CATEGORIES = ['HVAC', 'Refrigeration', 'Cooking equipment', 'Auto', 'Other trades'];
-const leadUI = { view: 'all', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
+const leadUI = { fit: 'all', view: 'ready', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
+const inViewCount = c => leadUI.view === 'all' || (leadUI.view === 'ready' ? c.reach : leadUI.view === 'new' ? c.reach && c.fresh : leadUI.view === 'verified' ? c.researched : c.posted);
+const isFresh = l => l.created_at && Date.now() - Date.parse(String(l.created_at).replace(' ', 'T')) < 48 * 3600e3;
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const stageNames = () => leadUI.section === 'job' ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
 
@@ -21,7 +33,7 @@ function leadsPanel() {
 }
 async function loadLeads(offset = 0) {
   const p = new URLSearchParams({ kind: leadUI.section === 'job' ? 'job' : 'prospect', offset });
-  if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.lane !== 'all') p.set('lane', leadUI.lane); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.category) p.set('category', leadUI.category); p.set('view',leadUI.view); if (leadUI.q) p.set('q', leadUI.q); }
+  if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.fit !== 'all') p.set('fit', leadUI.fit); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.category) p.set('category', leadUI.category); p.set('view',leadUI.view); if (leadUI.q) p.set('q', leadUI.q); }
   else { p.set('stage', 'closed'); p.set('view', 'all'); }
   if (leadUI.id) p.set('id', leadUI.id);
   const d = await api('/api/leads?' + p);
@@ -54,39 +66,43 @@ function drawLeads(root, keepDetail = false) {
     stat(usd(cut), 'Rep cut (first month)'),
     ...plans.filter(p => p.founding).map(p => stat(`${p.spots_left}/${p.founding}`, p.name.split(' · ')[0] + ' founding left')));
   const sections = h('div', { class: 'hub-sections', role: 'group', 'aria-label': 'Hub section' }, Object.entries(HUB).map(([k, t]) =>
-    h('button', { type: 'button', class: 'hub-section', 'aria-pressed': String(leadUI.section === k), onclick: () => go({ section: k, stage: k === 'job' ? 'available' : 'new', lane: 'all', source: '', category: '', q: '' }) },
-      t, h('span', { text: String(k === 'customers' ? totals.customers : sum(c => c.kind === k && (leadUI.view === 'all' || (leadUI.view === 'verified' ? c.researched : c.posted)))) }))));
+    h('button', { type: 'button', class: 'hub-section', 'aria-pressed': String(leadUI.section === k), onclick: () => go({ section: k, stage: k === 'job' ? 'available' : 'new', fit: 'all', source: '', category: '', q: '' }) },
+      t, h('span', { text: String(k === 'customers' ? totals.customers : sum(c => c.kind === k && inViewCount(c))) }))));
   const b = d.bot ? JSON.parse(d.bot.detail) : null;
   const solid = sum(c => c.posted), total = sum(() => true);
   const botBar = h('section', { class: 'bot-bar', 'aria-label': 'Lead bot' },
     h('span', { class: 'bot-dot', 'aria-hidden': 'true' }),
     h('span', {}, h('b', { text: 'Lead bot' }), ` checks ${total.toLocaleString()} records. ${sum(c=>c.researched)} source-checked opportunities; ${solid} close-ready. Public requests and project prospects are labeled separately.${d.bot ? ' Last run ' + when(d.bot.created_at) + '.' : ''}`),
-    h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { const r = await api('/api/hub/grade', {}); await loadLeads(); toast(`Lead bot ran. ${r.changed} leads re-graded.`); }) }, 'Run bot now'));
-  const guide = h('section', { class: 'hub-guide', 'aria-label': 'Your next steps' },
-    h('div', {}, h('p', { class: 'eyebrow', text: 'YOUR LEAD WORKFLOW' }), h('h2', { text: 'One step at a time.' })),
+    h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { const r = await api('/api/hub/grade', {}); await loadLeads(); toast(`Lead bot ran. ${r.changed} leads re-graded.`); }) }, 'Re-grade now'),
+    h('button', { type: 'button', class: 'small', onclick: action(async () => { toast('Lead bots running. This can take a minute…'); const r = await api('/api/hub/bots', {}); await loadLeads(); toast(`Lead bots done. Licenses: ${r.licenses?.found ?? 0} found. Map: ${r.map?.found ?? 0} found.${[...(r.licenses?.failed || []), ...(r.map?.failed || [])].length ? ' Some sources did not answer.' : ''}`); }) }, 'Find more leads'));
+  const guide = h('section', { class: 'hub-guide', 'aria-label': 'Sales steps' },
+    h('div', {}, h('p', { class: 'eyebrow', text: 'SALES IN 5 STEPS' }), h('h2', { text: 'Pick, call, quote, build, launch.' })),
     h('ol', {},
-      h('li', {}, h('b', { text: '1. Find your customer' }), h('span', { text: 'Start with Business prospects: owners who may benefit from a website, booking or more leads. Work opportunities is the separate contractor-job list.' })),
-      h('li', {}, h('b', { text: '2. Review' }), h('span', { text: 'Open a verified opportunity. Read its evidence, next action and remaining questions.' })),
-      h('li', {}, h('b', { text: '3. Work' }), h('span', { text: 'Open a lead, record the outcome, then update its status or assignment.' }))));
+      h('li', {}, h('b', { text: '1. Pick a group' }), h('span', { text: 'Needs a website, Needs software, FlowFix buyer or Chill Pros. HOT and NEW leads float to the top.' })),
+      h('li', {}, h('b', { text: '2. Call or email' }), h('span', { text: 'Open the lead. Read "How it could help them", then use the script. No answer? Copy the text or email.' })),
+      h('li', {}, h('b', { text: '3. Send the quote' }), h('span', { text: 'Copy the ready quote. It has the right plan, price and pay link. Move the lead to Interested.' })),
+      h('li', {}, h('b', { text: '4. Build from the kit' }), h('span', { text: 'After payment: send the intake link, collect logo, photos, services, area and hours, build the preview from the V Performance layout.' })),
+      h('li', {}, h('b', { text: '5. Launch and close' }), h('span', { text: 'Customer approves the preview, site goes live, mark the sale Closed. Ask for a review and a referral.' }))));
   const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Backend & bot controls' }),
     h('p', { class: 'muted', text: 'Imported leads stay in the backend. The grader selects the posted list; it does not contact anyone or verify demand on its own.' }), botBar);
   const reporting = h('details', { class: 'hub-tools' }, h('summary', { text: 'Totals & sales summary' }), stats);
   if (leadUI.section === 'customers') { root.replaceChildren(guide, sections, customersView(d), tools, reporting); return; }
 
-  const kind = leadUI.section, mine = counts.filter(c => c.kind === kind && (leadUI.view === 'all' || (leadUI.view==='verified'?c.researched:c.posted)));
+  const kind = leadUI.section, mine = counts.filter(c => c.kind === kind && inViewCount(c));
+  const VIEWS = { ready: ['Ready to contact', 'Has a phone or email, not blocked or a duplicate. Work these first.'], new: ['New (last 48 hours)', 'Fresh from the lead bots and not worked before.'], all: ['Everything', 'Includes leads with no contact info, duplicates and do-not-contact.'], verified: ['Source-checked', 'Public facts checked by hand. Buying intent still needs a conversation.'], posted: ['Ready to close', 'Passed the full customer-confirmed closing checklist.'] };
   const viewBar = h('div', { class: 'view-bar', role: 'group', 'aria-label': 'Which leads' },
-    [['all','Best first'],['verified','Source-checked only'],['posted', 'Ready to close']].map(([k, t]) => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.view === k), onclick: () => go({ view: k }) }, t)),
-    h('span', { class: 'muted', text: leadUI.view === 'verified'?'Source-checked requests and prospects. Buying authority, bid eligibility and closing facts may still need discovery.':leadUI.view === 'posted' ? 'Only records that pass the full customer-confirmed closing checklist.' : 'Everything, including leads on hold, weak, duplicate or do-not-contact.' }));
+    Object.entries(VIEWS).map(([k, [t]]) => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.view === k), onclick: () => go({ view: k }) }, t)),
+    h('span', { class: 'muted', text: VIEWS[leadUI.view]?.[1] || '' }));
   const catBar = h('div', { class: 'source-bar', role: 'group', 'aria-label': 'Trade' }, ['', ...CATEGORIES].map(k => {
     const n = mine.filter(c => !k || c.category === k).reduce((a, c) => a + c.n, 0);
     return n || !k ? h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(leadUI.category === k), onclick: () => go({ category: k }) }, `${k || 'All trades'} · ${n.toLocaleString()}`) : null;
   }));
   const filters = kind === 'prospect'
-    ? h('div', { class: 'lane-bar', role: 'group', 'aria-label': 'Lane' }, Object.keys(LANE_NAMES).map(k =>
-        h('button', { type: 'button', class: 'lane', 'aria-pressed': String(leadUI.lane === k), onclick: () => go({ lane: k }) },
-          h('b', { text: LANE_NAMES[k] }), h('span', { text: String(mine.filter(c => k === 'all' || c.lane === k).reduce((a, c) => a + c.n, 0)) }), LANE_HINT[k] ? h('small', { text: LANE_HINT[k] }) : null)))
+    ? h('div', { class: 'lane-bar fit-bar', role: 'group', 'aria-label': 'Who the lead is for' }, Object.keys(FIT_NAMES).map(k =>
+        h('button', { type: 'button', class: 'lane fit-' + k, 'aria-pressed': String(leadUI.fit === k), onclick: () => go({ fit: k }) },
+          h('b', { text: FIT_NAMES[k] }), h('span', { text: mine.filter(c => k === 'all' || c.fit === k).reduce((a, c) => a + c.n, 0).toLocaleString() }), FIT_HINT[k] ? h('small', { text: FIT_HINT[k] }) : null)))
     : null;
-  const inView = mine.filter(c => (kind !== 'prospect' || leadUI.lane === 'all' || c.lane === leadUI.lane) && (!leadUI.category || c.category === leadUI.category));
+  const inView = mine.filter(c => (kind !== 'prospect' || leadUI.fit === 'all' || c.fit === leadUI.fit) && (!leadUI.category || c.category === leadUI.category));
   const names = stageNames(), keys = Object.keys(names);
   const pick = k => { go({ stage: k }); setTimeout(() => $('lead-tab-' + k)?.focus(), 300); };
   const tabs = h('div', { class: 'tabs lead-tabs', role: 'tablist', 'aria-label': 'Lead status' }, keys.map((k, i) =>
@@ -99,9 +115,10 @@ function drawLeads(root, keepDetail = false) {
   const rows = d.rows;
   const list = h('div', { class: 'lead-list' }, search,
     rows.length ? rows.map(l => h('button', { type: 'button', class: 'lead-row' + (l.dnc ? ' dnc' : ''), 'aria-current': String(l.id === leadUI.id), onclick: () => { leadUI.id = l.id; leadUI.lead = l; leadUI.dirty = false; leadUI.plan = null; drawLeads(root); root.querySelector('.lead-detail h2')?.focus(); } },
-      h('span', { class: 'lead-id' }, h('b', { text: l.name }), h('small', { text: [l.category || l.trade,l.opportunity?.ready?l.opportunity.label:'',l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', !l.opportunity?.ready&&l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
+      h('span', { class: 'lead-id' }, h('span', { class: 'lead-tags' }, l.lane === 'hot' ? h('i', { class: 'tag hot', text: 'HOT' }) : null, isFresh(l) ? h('i', { class: 'tag new', text: 'NEW' }) : null, l.fit ? h('i', { class: 'tag fit-' + l.fit, text: FIT_SHORT[l.fit] || l.fit }) : null),
+        h('b', { text: l.name }), l.benefit ? h('small', { class: 'benefit-line', text: l.benefit }) : null, h('small', { text: [l.trade && !['multiple', 'Other trades'].includes(l.trade) ? l.trade.replace(/_/g, ' ') : l.category,l.opportunity?.ready?l.opportunity.label:'',l.rating ? `${l.rating}★ · ${l.reviews} reviews` : '', !l.opportunity?.ready&&l.tier && l.tier !== 'solid' ? l.tier.toUpperCase() : '', l.dnc ? 'Do not contact' : ''].filter(Boolean).join(' · ') })),
       h('span', { class: 'lead-side' }, h('span', { class: 'grade', title: 'Research readiness is separate from close readiness', text: l.opportunity?.ready?'CHECKED':String(l.grade) }), h('span', { text: l.phone || (l.email ? 'Published email' : '') }), h('span', { 'aria-hidden': 'true', class: 'arrow', text: '↗' }))))
-      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, lane or search, or add a lead below.' }), h('button', { type: 'button', class: 'ghost', onclick: () => go({ view:'all', stage:kind === 'job' ? 'available' : 'new', lane:'all', category:'', source:'', q:'' }) }, 'Show current researched leads')),
+      : h('div', { class: 'ledger-empty' }, h('span', { 'aria-hidden': 'true', text: '∅' }), h('h3', { text: 'Nothing here.' }), h('p', { text: 'Try another status, group or search, or add a lead below.' }), h('button', { type: 'button', class: 'ghost', onclick: () => go({ view:'ready', stage:kind === 'job' ? 'available' : 'new', fit:'all', category:'', source:'', q:'' }) }, 'Show current researched leads')),
     h('p', { class: 'result-count', text: `Showing ${rows.length} of ${d.total}` }),
     rows.length < d.total ? h('button', { type: 'button', class: 'ghost', onclick: action(async () => loadLeads(rows.length)) }, 'Show 100 more') : null,
     addLeadForm(kind));
@@ -110,7 +127,7 @@ function drawLeads(root, keepDetail = false) {
   const advanced = null;
   const help = h('details', { class:'hub-tools' }, h('summary', { text:'How to work a prospect — step by step' }), guide);
   const share = kind === 'prospect' ? h('details', { class:'hub-tools' }, h('summary', { text:'Show customers an example — copy link or email' }), exampleShare()) : null;
-  root.replaceChildren(...[stats, sections, filters, tabs, viewBar, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, help, tools].filter(Boolean));
+  root.replaceChildren(...[guide, sections, filters, viewBar, tabs, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, tools, reporting].filter(Boolean));
 }
 
 function customersView(d) {
@@ -169,6 +186,7 @@ function leadDetail(l, d) {
     h('p', { class: 'muted', text: [l.category || l.trade, l.rating ? `${l.rating}★ from ${l.reviews} Google reviews` : '',l.opportunity?.ready?l.opportunity.label:`Research rank ${l.grade}/100 (${l.tier})`, SOURCE_NAMES[l.source_system] || l.source_system].filter(Boolean).join(' · ') }),
     h('dl', { class: 'lead-facts' }, [['Contact', l.contact_name], ['Phone', l.phone], ['Email', l.email], ['Address', l.address], ['Website', l.website]].filter(([, v]) => v).flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
     l.summary ? h('p', { class: 'hint', text: l.summary }) : null,
+    fitCard(l),
     h('div', { class: 'row lead-actions' },
       tel && !l.dnc ? h('a', { class: 'button', href: 'tel:' + tel }, 'Call ' + l.phone) : null,
       tel && !l.dnc ? h('a', { class: 'button ghost', href: 'sms:' + tel }, 'Text') : null,
@@ -356,4 +374,33 @@ function prospectCloseGuide(l) {
     h('p', { class: 'hint', text: 'Start only after they agree to a website scope. These are your delivery tasks; they do not run automatically. For a lead-only sale, use the agreed lead-service onboarding instead.' }),
     h('ol', {}, delivery.map(([title,prompt,task])=>h('li',{},h('h4',{text:title}),h('p',{},h('b',{text:'SAY / ASK: '}),prompt),h('aside',{class:'system-guidance'},h('b',{text:'YOUR TASK'}),h('p',{text:task})))))),
     copyTextBox('Closing guide', script), exampleShare(l));
+}
+
+// "Who it's for" card: why we are calling, what to offer, and a quote they can send in one tap.
+function fitCard(l) {
+  const o = OFFERS[l.fit]; if (!o) return null;
+  const me = (state.dash?.user?.name || 'Your name').split(' ')[0];
+  const also = (l.fits || '').split(',').filter(Boolean).map(f => FIT_NAMES[f]).filter(Boolean);
+  const hi = 'Hi' + (l.contact_name ? ' ' + l.contact_name.split(' ')[0] : '') + ',';
+  const quote = l.fit === 'chillpros'
+    ? `${hi}\n\nThis is ${me} with Chill Pros, a San Antonio commercial HVAC, refrigeration and kitchen equipment service company (15 years in the field). We keep restaurant and facility equipment running with service calls and maintenance plans.\n\nCould we set up a time to look at the equipment at ${l.name}? You would get a written list of anything that needs attention and a price before any work is done.\n\n${me}\nChill Pros · chillprostx@gmail.com`
+    : l.fit === 'job' ? '' :
+    `${hi}\n\nThis is ${me} with FlowHQ in San Antonio. ${l.fit === 'flowfix' ? 'We send local contractors ready-to-call repair jobs in their trade.' : l.fit === 'software' ? 'We add quote requests, online booking and invoices to the website you already have.' : 'We build websites for local service businesses with a quote form and online booking, so customers can reach you even when you miss the call.'}\n\nWhat we would recommend for ${l.name}: ${o.offer}, ${o.price}.${o.link ? ' You can start here: ' + o.link : ' Reply and I will send a written quote.'}${o.starterLink ? '\nNot ready for that? Start smaller: ' + o.starter + ', ' + o.starterLink : ''}\n\nPrices, examples and how it works: https://flowhq-orpin.vercel.app/site\n\n${me}\nFlowHQ · chillprostx@gmail.com\nReply "no thanks" and I will not follow up.`;
+  return h('section', { class: 'fit-card fit-' + l.fit, 'aria-label': 'Who this lead is for' },
+    h('p', { class: 'eyebrow', text: 'WHO IT\'S FOR · ' + (FIT_NAMES[l.fit] || FIT_SHORT[l.fit] || l.fit).toUpperCase() }),
+    h('h3', { text: 'How it could help them' }), h('p', { text: l.benefit || '' }),
+    h('dl', { class: 'lead-facts' }, h('dt', { text: 'Offer' }), h('dd', { text: `${o.offer} · ${o.price}` }),
+      o.starter ? h('dt', { text: 'Easy first yes' }) : null, o.starter ? h('dd', { text: o.starter }) : null,
+      also.length ? h('dt', { text: 'Could also use' }) : null, also.length ? h('dd', { text: also.join(' · ') }) : null),
+    h('div', { class: 'row' }, o.link ? h('a', { class: 'button', href: o.link, target: '_blank', rel: 'noopener noreferrer' }, 'Open pay link ↗') : null,
+      o.starterLink ? h('a', { class: 'button ghost', href: o.starterLink, target: '_blank', rel: 'noopener noreferrer' }, 'Starter link ↗') : null,
+      l.email && !l.dnc && quote ? h('a', { class: 'button ghost', href: `mailto:${l.email}?subject=${encodeURIComponent((l.fit === 'chillpros' ? 'Equipment check for ' : 'Quote for ') + l.name)}&body=${encodeURIComponent(quote)}` }, 'Email this quote') : null),
+    quote ? h('details', {}, h('summary', { text: 'Ready-to-send quote (copy for text or email)' }), copyTextBox('Quote', quote)) : null,
+    l.fit === 'website' || l.fit === 'software' ? h('details', {}, h('summary', { text: 'Website build kit (after they pay)' }), h('ol', { class: 'kit' },
+      h('li', { text: 'Send the client intake link from their FlowHQ account (created when you mark the sale Closed).' }),
+      h('li', { text: 'Collect: logo, 5 to 10 photos, list of services with prices or "call for quote", service area, hours, phone and email for alerts.' }),
+      h('li', { text: 'Copy the V Performance layout, swap in their name, colors, services and photos. Keep the quote form and booking.' }),
+      h('li', { text: 'Send the preview link. Make their changes in one round.' }),
+      h('li', { text: 'Connect their domain, test the form and booking alerts, go live, then start the monthly plan.' }))) : null,
+    l.fit === 'chillpros' ? h('p', { class: 'muted', text: 'Chill Pros work is quoted and scheduled in the Chill Pros app (Revenue Radar). Log the call here, then create the customer there.' }) : null);
 }
