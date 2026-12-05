@@ -81,3 +81,6 @@ a.mini{color:var(--accent)}
 .gap-top{margin-top:28px}
 
 .pick{display:flex;flex-direction:column;gap:12px}.pick h3{margin:0;font-size:20px;line-height:1.3}.pick .num{font-size:12px;letter-spacing:.08em}.pick .price-line{color:var(--text);margin-top:auto}.pick .price-line b{color:var(--accent)}.pick .btn{align-self:flex-start}
+
+.work{display:grid;grid-template-columns:1.3fr 1.1fr .55fr;gap:16px;margin-top:28px;align-items:start}.work figure{margin:0;padding:12px;display:flex;flex-direction:column;gap:12px}.work img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);display:block}.work figcaption b{display:block;color:var(--text);margin-bottom:4px}.work figcaption span{color:var(--sub);font-size:14px}
+@media(max-width:900px){.work{grid-template-columns:1fr}.work .phone img{max-width:280px}}
