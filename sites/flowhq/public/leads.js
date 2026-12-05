@@ -110,7 +110,7 @@ function drawLeads(root, keepDetail = false) {
   const advanced = null;
   const help = h('details', { class:'hub-tools' }, h('summary', { text:'How to work a prospect — step by step' }), guide);
   const share = kind === 'prospect' ? h('details', { class:'hub-tools' }, h('summary', { text:'Show customers an example — copy link or email' }), exampleShare()) : null;
-  root.replaceChildren(...[sections, filters, tabs, viewBar, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, help, advanced, tools, reporting].filter(Boolean));
+  root.replaceChildren(...[stats, sections, filters, tabs, viewBar, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, help, tools].filter(Boolean));
 }
 
 function customersView(d) {
@@ -176,15 +176,14 @@ function leadDetail(l, d) {
       l.client_id ? h('button', { type: 'button', class: 'ghost', onclick: () => ownerGo('client', l.client_id) }, 'Open account ↗') : null)];
   if(l.opportunity?.ready){
     const r=l.opportunity.research;
-    out.push(h('section',{class:'next-step-card'},h('p',{class:'eyebrow',text:l.opportunity.label.toUpperCase()}),h('h3',{text:'Your next action'}),h('p',{text:r.next_step}),
+    out.push(h('section',{class:'next-step-card'},h('p',{class:'eyebrow',text:'WHY THIS LEAD'}),h('h3',{text:'Your next step'}),h('p',{text:r.next_step}),h('details',{},h('summary',{text:'Source and facts'}),
       h('p',{class:'muted',text:'Source checked '+r.checked_at+' · Recheck by '+when(r.expires_at)}),
       h('a',{class:'button ghost',href:r.source_url,target:'_blank',rel:'noopener noreferrer',text:'Open primary source ↗'}),
       h('h3',{text:'Verified public facts'}),h('ul',{},r.facts.map(f=>h('li',{},f.text,' ',h('a',{href:f.source_url,target:'_blank',rel:'noopener noreferrer',text:'Source ↗'})))),
       h('p',{text:r.fit_reason}),h('aside',{class:'system-guidance'},h('span',{class:'system-label-inline',text:'STILL TO VERIFY BEFORE A QUOTE OR CLOSE'}),h('ul',{},r.discovery_gaps.map(text=>h('li',{text})))),
-      h('p',{class:'muted',text:'Published contact details are not proof of reachability or permission for unrelated marketing. This is not a guaranteed job, bid-ready package or closed sale.'})));
+      h('p',{class:'muted',text:'Published contact details are not proof of reachability or permission for unrelated marketing. This is not a guaranteed job, bid-ready package or closed sale.'}))));
   }
-  if (!job && l.stage !== 'closed') out.push(prospectCloseGuide(l));
-  if (l.quality && d.qualityFields) {
+    if (l.quality && d.qualityFields) {
     const checks=h('form',{onsubmit:action(async()=>{
       const qualification=Object.fromEntries(d.qualityFields.map(f=>[f.id,checks.elements[f.id]?.value||'']));
       const contacts=Object.fromEntries(['contact_name','phone','email','address'].map(k=>[k,checks.elements[k].value]));
@@ -203,7 +202,7 @@ function leadDetail(l, d) {
       h('p',{class:'muted',text:'Complete means documented and ready for the next sales step. It does not guarantee a sale. Never guess missing details.'}),
       h('ul',{},l.quality.missing.map(text=>h('li',{text}))),
       h('details',{},h('summary',{text:'Complete the lead checklist'}),checks));
-    out.push(l.opportunity?.ready?h('details',{class:'progress-details'},h('summary',{text:'Close-ready checklist — discovery required'}),qualityCard):qualityCard);
+    out.push(h('details',{class:'progress-details'},h('summary',{text:'Optional: full lead checklist'}),qualityCard));
   }
   if (job) {
     const assign = h('select', { 'aria-label': 'Assign to customer' }, h('option', { value: '', text: 'Not assigned' }), customers.filter(c => c.client_id).map(c => h('option', { value: c.client_id, text: c.name, selected: c.client_id === l.assigned_client })));
@@ -219,9 +218,7 @@ function leadDetail(l, d) {
   } else {
     const script = callScript(l);
     out.push(h('div', { class: 'stage-buttons', role: 'group', 'aria-label': 'Move this lead' }, ['new', 'contacted', 'interested', 'lost'].map(s => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(l.stage === s), onclick: action(async () => save({ stage: s }, 'Moved to ' + LEAD_STAGE_NAMES[s] + '.')) }, LEAD_STAGE_NAMES[s]))),
-      h('div', { class: 'script-box' }, h('div', { class: 'section-head' }, h('h3', { text: 'Call script' }), h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { await navigator.clipboard.writeText(script); toast('Script copied.'); }) }, 'Copy')), h('pre', { text: script })),
-      h('a',{class:'button ghost',href:WORKING_EXAMPLE,target:'_blank',rel:'noopener noreferrer',text:'See a working example — V Performance ↗'}),
-      h('p',{class:'muted',text:'Use this as a website example. Verify any feature or integration before offering it to this customer.'}),
+      prospectCloseGuide(l),
       pricing(l, plans, commission));
   }
   out.push(job ? null : h('div', { class: 'lead-grid' }, h('div', {}, ...field('Lane', laneSel)), h('div', {}, ...field('They need', needSel))), ...field('Notes', notes),
@@ -264,10 +261,10 @@ function pricing(l, plans, commission) {
     await api('/api/lead/close', { lead_id: l.id, plan: p.id, setup: s / 100, monthly: m / 100, create_account: createAcct.checked });
     leadUI.dirty = false; leadUI.stage = 'closed'; await refresh(); await loadLeads();
     toast(createAcct.checked ? 'Sale closed. Their FlowHQ account is on Overview.' : 'Sale closed.');
-  }) }, '✓ Mark closed');
-  if(!l.quality?.complete){close.disabled=true;close.title='Complete the lead checklist first.';}
+  }) }, '✓ Won — mark closed');
+  const reachable=/\d/.test(l.phone||'')||(l.email||'').includes('@');if(!reachable){close.disabled=true;close.title='Add a phone or email first.';}
   const wrap = h('div', { class: 'pricing' }, h('h3', { text: 'What are they paying?' }), boxes, custom, summary,
-    !l.quality?.complete?h('p',{class:'hint',text:'Before closing: complete the contact, need, customer benefit and next-step checklist above.'}):null,
+    !reachable?h('p',{class:'hint',text:'Add a phone or email for this customer before marking it won.'}):null,
     h('label', { class: 'check' }, createAcct, 'Also create their FlowHQ account (starts at Prospect)'), close);
   update();
   return wrap;
@@ -355,8 +352,8 @@ function prospectCloseGuide(l) {
     h('h3', { text: 'Phase 1 — Win the client' }),
     h('section', { class: 'next-step-card' }, h('h4', { text: 'Introduction — start here' }), h('p', { text: intro }), h('small', { text: q.confirmed_need ? 'Uses the customer’s recorded need. Confirm it is still current.' : 'A possible benefit to ask about, not an established need.' })),
     h('ol', {}, steps.map(([title, prompt], i) => h('li', {}, h('h4', { text: title }), h('p', {}, h('b', { text: 'SAY / ASK: ' }), prompt), h('aside', { class: 'system-guidance' }, h('b', { text: 'YOUR TASK' }), h('p', { text: tasks[i] }))))),
-    h('h3', { text: 'Phase 2 — Set up and launch their website' }),
+    h('details',{},h('summary',{text:'After they say yes: build and launch their website'}),
     h('p', { class: 'hint', text: 'Start only after they agree to a website scope. These are your delivery tasks; they do not run automatically. For a lead-only sale, use the agreed lead-service onboarding instead.' }),
-    h('ol', {}, delivery.map(([title,prompt,task])=>h('li',{},h('h4',{text:title}),h('p',{},h('b',{text:'SAY / ASK: '}),prompt),h('aside',{class:'system-guidance'},h('b',{text:'YOUR TASK'}),h('p',{text:task}))))),
+    h('ol', {}, delivery.map(([title,prompt,task])=>h('li',{},h('h4',{text:title}),h('p',{},h('b',{text:'SAY / ASK: '}),prompt),h('aside',{class:'system-guidance'},h('b',{text:'YOUR TASK'}),h('p',{text:task})))))),
     copyTextBox('Closing guide', script), exampleShare(l));
 }

@@ -516,7 +516,7 @@ export default async function handler(req, res) {
     if (path === '/api/lead/close' && req.method === 'POST') {
       owner(user); const l = await one("SELECT * FROM leads WHERE id=$1 AND kind='prospect'", Number(b.lead_id)) || fail(404, 'Lead not found.');
       if (l.stage === 'closed') fail(409, 'This lead is already closed.');
-      const readiness=decoratedLead(l).quality;if(!readiness.complete)fail(409,'Complete the lead checklist before closing: '+readiness.missing.join('; '));
+      if(!String(l.phone||'').replace(/\D/g,'')&&!String(l.email||'').includes('@'))fail(409,'Add a phone or email for this customer before marking it won.');
       const plan = PLANS.find(p => p.id === b.plan) || fail(400, 'Pick what they are paying for.');
       const setup = plan.id === 'custom' ? dollarsToCents(b.setup) : plan.setup * 100;
       const monthly = plan.id === 'custom' ? dollarsToCents(b.monthly) : plan.monthly * 100;
