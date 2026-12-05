@@ -12,7 +12,7 @@ const FIT_SHORT = { website: 'NEEDS WEBSITE', software: 'NEEDS SOFTWARE', flowfi
 const OFFERS = {
   website: { offer: 'Launch website', price: '$399 setup + $199/mo (or Website Essentials $299 + $99/mo: https://square.link/u/167ETOaG)', link: 'https://square.link/u/7xkJCwa5', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
   software: { offer: 'FlowHQ software', price: '$59/mo, no setup', link: '', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
-  flowfix: { offer: 'FlowFix List Monthly (founding)', price: '$99/mo for up to 25 leads, normally $149', link: 'https://square.link/u/KBiAGwpC', starter: 'FlowFix List 10-Lead Pack, $49', starterLink: 'https://square.link/u/VFHJnsj2' },
+  flowfix: { offer: 'FlowFix List Monthly (founding)', price: '$89/mo for 20 leads (5 every Monday), normally $129', link: 'https://square.link/u/KBiAGwpC', starter: 'FlowFix List 10-Lead Pack, $49', starterLink: 'https://square.link/u/VFHJnsj2' },
   chillpros: { offer: 'Chill Pros service call or maintenance plan', price: 'Quoted after a site visit', link: '', starter: '', starterLink: '' },
   job: { offer: 'Sell on FlowFix List', price: 'Up to 3 buyers per lead', link: '', starter: '', starterLink: '' } };
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };

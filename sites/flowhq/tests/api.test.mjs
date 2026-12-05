@@ -163,7 +163,7 @@ await test('Lead Hub: owner only, close a sale, founding count, assign a job lea
   await call('owner', '/api/lead/close', { lead_id: id, plan: 'launch' }, 409);
   const after = await call('owner', '/api/leads?kind=prospect&stage=closed');
   ok(after.plans.find(p => p.id === 'fix_founding').spots_left === spots - 1, 'founding count did not drop');
-  ok(after.totals.mrr === 9900 && after.totals.upfront === 0, 'totals wrong');
+  ok(after.totals.mrr === 8900 && after.totals.upfront === 0, 'totals wrong');
   const j = await call('owner', '/api/leads', { kind: 'job', name: 'Walk-in cooler down', phone: '210-555-0199' });
   await call('owner', '/api/lead/update', { lead_id: j.id, assigned_client: c.client_id });
   const jobs = await call('owner', '/api/leads?kind=job&stage=assigned');

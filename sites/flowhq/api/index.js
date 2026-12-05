@@ -84,8 +84,8 @@ const PLANS = [
   { id: 'software', group: 'website', name: 'Software', setup: 0, monthly: 59, note: 'The FlowHQ app only. For a business that already has a site. Regular $79/mo.' },
   { id: 'essentials', group: 'website', name: 'Website Essentials', setup: 299, monthly: 99, note: 'Website, quote form, phone alerts. No owner screen. Regular $499 + $129/mo.' },
   { id: 'launch', group: 'website', name: 'Launch', setup: 399, monthly: 199, note: 'Website plus owner screen: quotes, booking, invoices, pay links. Regular $699 + $249/mo.' },
-  { id: 'growth', group: 'website', name: 'Growth', setup: 799, monthly: 397, note: 'Launch plus done-for-you quote follow-up, review requests and monthly report. Regular $1,499 + $597/mo.' },
-  { id: 'dominate', group: 'website', name: 'Dominate', setup: 1499, monthly: 997, note: 'Growth plus managed ads (ad spend paid by the client). Regular $2,499 + $1,497/mo.' },
+  { id: 'growth', group: 'website', name: 'Growth', setup: 799, monthly: 397, note: 'Launch plus done-for-you quote follow-up, review requests, monthly report and 10 job leads a month. Regular $1,499 + $597/mo.' },
+  { id: 'dominate', group: 'website', name: 'Dominate', setup: 1499, monthly: 997, note: 'Growth plus managed ads (ad spend paid by the client) and 40 job leads a month. Regular $2,499 + $1,497/mo.' },
   { id: 'audit', group: 'website', name: 'Business Audit', setup: 25, monthly: 0, note: 'Credited toward setup if they buy within 30 days. Regular $49.' },
   { id: 'starter', group: 'services', name: 'Growth Starter Pack', setup: 99, monthly: 0, note: 'Audit, competitor report, 5 commercial prospects, growth plan. Credited toward setup within 30 days.' },
   { id: 'svc_gbp', group: 'services', name: 'Google profile tune-up', setup: 99, monthly: 0, note: 'One-time, 3 business days.' },
@@ -97,9 +97,11 @@ const PLANS = [
   { id: 'svc_brand', group: 'services', name: 'Branding starter kit', setup: 149, monthly: 0, note: 'Logo cleanup, colors, fonts, brand sheet.' },
   { id: 'rescue', group: 'services', name: 'Site Rescue', setup: 299, monthly: 0, note: 'Fix a broken, slow or hacked site.' },
   { id: 'fix_free', group: 'leads', name: 'Fix List · free lead', setup: 0, monthly: 0, note: 'One free lead to prove the quality.' },
-  { id: 'fix_pack', group: 'leads', name: 'Fix List · 10-lead pack', setup: 49, monthly: 0, note: 'One-time purchase, 10 ready-to-call leads.' },
-  { id: 'fix_founding', group: 'leads', name: 'Fix List Monthly · founding', setup: 0, monthly: 99, founding: 10, note: 'Normally $149/mo. Up to 25 leads a month, sent Mondays. First 10.' },
-  { id: 'fix_monthly', group: 'leads', name: 'Fix List Monthly', setup: 0, monthly: 149, note: 'Up to 25 leads a month, max 3 buyers per lead.' },
+  { id: 'fix_pack', group: 'leads', name: 'Leads · 10-lead pack', setup: 49, monthly: 0, note: 'One time, 10 vetted leads within 2 business days. Regular $79.' },
+  { id: 'fix_founding', group: 'leads', name: 'Leads Monthly · founding', setup: 0, monthly: 89, founding: 10, note: 'Regular $129/mo. 20 leads a month, 5 every Monday. First 10.' },
+  { id: 'leads_pro_founding', group: 'leads', name: 'Leads Pro · founding', setup: 0, monthly: 149, founding: 10, note: 'Regular $199/mo. 40 leads a month, 10 every Monday. First 10.' },
+  { id: 'leads_pro', group: 'leads', name: 'Leads Pro', setup: 0, monthly: 199, note: '40 leads a month, 10 every Monday, max 3 buyers per lead.' },
+  { id: 'fix_monthly', group: 'leads', name: 'Leads Monthly', setup: 0, monthly: 129, note: '20 leads a month, 5 every Monday, max 3 buyers per lead.' },
   { id: 'custom', group: 'custom', name: 'Custom price', setup: null, monthly: null, note: 'Enter what they actually agreed to pay.' },
 ];
 const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -208,7 +210,7 @@ UPDATE leads l SET fit=y.f, fits=y.fs, benefit=y.b FROM y WHERE y.id=l.id AND (l
 // Industry bonus: very high = towing, HVAC, auto repair, mobile mechanics; high = plumbing, roofing, electrical, detailing, landscaping, cleaning.
 const INDUSTRY_BONUS = `CASE WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(tow|wrecker|roadside|hvac|air cond|heating|cooling|refrigerat|auto|car.repair|mechanic|tyre|tire)' THEN 5
   WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(plumb|roof|electric|detail|landscap|lawn|garden|clean)' THEN 2 ELSE 0 END`;
-export const TARGETS = { broken_site: ['Broken website', 95, 'Site Rescue ($299) or a small fix ($149). If the site is beyond saving: Launch ($399 + $199/mo).'], no_site: ['No website', 92, 'Website Essentials ($299 + $99/mo). Wants quotes and invoices too: Launch.'], outdated_site: ['Outdated website', 87, 'Launch ($399 + $199/mo), or the $25 audit to show them what is costing calls.'], seeking: ['Looking for customers', 84, 'Launch + Leads ($399 + $298/mo), or the $99 Growth Starter Pack.'], new_business: ['Newly opened', 78, 'Website Essentials ($299 + $99/mo) plus a $49 digital business card.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the $25 Business Audit.'], good_site: ['Good website already', 15, 'Software ($59/mo), FlowFix leads or 5 commercial prospects ($75).'] };
+export const TARGETS = { broken_site: ['Broken website', 95, 'Site Rescue ($299) or a small fix ($149). If the site is beyond saving: Launch ($399 + $199/mo).'], no_site: ['No website', 92, 'Website Essentials ($299 + $99/mo). Wants quotes and invoices too: Launch.'], outdated_site: ['Outdated website', 87, 'Launch ($399 + $199/mo), or the $25 audit to show them what is costing calls.'], seeking: ['Looking for customers', 84, 'Launch + Leads ($399 + $288/mo), or the $99 Growth Starter Pack.'], new_business: ['Newly opened', 78, 'Website Essentials ($299 + $99/mo) plus a $49 digital business card.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the $25 Business Audit.'], good_site: ['Good website already', 15, 'Software ($59/mo), FlowFix leads or 5 commercial prospects ($75).'] };
 export const TARGET_SQL = `
 WITH t AS (SELECT id, CASE
     WHEN kind<>'prospect' OR fit IN ('chillpros','job') THEN ''

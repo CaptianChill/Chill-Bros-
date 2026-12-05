@@ -121,18 +121,18 @@ plans = ''.join([
   ['Custom website for your trade, up to 5 pages, phone and laptop friendly', 'Quote request form and online booking', 'Owner screen: requests, quotes, jobs, invoices and pay links', 'An instant phone alert for every new request', 'Hosting, security updates and SSL included', 'Up to 1 hour of small changes every month', 'Help setting up your Google Business Profile'],
   'Pay $399 and start', LAUNCH),
  plan('growth', 'Growth', 'FOUNDING PRICE', '$799 setup', '+ $397/mo', '$1,499 + $597/mo', 'For businesses ready to turn more inquiries into booked jobs.',
-  ['Everything in Launch', 'We follow up on quotes that haven\'t been approved, for you', 'We ask happy customers for Google reviews, for you', 'Monthly performance report: requests, quotes, jobs and reviews', 'Up to 2 hours of changes every month', 'Quarterly check-in call'],
+  ['Everything in Launch', 'We follow up on quotes that haven\'t been approved, for you', 'We ask happy customers for Google reviews, for you', '10 job leads a month included', 'Monthly performance report: requests, quotes, jobs and reviews', 'Up to 2 hours of changes every month', 'Quarterly check-in call'],
   'Book a call to start', '/site/book.html?plan=growth'),
  plan('dominate', 'Dominate', 'FOUNDING PRICE', '$1,499 setup', '+ $997/mo, plus ad spend', '$2,499 + $1,497/mo', 'The full system, built, connected and managed for you.',
-  ['Everything in Growth', 'Premium custom website with more pages and custom features', 'Brand kit: logo cleanup, colors and fonts used everywhere', 'Google Ads and Local Services Ads set up and managed (ad spend is paid by you to Google; management included)', 'Job leads every week from your service area', 'Monthly strategy call and performance review', 'Priority support: same-business-day replies', 'Up to 4 hours of changes every month'],
+  ['Everything in Growth', 'Premium custom website with more pages and custom features', 'Brand kit: logo cleanup, colors and fonts used everywhere', 'Google Ads and Local Services Ads set up and managed (ad spend is paid by you to Google; management included)', '40 job leads a month included (10 every Monday)', 'Monthly strategy call and performance review', 'Priority support: same-business-day replies', 'Up to 4 hours of changes every month'],
   'Book a call to start', '/site/book.html?plan=dominate'),
 ])
 small = ''.join([
  plan('software', 'Software only', 'FOUNDING PRICE', '$59/mo', 'no setup fee', '$79/mo', 'Already have a website you like? Keep it.',
   ['Owner screen: requests, quotes, jobs, invoices, pay links', 'A quote form you can add to your current site', 'Phone alerts for new requests'], 'Book a call to start', '/site/book.html?plan=software'),
- plan('leads', 'Job leads', 'FOUNDING PRICE', '$99/mo', 'or try 10 leads for $49', '$149/mo · 10 for $79', 'Researched job opportunities: homes and businesses near you with a recent sign they need your kind of work.',
-  ['Up to 25 leads a month, sent every Monday, for your trade and service area', 'Bad phone numbers or addresses replaced free', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call', '30-day money-back guarantee on your first month'],
-  'Start $99/mo', FIX_MO, '<p class="mini"><a href="' + FIX_PACK + '">Or buy a one-time 10-lead pack for $49</a></p>'),
+ plan('leads', 'Job leads', 'FOUNDING PRICE', '$89/mo', 'or try 10 leads for $49', '$129/mo · 10 for $79', 'Researched job opportunities: homes and businesses near you with a recent sign they need your kind of work.',
+  ['20 leads a month, 5 every Monday, for your trade and service area', 'Bad phone numbers or addresses replaced free', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call', '30-day money-back guarantee on your first month'],
+  'Start $89/mo', FIX_MO, '<p class="mini"><a href="' + FIX_PACK + '">Or buy a one-time 10-lead pack for $49</a> · Need more? Leads Pro: 40 a month for $149/mo (regular $199). <a href="/site/book.html?plan=leads_pro">Book a call</a></p>'),
  plan('rescue', 'Site Rescue', 'FOUNDING PRICE', '$299', 'one time', '$499', 'Your site is broken, slow or hacked, and you want it fixed, not rebuilt.',
   ['Malware and spam pages removed, logins locked down', 'Broken pages, images and forms fixed', 'Plugins and themes updated, backups set up', 'Before-and-after report with screenshots'], 'Book a call to start', '/site/book.html?plan=rescue'),
 ])
@@ -149,7 +149,7 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
     <section class="card roi" id="roi" aria-labelledby="roi-h">
       <h2 class="h2-sm" id="roi-h">Will it pay for itself? Do the math.</h2>
       <div class="roi-grid">
-        <label>Your FlowHQ monthly cost ($)<input id="roi-cost" type="number" inputmode="decimal" min="0" value="298"></label>
+        <label>Your FlowHQ monthly cost ($)<input id="roi-cost" type="number" inputmode="decimal" min="0" value="288"></label>
         <label>Your average job ($)<input id="roi-job" type="number" inputmode="decimal" min="0" value="350"></label>
         <label>What you keep from each job (%)<input id="roi-margin" type="number" inputmode="decimal" min="1" max="100" value="50"></label>
         <label>Extra jobs a month you think you could add<input id="roi-extra" type="number" inputmode="numeric" min="0" value="5"></label>
