@@ -269,7 +269,7 @@ export default async function handler(req, res) {
       const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown', key = 'book:' + ip;
       await q('DELETE FROM login_attempts WHERE at<$1', Date.now() - 3600000);
       const { n } = await one('SELECT count(*)::int n FROM login_attempts WHERE key=$1', key);
-      if (n >= 5) fail(429, 'Too many requests. Please email thechillprostx@gmail.com instead.');
+      if (n >= 5) fail(429, 'Too many requests. Please email chillprostx@gmail.com instead.');
       const name = clean(b.name, 120), business = clean(b.business, 160), phone = clean(b.phone, 40), email = clean(b.email, 160).toLowerCase();
       const want = ['website', 'leads', 'both'].includes(b.want) ? b.want : 'website';
       const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || '')) ? b.day : '', time = clean(b.time, 40), site = clean(b.website, 200), about = clean(b.about, 1500);

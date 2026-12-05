@@ -22,7 +22,7 @@ form.addEventListener('submit', async (e) => {
   try {
     const r = await fetch('/api/public/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     const out = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email thechillprostx@gmail.com.');
+    if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email chillprostx@gmail.com.');
     form.reset();
     status.textContent = `You're booked. We'll reach out${data.day ? ' on ' + data.day : ''} to confirm. Thanks, ${data.name.split(' ')[0]}!`;
     status.classList.add('ok');
