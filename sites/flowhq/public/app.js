@@ -278,6 +278,7 @@ function clientPanel() {
     h('h1', { text: client.name }),
     h('p', {}, h('span', { class: 'pill lime', text: STAGE_NAMES[client.status] || client.status })),
     role === 'owner' ? brandEditor(client) : null,
+    referralCard(role),
     h('div', { class: 'tabs', role: 'tablist','aria-label':'Account sections' }, tabs.map(([id, label]) => h('button', { id:'client-tab-'+id,type: 'button', role: 'tab','aria-controls':'client-tab-panel',tabindex:state.tab===id?0:-1,'aria-selected': String(state.tab === id), onclick: () => selectTab(id),onkeydown:e=>tabKey(e,id) }, label))),
     body);
   loadClient(client, body).catch(err => { if (err.status === 401) return showLogin(); body.replaceChildren(h('p', { class: 'error', text: err.message })); });
@@ -701,4 +702,12 @@ function brandEditor(client) {
   return h('details', { class: 'brand-editor' }, h('summary', { text: 'Their brand: color and logo' }),
     h('p', { class: 'muted', text: 'Their portal shows in these colors with their logo, plus a small "Powered by FlowHQ".' }),
     h('div', { class: 'row' }, h('label', {}, 'Main color ', color), h('label', {}, 'Logo ', file), h('button', { type: 'button', onclick: save }, 'Save brand')));
+}
+
+// Every client gets the referral deal from day one of onboarding.
+function referralCard(role) {
+  return h('aside', { class: 'referral-card' },
+    h('b', { text: role === 'client' ? 'Refer a business, get paid.' : 'Referral deal (shown to this client too)' }),
+    h('span', { text: 'Send us a business that needs a website or more work. When they sign up you get $50 (Essentials), $100 (Launch), $150 (Growth) or $200 (Dominate), paid after their first month clears, or take it as credit on your monthly bill.' }),
+    h('a', { href: '/site/partners.html', target: '_blank', rel: 'noopener', text: 'Referral details and sign-up ↗' }));
 }

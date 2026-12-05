@@ -217,7 +217,7 @@ page('partners.html', 'Referral partners · FlowHQ', 'Earn a reward for every bu
     <p class="lead">Accountants, insurance agents, sign and wrap shops, commercial real estate agents, consultants, equipment suppliers and FlowHQ customers: send us a business that needs help, and earn a reward when they become a paying customer.</p>
     <table class="compare"><tr><th>They sign up for</th><th>Your reward</th></tr>
       <tr><td>Website Essentials</td><td>$50</td></tr><tr><td>Launch</td><td>$100</td></tr><tr><td>Growth</td><td>$150</td></tr><tr><td>Dominate</td><td>$200</td></tr></table>
-    <p class="mini">Paid by the 15th of the month after your referral's first monthly payment clears and 30 days have passed with no refund. One reward per business. You must be 18 or older. If your profession limits referral fees, it is your job to check those rules; we can send the reward to a charity instead.</p>
+    <p class="mini"><b>FlowHQ customers:</b> every customer is a referral partner from day one, and can take the reward as credit on their monthly bill instead of cash.</p><p class="mini">Paid by the 15th of the month after your referral's first monthly payment clears and 30 days have passed with no refund. One reward per business. You must be 18 or older. If your profession limits referral fees, it is your job to check those rules; we can send the reward to a charity instead.</p>
     <h2 class="h2-sm">Become a partner</h2>
     <form id="book-form" class="card form" novalidate>
       <input type="hidden" name="want" value="partner">

@@ -119,3 +119,4 @@ button.camp-card:hover{border-color:#5ce1ff}.camp-card span{color:#c2d694}.camp-
 .bot-top{margin:0 0 16px;padding:12px 16px;border:1px solid #5ce1ff;border-radius:6px;background:#17120f}
 .botq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border:1px solid #3f5134;border-radius:6px;background:#17120f}
 .botq-note{flex-basis:100%;color:#5ce1ff;font-size:13px}.botq .bot-box{flex-basis:100%}
+.referral-card{display:flex;flex-direction:column;gap:4px;margin:10px 0;padding:12px 14px;border:1px solid #c2d694;border-radius:6px;background:#233022;color:#f1e8d6}.referral-card span{font-size:13px;color:#e7dcc6}.referral-card a{color:#5ce1ff;font-weight:600}
