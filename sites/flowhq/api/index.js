@@ -555,6 +555,13 @@ export default async function handler(req, res) {
       if (!process.env.OPENAI_API_KEY) fail(503, 'Call prep AI is not connected on the web version yet. Pitch plans still work.');
       try { return json(200, await researchBusiness(b)); } catch (e) { fail(e.status || 400, e.message); }
     }
+    if (path === '/api/client/brand' && req.method === 'POST') {
+      owner(user); const c = await one('SELECT id FROM clients WHERE id=$1', Number(b.client_id)) || fail(404, 'Account not found.');
+      const color = String(b.brand_color || ''); if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) fail(400, 'Pick a color.');
+      const logo = String(b.brand_logo || ''); if (logo && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logo) || logo.length > 400000)) fail(400, 'Use a PNG, JPG or WebP logo under 300 KB.');
+      await q('UPDATE clients SET brand_color=$1, brand_logo=CASE WHEN $3 THEN $2 ELSE brand_logo END WHERE id=$4', color, logo, b.brand_logo !== undefined, c.id);
+      return json(200, { ok: true });
+    }
     if (path === '/api/hub/grade' && req.method === 'POST') { owner(user); return json(200, await runGrader('owner')); }
     if (path === '/api/hub/bots' && req.method === 'POST') { owner(user); const which = ['licenses', 'map'].includes(b.bot) ? [b.bot] : ['licenses', 'map']; return json(200, await runBots(which, 'owner')); }
     if (path === '/api/leads/version' && req.method === 'GET') { owner(user); return json(200, await one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'')||':'||floor(extract(epoch from now())/60) v FROM leads")); }

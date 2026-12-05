@@ -3,7 +3,7 @@ Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 202
 import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
 NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/work.html', 'Our work'), ('/site/audit.html', 'Business audit'), ('/site/legal.html', 'Terms')]
-LAUNCH = 'https://square.link/u/krOYY5X2'; FIX_MO = 'https://square.link/u/KBiAGwpC'; FIX_PACK = 'https://square.link/u/VFHJnsj2'
+LAUNCH = 'https://square.link/u/krOYY5X2'; FIX_MO = 'https://square.link/u/KBiAGwpC'; FIX_PACK = 'https://square.link/u/VFHJnsj2'; AUDIT = 'https://square.link/u/KdDrM41t'
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
 
 def page(file, title, desc, body, active):
@@ -127,7 +127,7 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
     <div class="grid three plans">{plans}</div>
     <h2 class="h2-sm">Add-ons and smaller jobs</h2>
     <div class="grid three plans">{small}</div>
-    <div class="card check"><div><span class="tag-inline">START SMALL</span><h3>Business Audit · $25 introductory (regular $50)</h3><p>A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Delivered in 3 business days. Buy a plan within 30 days and the $25 counts toward your setup.</p></div><div class="buy"><a class="btn" href="/site/audit.html">See what's in the audit</a></div></div>
+    <div class="card check"><div><span class="tag-inline">START SMALL</span><h3>Business Audit · $25 introductory (regular $50)</h3><p>A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Delivered in 3 business days. Buy a plan within 30 days and the $25 counts toward your setup.</p></div><div class="buy"><a class="btn" href="{AUDIT}">Get my audit · $25</a><a class="mini" href="/site/audit.html">See what's in the audit</a></div></div>
     <h2 class="h2-sm">Why the prices are different</h2>
     <table class="compare"><tr><th></th><th>Software</th><th>Launch</th><th>Growth</th><th>Dominate</th></tr>
       <tr><td>Website built for you</td><td>—</td><td>✓</td><td>✓</td><td>✓ premium</td></tr>
@@ -208,7 +208,7 @@ page('audit.html', 'Business Audit · FlowHQ', 'A written audit of your website,
       <li><b>Delivered in 3 business days</b> as a branded PDF, by email.</li>
     </ol>
     <p class="note">We only review what's publicly visible. We never log in to or test the security of your systems without your written permission. Findings describe what we observed on the date checked.</p>
-    <div class="row"><a class="btn" href="/site/book.html?plan=audit">Request my audit</a><a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>
+    <div class="row"><a class="btn" href="https://square.link/u/KdDrM41t">Get my audit · $25</a><a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>
   </section>''', '/site/audit.html')
 
 # ---------- Legal ----------

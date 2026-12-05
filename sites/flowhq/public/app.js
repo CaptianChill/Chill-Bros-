@@ -131,6 +131,7 @@ function render() {
     : v === 'updates' ? feedCard() : v === 'login' ? loginPanel() : state.clientId ? clientPanel()
     : user.role === 'client' ? h('section', { class: 'card' }, h('h2', { text: 'Your account is being set up.' }), h('p', { class: 'muted', text: 'Your FlowHQ contact will link it shortly.' })) : workflowHome();
   main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
+  applyClientBrand();
 }
 const ROLE_COPY = {
   owner: { eyebrow: 'FLOWHQ / OWNER WORKSPACE', lead: 'Your ', pop: 'clients.', label: 'Owner workspace' },
@@ -276,6 +277,7 @@ function clientPanel() {
     role !== 'client' ? h('button',{class:'ghost small back-to-workflow',type:'button',onclick:()=>{state.clientId=null;state.view='client';render();}},role === 'rep' ? '← My accounts' : '← Workflow') : null,
     h('h1', { text: client.name }),
     h('p', {}, h('span', { class: 'pill lime', text: STAGE_NAMES[client.status] || client.status })),
+    role === 'owner' ? brandEditor(client) : null,
     h('div', { class: 'tabs', role: 'tablist','aria-label':'Account sections' }, tabs.map(([id, label]) => h('button', { id:'client-tab-'+id,type: 'button', role: 'tab','aria-controls':'client-tab-panel',tabindex:state.tab===id?0:-1,'aria-selected': String(state.tab === id), onclick: () => selectTab(id),onkeydown:e=>tabKey(e,id) }, label))),
     body);
   loadClient(client, body).catch(err => { if (err.status === 401) return showLogin(); body.replaceChildren(h('p', { class: 'error', text: err.message })); });
@@ -676,3 +678,27 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&
     await loadApp();
   } catch (e) { if (e.status === 401) showLogin(); else main.replaceChildren(h('p', { class: 'error', text: e.message })); }
 })();
+
+// Client portals wear the client's own brand (owner request 2026-12-05). FlowHQ stays as a small "Powered by" mark.
+function applyClientBrand() {
+  const c = state.clientId ? state.dash.clients.find(x => x.id === state.clientId) : null;
+  const root = document.documentElement.style, logo = document.querySelector('.top .brand img');
+  if (logo && !logo.dataset.flow) logo.dataset.flow = logo.getAttribute('src');
+  if (!c || (!c.brand_color && !c.brand_logo)) { ['--accent', '--accent-ink'].forEach(k => root.removeProperty(k)); if (logo) { logo.src = logo.dataset.flow; logo.alt = 'FlowHQ'; } $('powered')?.remove(); return; }
+  if (c.brand_color) { const n = parseInt(c.brand_color.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; root.setProperty('--accent', c.brand_color); root.setProperty('--accent-ink', lum > 0.6 ? '#1c1c1c' : '#ffffff'); }
+  if (logo && c.brand_logo) { logo.src = c.brand_logo; logo.alt = c.name; }
+  if (!$('powered')) document.querySelector('.top .brand')?.append(h('small', { id: 'powered', class: 'powered', text: 'Powered by FlowHQ' }));
+}
+function brandEditor(client) {
+  const color = h('input', { type: 'color', value: client.brand_color || '#c2d694', 'aria-label': 'Brand color' });
+  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': 'Logo file' });
+  const save = action(async () => {
+    const body = { client_id: client.id, brand_color: color.value };
+    const f = file.files[0];
+    if (f) { if (f.size > 290000) throw new Error('Use a logo under 300 KB.'); body.brand_logo = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); }); }
+    await api('/api/client/brand', body); await refresh(); render(); toast('Brand saved. Their portal now uses it.');
+  });
+  return h('details', { class: 'brand-editor' }, h('summary', { text: 'Their brand: color and logo' }),
+    h('p', { class: 'muted', text: 'Their portal shows in these colors with their logo, plus a small "Powered by FlowHQ".' }),
+    h('div', { class: 'row' }, h('label', {}, 'Main color ', color), h('label', {}, 'Logo ', file), h('button', { type: 'button', onclick: save }, 'Save brand')));
+}
