@@ -13,6 +13,9 @@ const CAMPAIGNS = [
     steps: [{ subject: 'saw you\'re looking for more work', body: 'Hi {first},\n\nI saw {business} is looking for more customers. I find local job opportunities for {trade} businesses: homes and companies near you that show a recent sign they need your kind of work. Each comes with contact details and a line to open the call.\n\nTry 10 for $49, or up to 25 a month for $99. They\'re researched opportunities, not guaranteed jobs, and bad contact details are replaced free.\n\nWant a free sample one first?' }] },
   { id: 'newbiz', name: 'New business starter', kind: 'email', targets: ['new_business'], ad: 'A', offer: 'Essentials $299 + digital card $49',
     steps: [{ subject: 'congrats on opening {business}', body: 'Hi {first},\n\nCongrats on getting {business} going. The first few months are when people decide who they call, and most look you up online first.\n\nI can get you a professional website with a quote form and phone alerts for $299 setup and $99 a month. A digital business card with a QR code for your truck is $49.\n\nWant me to put together a free design so you can see it first?' }] },
+,
+  { id: 'intro', name: 'Contractor intro (website not checked yet)', kind: 'email', targets: ['unchecked'], ad: 'F', offer: '$25 Business Audit · $99 Starter Pack',
+    steps: [{ subject: 'quick question for {business}', body: 'Hi {first},\n\nI ran an HVAC company for years, and now I help {trade} businesses get more calls: a website customers can book from, a Google profile that shows up, and local job opportunities in your area.\n\nIf you want to know what\'s costing you calls right now, I do a written $25 audit with screenshots, done in 3 business days: https://square.link/u/KdDrM41t\n\nOr just reply and tell me what\'s slowing you down. Happy to help either way.' }] },
 ];
 const FOLLOW = [{ subject: 're: {subject}', body: 'Hi {first}, just making sure this didn\'t get buried. The short version: {short} I can fix it fast at a fixed price. Should I send details, or is now a bad time?' },
   { subject: 'closing the loop', body: 'Hi {first}, I won\'t keep filling your inbox. If {business} ever needs a website, Google profile help or more local work, the prices are all here: ' + WEB + '/pricing.html. Wishing you a busy season.' }];
@@ -48,7 +51,7 @@ async function drawCampaignList(root) {
     h('h2', { text: 'Ads' }),
     h('p', {}, 'Ad images A to F (with day-7 paid ad text) are on the ad canvas: ', h('a', { href: ADS_URL, target: '_blank', rel: 'noopener', text: 'open the ads ↗' }), '. Start paid ads only after one email campaign gets replies.'));
 }
-const TARGET_LABEL = { broken_site: 'Broken website', no_site: 'No website', outdated_site: 'Outdated website', seeking: 'Looking for customers', new_business: 'Newly opened' };
+const TARGET_LABEL = { unchecked: 'Website not checked', broken_site: 'Broken website', no_site: 'No website', outdated_site: 'Outdated website', seeking: 'Looking for customers', new_business: 'Newly opened' };
 function copyText(t, msg) { navigator.clipboard.writeText(t).then(() => toast(msg), () => toast('Copy failed. Select the text and copy it.', true)); }
 async function drawCampaign(root) {
   const c = CAMPAIGNS.find(x => x.id === campUI.id);
