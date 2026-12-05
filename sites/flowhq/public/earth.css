@@ -91,3 +91,5 @@ button:disabled{cursor:not-allowed}.muted{color:var(--sub)}
 .tg-broken_site b,.tag.tg-broken_site{color:#ff8a7a}.tg-no_site b,.tag.tg-no_site{color:#c2d694}.tg-outdated_site b,.tag.tg-outdated_site{color:#f3c56b}.tg-seeking b,.tag.tg-seeking{color:#5ce1ff}.tg-new_business b,.tag.tg-new_business{color:#d9b8ff}
 .tag[class*=tg-]{border:1px solid currentColor}.finding-line{color:#f3c56b}
 .bot-markets{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}.bot-markets label{display:flex;align-items:center;gap:4px;font-size:12px}
+.offer-line{color:#c2d694}.roi-box{margin:12px 0;padding:10px 12px;border:1px solid #3f5134;border-radius:4px}.roi-box summary{cursor:pointer;color:#5ce1ff}
+.roi-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.roi-fields label{display:flex;flex-direction:column;gap:4px;font-size:12px}.roi-out{font-weight:600;color:#f1e8d6}

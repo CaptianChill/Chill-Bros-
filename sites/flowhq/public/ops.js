@@ -25,16 +25,21 @@ function drawBots(box, bots) {
   }
 }
 function paymentsPanel() {
-  const root = h('div', { class: 'payments' }, h('p', { class: 'eyebrow', text: 'PAYMENTS' }), h('h1', { class: 'display-title', text: 'Square sales' }),
+  const root = h('div', { class: 'payments' }, h('p', { class: 'eyebrow', text: 'PAYMENTS' }), h('h1', { class: 'display-title', text: 'Sales and partners' }),
     h('p', { class: 'muted', text: 'FlowHQ and FlowFix checkouts paid through Square show up here automatically. Chill Pros payments are left out. You also get a phone alert for each sale.' }),
     h('div', { id: 'pay-list' }, h('p', { class: 'muted', text: 'Loading…' })));
-  api('/api/payments').then(({ payments }) => {
+  api('/api/payments').then(({ payments, partners = [] }) => {
     const el = document.getElementById('pay-list'); if (!el) return;
     el.replaceChildren(payments.length ? h('table', { class: 'pay-table' },
       h('thead', {}, h('tr', {}, ['When', 'What', 'Amount', 'Status', 'Buyer', ''].map(t => h('th', { text: t })))),
       h('tbody', {}, payments.map(p => h('tr', {}, h('td', { text: when(p.created_at) }), h('td', { text: p.product }), h('td', { text: '$' + (p.amount_cents / 100).toFixed(2) }), h('td', { text: p.status === 'COMPLETED' ? 'Paid' : p.status.toLowerCase() }), h('td', { text: p.buyer_email || '—' }),
         h('td', {}, p.status === 'COMPLETED' && !p.client_id && p.product !== 'FlowFix List' && p.product !== 'FlowFix lead pack' ? h('button', { type: 'button', class: 'ghost small', onclick: () => ownerGo('new') }, 'Create account') : null)))))
-      : h('p', { class: 'muted', text: 'No payments yet. The first paid checkout will appear here.' }));
+      : h('p', { class: 'muted', text: 'No payments yet. The first paid checkout will appear here.' }),
+      h('h2', { text: 'Referral partners', style: 'margin-top:32px' }),
+      h('p', { class: 'muted', text: 'Sign-ups from the partners page. Rewards: Essentials $50, Launch $100, Growth $150, Dominate $200, paid after 30 days with no refund. Note who referred a sale in that lead\'s notes.' }),
+      partners.length ? h('table', { class: 'pay-table' }, h('thead', {}, h('tr', {}, ['Signed up', 'Name', 'Business', 'Phone', 'Email', 'Works with'].map(t => h('th', { text: t })))),
+        h('tbody', {}, partners.map(p => h('tr', {}, h('td', { text: when(p.created_at) }), h('td', { text: p.name }), h('td', { text: p.business }), h('td', { text: p.phone || '—' }), h('td', { text: p.email || '—' }), h('td', { text: p.about || '—' })))))
+        : h('p', { class: 'muted', text: 'No partners yet. Share flowhq-orpin.vercel.app/site/partners.html with accountants, insurance agents and wrap shops.' }));
   }).catch(e => toast(e.message, true));
   return root;
 }

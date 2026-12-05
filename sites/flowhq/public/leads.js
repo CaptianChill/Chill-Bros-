@@ -254,7 +254,7 @@ function leadDetail(l, d) {
 }
 
 function pricing(l, plans, commission) {
-  const groups = l.need === 'website' ? ['website', 'custom'] : l.need === 'leads' ? ['leads', 'custom'] : ['website', 'leads', 'custom'];
+  const groups = l.need === 'website' ? ['website', 'services', 'custom'] : l.need === 'leads' ? ['leads', 'services', 'custom'] : ['website', 'leads', 'services', 'custom'];
   const shown = plans.filter(p => groups.includes(p.group));
   if (!shown.some(p => p.id === leadUI.plan)) leadUI.plan = (shown.find(p => p.id === (l.need === 'leads' ? 'fix_founding' : l.lane === 'hot' ? 'growth' : 'launch') && !(p.founding && !p.spots_left)) || shown[0]).id;
   const setupIn = h('input', { type: 'number', min: 0, step: 1, placeholder: '0', 'aria-label': 'Up front, dollars' });
@@ -268,7 +268,7 @@ function pricing(l, plans, commission) {
     custom.hidden = leadUI.plan !== 'custom';
     boxes.querySelectorAll('.price-box').forEach(b => b.setAttribute('aria-checked', String(b.dataset.plan === leadUI.plan)));
   };
-  const GROUP = { website: 'New customers · website plans', leads: 'More jobs · FlowHQ Fix List', custom: 'Something else' };
+  const GROUP = { website: 'New customers · website plans', leads: 'More jobs · FlowFix List', services: 'One-time services', custom: 'Something else' };
   const boxes = h('div', { class: 'price-groups', role: 'radiogroup', 'aria-label': 'What they are paying for' }, groups.map(g => h('div', { class: 'price-group' },
     h('p', { class: 'eyebrow', text: GROUP[g].toUpperCase() }),
     h('div', { class: 'price-grid' }, shown.filter(p => p.group === g).map(p => {
@@ -400,6 +400,8 @@ function fitCard(l) {
   return h('section', { class: 'fit-card fit-' + l.fit, 'aria-label': 'Who this lead is for' },
     h('p', { class: 'eyebrow', text: 'WHO IT\'S FOR · ' + (FIT_NAMES[l.fit] || FIT_SHORT[l.fit] || l.fit).toUpperCase() }),
     l.finding ? h('h3', { text: 'What we found' }) : null, l.finding ? h('p', { class: 'finding-line', text: l.finding }) : null,
+    l.target && d.targetNames?.[l.target]?.[2] ? h('p', { class: 'offer-line' }, h('b', { text: 'Recommended offer: ' }), d.targetNames[l.target][2]) : null,
+    roiBox(),
     h('h3', { text: 'How it could help them' }), h('p', { text: l.benefit || '' }),
     h('dl', { class: 'lead-facts' }, h('dt', { text: 'Offer' }), h('dd', { text: `${o.offer} · ${o.price}` }),
       o.starter ? h('dt', { text: 'Easy first yes' }) : null, o.starter ? h('dd', { text: o.starter }) : null,
@@ -415,4 +417,18 @@ function fitCard(l) {
       h('li', { text: 'Send the preview link. Make their changes in one round.' }),
       h('li', { text: 'Connect their domain, test the form and booking alerts, go live, then start the monthly plan.' }))) : null,
     l.fit === 'chillpros' ? h('p', { class: 'muted', text: 'Chill Pros work is quoted and scheduled in the Chill Pros app (Revenue Radar). Log the call here, then create the customer there.' }) : null);
+}
+
+// Break-even calculator for the sales call: how many extra jobs pay for FlowHQ. Example numbers only.
+function roiBox() {
+  const f = (label, value) => h('label', {}, label, h('input', { type: 'number', inputmode: 'decimal', min: '0', value }));
+  const cost = f('FlowHQ per month ($)', '298'), job = f('Their average job ($)', '350'), keep = f('They keep per job (%)', '50'), extra = f('Extra jobs a month', '5');
+  const out = h('p', { class: 'roi-out', 'aria-live': 'polite' });
+  const n = el => Math.max(0, Number(el.querySelector('input').value) || 0), usd = x => '$' + Math.round(x).toLocaleString('en-US');
+  const calc = () => { const per = n(job) * Math.min(100, n(keep)) / 100; if (!per) { out.textContent = 'Add their average job and margin.'; return; }
+    const need = Math.ceil(n(cost) / per), left = n(extra) * per - n(cost);
+    out.textContent = `${need} extra job${need === 1 ? '' : 's'} a month covers it. ${n(extra)} extra jobs = ${usd(n(extra) * n(job))} in sales, ${left >= 0 ? usd(left) + ' left over' : usd(-left) + ' short'} after FlowHQ.`; };
+  [cost, job, keep, extra].forEach(x => x.querySelector('input').addEventListener('input', calc)); calc();
+  return h('details', { class: 'roi-box' }, h('summary', { text: 'Break-even math (use when they say it costs too much)' }), h('div', { class: 'roi-fields' }, cost, job, keep, extra), out,
+    h('small', { class: 'muted', text: 'Their numbers, not ours. FlowHQ does not promise extra jobs; this shows how many it takes to cover the cost.' }));
 }

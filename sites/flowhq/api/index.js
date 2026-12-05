@@ -87,6 +87,15 @@ const PLANS = [
   { id: 'growth', group: 'website', name: 'Growth', setup: 799, monthly: 397, note: 'Launch plus done-for-you quote follow-up, review requests and monthly report. Regular $1,499 + $597/mo.' },
   { id: 'dominate', group: 'website', name: 'Dominate', setup: 1499, monthly: 997, note: 'Growth plus managed ads (ad spend paid by the client). Regular $2,499 + $1,497/mo.' },
   { id: 'audit', group: 'website', name: 'Business Audit', setup: 25, monthly: 0, note: 'Credited toward setup if they buy within 30 days. Regular $49.' },
+  { id: 'starter', group: 'services', name: 'Growth Starter Pack', setup: 99, monthly: 0, note: 'Audit, competitor report, 5 commercial prospects, growth plan. Credited toward setup within 30 days.' },
+  { id: 'svc_gbp', group: 'services', name: 'Google profile tune-up', setup: 99, monthly: 0, note: 'One-time, 3 business days.' },
+  { id: 'svc_competitor', group: 'services', name: 'Competitor report', setup: 99, monthly: 0, note: 'One-time, 3 business days.' },
+  { id: 'svc_prospects', group: 'services', name: '5 commercial prospects', setup: 75, monthly: 0, note: 'One-time, 3 business days.' },
+  { id: 'svc_fix', group: 'services', name: 'Website small fix', setup: 149, monthly: 0, note: 'Up to 1 hour.' },
+  { id: 'svc_landing', group: 'services', name: 'Landing page', setup: 199, monthly: 0, note: '12 months hosting included.' },
+  { id: 'svc_card', group: 'services', name: 'Digital business card', setup: 49, monthly: 0, note: 'With QR code.' },
+  { id: 'svc_brand', group: 'services', name: 'Branding starter kit', setup: 149, monthly: 0, note: 'Logo cleanup, colors, fonts, brand sheet.' },
+  { id: 'rescue', group: 'services', name: 'Site Rescue', setup: 299, monthly: 0, note: 'Fix a broken, slow or hacked site.' },
   { id: 'fix_free', group: 'leads', name: 'Fix List · free lead', setup: 0, monthly: 0, note: 'One free lead to prove the quality.' },
   { id: 'fix_pack', group: 'leads', name: 'Fix List · 10-lead pack', setup: 49, monthly: 0, note: 'One-time purchase, 10 ready-to-call leads.' },
   { id: 'fix_founding', group: 'leads', name: 'Fix List Monthly · founding', setup: 0, monthly: 99, founding: 10, note: 'Normally $149/mo. Up to 25 leads a month, sent Mondays. First 10.' },
@@ -198,7 +207,7 @@ UPDATE leads l SET fit=y.f, fits=y.fs, benefit=y.b FROM y WHERE y.id=l.id AND (l
 // Industry bonus: very high = towing, HVAC, auto repair, mobile mechanics; high = plumbing, roofing, electrical, detailing, landscaping, cleaning.
 const INDUSTRY_BONUS = `CASE WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(tow|wrecker|roadside|hvac|air cond|heating|cooling|refrigerat|auto|car.repair|mechanic|tyre|tire)' THEN 5
   WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(plumb|roof|electric|detail|landscap|lawn|garden|clean)' THEN 2 ELSE 0 END`;
-export const TARGETS = { broken_site: ['Broken website', 95], no_site: ['No website', 92], outdated_site: ['Outdated website', 87], seeking: ['Looking for customers', 84], new_business: ['Newly opened', 78], unchecked: ['Website not checked', 50], good_site: ['Good website already', 15] };
+export const TARGETS = { broken_site: ['Broken website', 95, 'Site Rescue ($299) or a small fix ($149). If the site is beyond saving: Launch ($399 + $199/mo).'], no_site: ['No website', 92, 'Website Essentials ($299 + $99/mo). Wants quotes and invoices too: Launch.'], outdated_site: ['Outdated website', 87, 'Launch ($399 + $199/mo), or the $25 audit to show them what is costing calls.'], seeking: ['Looking for customers', 84, 'Launch + Leads ($399 + $298/mo), or the $99 Growth Starter Pack.'], new_business: ['Newly opened', 78, 'Website Essentials ($299 + $99/mo) plus a $49 digital business card.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the $25 Business Audit.'], good_site: ['Good website already', 15, 'Software ($59/mo), FlowFix leads or 5 commercial prospects ($75).'] };
 export const TARGET_SQL = `
 WITH t AS (SELECT id, CASE
     WHEN kind<>'prospect' OR fit IN ('chillpros','job') THEN ''
@@ -438,12 +447,18 @@ export default async function handler(req, res) {
       const { n } = await one('SELECT count(*)::int n FROM login_attempts WHERE key=$1', key);
       if (n >= 5) fail(429, 'Too many requests. Please email chillprostx@gmail.com instead.');
       const name = clean(b.name, 120), business = clean(b.business, 160), phone = clean(b.phone, 40), email = clean(b.email, 160).toLowerCase();
-      const want = ['website', 'leads', 'both'].includes(b.want) ? b.want : 'website';
+      const want = ['website', 'leads', 'both', 'partner'].includes(b.want) ? b.want : 'website';
       const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || '')) ? b.day : '', time = clean(b.time, 40), site = clean(b.website, 200), about = clean(b.about, 1500);
       if (!name || !business) fail(400, 'Add your name and business name.');
       if (!phone.replace(/\D/g, '') && !email.includes('@')) fail(400, 'Add a phone number or email so we can reach you.');
       if (email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) fail(400, 'Check the email address.');
       await q('INSERT INTO login_attempts VALUES($1,$2)', key, Date.now());
+      if (want === 'partner') {
+        await q('INSERT INTO partners(name,business,phone,email,about) VALUES($1,$2,$3,$4,$5)', name, business, phone, email, about);
+        await event(null, 'partner', `New referral partner sign-up: ${business} (${name})`, 1, 'owner');
+        await alertOwner(`New referral partner: ${business}. See FlowHQ > Payments & partners.`, 'FlowHQ partner sign-up');
+        return json(200, { ok: true });
+      }
       const wants = { website: 'a new website', leads: 'more jobs (leads)', both: 'a website and more jobs' }[want];
       const when = day ? `${day}${time ? ' ' + time : ''}` : 'no time picked';
       const lead = await one(`INSERT INTO leads(kind,name,contact_name,phone,email,website,lane,need,stage,source_system,source_ref,summary,notes,created_at,updated_at)
@@ -694,7 +709,7 @@ export default async function handler(req, res) {
       await q('INSERT INTO bot_schedules(bot,mode,hour,dow) VALUES($1,$2,$3,$4) ON CONFLICT(bot) DO UPDATE SET mode=$2,hour=$3,dow=$4', b.bot, mode, hour, dow);
       return json(200, { bots: await botStatus() });
     }
-    if (path === '/api/payments' && req.method === 'GET') { owner(user); return json(200, { payments: await q('SELECT id,product,amount_cents,status,buyer_email,note,client_id,created_at FROM payments ORDER BY created_at DESC LIMIT 100') }); }
+    if (path === '/api/payments' && req.method === 'GET') { owner(user); return json(200, { payments: await q('SELECT id,product,amount_cents,status,buyer_email,note,client_id,created_at FROM payments ORDER BY created_at DESC LIMIT 100'), partners: await q('SELECT * FROM partners ORDER BY id DESC LIMIT 200') }); }
     if (path === '/api/client/logo' && req.method === 'GET') {
       const id = Number(url.searchParams.get('id')); await requireClient(user, id);
       const c = await one('SELECT brand_logo FROM clients WHERE id=$1', id); const m = /^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/.exec(c?.brand_logo || '') || fail(404, 'No logo.');

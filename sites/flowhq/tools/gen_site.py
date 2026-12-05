@@ -2,8 +2,9 @@
 Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 2026-12-05)"""
 import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
-NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/work.html', 'Our work'), ('/site/audit.html', 'Business audit'), ('/site/legal.html', 'Terms')]
+NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', 'Quick services'), ('/site/work.html', 'Our work'), ('/site/audit.html', 'Business audit'), ('/site/legal.html', 'Terms')]
 LAUNCH = 'https://square.link/u/7xkJCwa5'; ESSENTIALS = 'https://square.link/u/167ETOaG'; FIX_MO = 'https://square.link/u/KBiAGwpC'; FIX_PACK = 'https://square.link/u/VFHJnsj2'; AUDIT = 'https://square.link/u/KdDrM41t'
+SVC = {'starter': 'https://square.link/u/Jh0nGDio', 'gbp': 'https://square.link/u/opbnRexo', 'competitor': 'https://square.link/u/KZPJlgfd', 'prospects5': 'https://square.link/u/IgFlPO3F', 'fix': 'https://square.link/u/bPVcHct5', 'landing': 'https://square.link/u/bEDwhKY0', 'qr': 'https://square.link/u/gKs3Ew6A', 'brand': 'https://square.link/u/CN9qqADJ'}
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
 
 def page(file, title, desc, body, active):
@@ -30,7 +31,7 @@ def page(file, title, desc, body, active):
 <footer class="foot">
   <p><b>FlowHQ</b> · The business-building platform for service companies · Serving businesses nationwide</p>
   <p>FlowHQ is a dba of Chill Professionals LLC, a Texas limited liability company · <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
-  <p><a href="/site/legal.html">Terms of service</a> · <a href="/site/legal.html#privacy">Privacy</a> · <a href="/site/legal.html#disclaimers">Disclaimers</a> · <a href="/">Team sign-in</a></p>
+  <p><a href="/site/partners.html">Referral partners</a> · <a href="/site/legal.html">Terms of service</a> · <a href="/site/legal.html#privacy">Privacy</a> · <a href="/site/legal.html#disclaimers">Disclaimers</a> · <a href="/">Team sign-in</a></p>
   <p class="fine">Results vary by business, market and effort. FlowHQ does not guarantee a number of leads, sales, rankings or revenue. See <a href="/site/legal.html#disclaimers">disclaimers</a>.</p>
 </footer>
 </body>
@@ -51,13 +52,19 @@ page('index.html', 'FlowHQ: websites, leads and business tools for service compa
     <p class="note">Nationwide service, local focus: we target the city, ZIP codes and service area you actually work in.</p>
   </section>
 
+  <section class="section pillars" aria-label="What FlowHQ does">
+    <div class="pillar"><h2>Get found.</h2><p>Websites, Google profile and online visibility, so the people searching for you find you first.</p><a href="/site/pricing.html#essentials">Websites from $299 →</a></div>
+    <div class="pillar"><h2>Get customers.</h2><p>Researched job leads and local business opportunities in your trade and service area.</p><a href="/site/pricing.html#leads">Leads from $49 →</a></div>
+    <div class="pillar"><h2>Get paid.</h2><p>Quotes, invoices and pay links from one owner screen, with a phone alert for every new request.</p><a href="/site/pricing.html#software">Software from $59/mo →</a></div>
+  </section>
+
   <section class="section">
     <p class="eyebrow">WHICH ONE IS FOR YOU?</p>
     <h2>Pick the line that sounds like your business.</h2>
     <div class="grid three">
       <a class="card pick link" href="/site/pricing.html#launch"><span class="num">NO WEBSITE YET</span><h3>"Customers can't find me or book me online."</h3><p>A real website with a quote form and online booking, plus an owner screen that alerts your phone for every request.</p><span class="go">Websites from $299 →</span></a>
       <a class="card pick link" href="/site/pricing.html#rescue"><span class="num">SITE BROKEN OR OUTDATED</span><h3>"My site is slow, broken or hacked."</h3><p>We clean it up, fix what's broken, secure it and get it working again.</p><span class="go">Site Rescue from $299 →</span></a>
-      <a class="card pick link" href="/site/pricing.html#leads"><span class="num">NEED MORE WORK</span><h3>"I have open days and need more jobs."</h3><p>Pre-screened job leads from your service area. Each lead goes to 3 businesses at most.</p><span class="go">Leads from $49 →</span></a>
+      <a class="card pick link" href="/site/pricing.html#leads"><span class="num">NEED MORE WORK</span><h3>"I have open days and need more jobs."</h3><p>Researched job opportunities from your service area. Each one goes to 3 businesses at most.</p><span class="go">Leads from $49 →</span></a>
     </div>
   </section>
 
@@ -115,7 +122,7 @@ plans = ''.join([
 small = ''.join([
  plan('software', 'Software only', 'FOUNDING PRICE', '$59/mo', 'no setup fee', '$79/mo', 'Already have a website you like? Keep it.',
   ['Owner screen: requests, quotes, jobs, invoices, pay links', 'A quote form you can add to your current site', 'Phone alerts for new requests'], 'Book a call to start', '/site/book.html?plan=software'),
- plan('leads', 'Job leads', 'FOUNDING PRICE', '$99/mo', 'or try 10 leads for $49', '$149/mo · 10 for $79', 'Pre-screened job leads: real people and businesses near you looking for your kind of work.',
+ plan('leads', 'Job leads', 'FOUNDING PRICE', '$99/mo', 'or try 10 leads for $49', '$149/mo · 10 for $79', 'Researched job opportunities: homes and businesses near you with a recent sign they need your kind of work.',
   ['Up to 25 leads a month, sent every Monday, for your trade and service area', 'Bad phone numbers or addresses replaced free', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call', '30-day money-back guarantee on your first month'],
   'Start $99/mo', FIX_MO, '<p class="mini"><a href="' + FIX_PACK + '">Or buy a one-time 10-lead pack for $49</a></p>'),
  plan('rescue', 'Site Rescue', 'FOUNDING PRICE', '$299', 'one time', '$499', 'Your site is broken, slow or hacked, and you want it fixed, not rebuilt.',
@@ -131,6 +138,17 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
     <h2 class="h2-sm">Add-ons and smaller jobs</h2>
     <div class="grid three plans">{small}</div>
     <div class="card check"><div><span class="tag-inline">START SMALL</span><h3>Business Audit · $25 introductory (regular $49)</h3><p>A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Delivered in 3 business days. Buy a plan within 30 days and the $25 counts toward your setup.</p><p class="mini">Want a deeper plan? The <b>Strategy Audit</b> ($149 introductory, regular $199) adds competitor research, a call and a 90-day action plan. <a href="/site/book.html?plan=strategy">Book it</a>.</p></div><div class="buy"><a class="btn" href="{AUDIT}">Get my audit · $25</a><a class="mini" href="/site/audit.html">See what's in the audit</a></div></div>
+    <section class="card roi" id="roi" aria-labelledby="roi-h">
+      <h2 class="h2-sm" id="roi-h">Will it pay for itself? Do the math.</h2>
+      <div class="roi-grid">
+        <label>Your FlowHQ monthly cost ($)<input id="roi-cost" type="number" inputmode="decimal" min="0" value="298"></label>
+        <label>Your average job ($)<input id="roi-job" type="number" inputmode="decimal" min="0" value="350"></label>
+        <label>What you keep from each job (%)<input id="roi-margin" type="number" inputmode="decimal" min="1" max="100" value="50"></label>
+        <label>Extra jobs a month you think you could add<input id="roi-extra" type="number" inputmode="numeric" min="0" value="5"></label>
+      </div>
+      <p class="roi-out" id="roi-out" aria-live="polite"></p>
+      <p class="mini">Example numbers. Put in your own. FlowHQ does not guarantee extra jobs; this only shows how many it would take to cover the cost. Setup fees and taxes not included.</p>
+    </section>
     <h2 class="h2-sm">Why the prices are different</h2>
     <table class="compare"><tr><th></th><th>Software</th><th>Essentials</th><th>Launch</th><th>Growth</th><th>Dominate</th></tr>
       <tr><td>Website built for you</td><td>—</td><td>✓</td><td>✓</td><td>✓</td><td>✓ premium</td></tr>
@@ -144,6 +162,66 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
     <p class="secure">Secure checkout by Square: card, Apple Pay, Google Pay or bank transfer. Setup is paid before work starts; monthly plans start on launch day and are month to month. Bigger changes beyond your monthly hours are quoted before we start. Prices exclude sales tax where it applies.</p>
   </section>
   {CTA}''', '/site/pricing.html')
+
+
+# ---------- Quick services ----------
+def svc(id_, name, price, turn, blurb, items, href, tag=''):
+    li = ''.join(f'<li>{i}</li>' for i in items)
+    return f'<article class="card plan" id="{id_}"><div class="plan-top"><span class="tag">{tag or "ONE-TIME"}</span><span class="reg">{turn}</span></div><h3>{name}</h3><p class="amt">{price}</p><p>{blurb}</p><ul class="checks">{li}</ul><div class="buy"><a class="btn" href="{href}">{"Book a call to start" if href.startswith("/site/") else "Pay " + price + " and start"}</a></div></article>'
+menu = ''.join([
+ svc('gbp', 'Google profile tune-up', '$99', '3 business days', 'Your Google Business Profile set up the way Google rewards.', ['Categories, services and service area', 'Hours, photos and description', 'Booking or quote link added'], SVC['gbp']),
+ svc('competitor', 'Competitor report', '$99', '3 business days', 'See what your top 3 local competitors do better, and how to beat them.', ['Websites, Google profiles and reviews compared', 'What to copy and what to avoid', 'Top 5 moves, in order'], SVC['competitor']),
+ svc('prospects5', '5 commercial account prospects', '$75', '3 business days', 'Local businesses that could send you repeat work.', ['Five researched businesses that fit your trade', 'Decision-maker or main line for each', 'Why they fit and an opening line'], SVC['prospects5']),
+ svc('fix', 'Website small fix', '$149', '2 business days', 'Up to 1 hour of fixes on the site you already have.', ['Broken links, forms and phone numbers', 'Text and photo updates', 'Bigger jobs quoted before we start'], SVC['fix']),
+ svc('landing', 'Landing page', '$199', '5 business days', 'One page for one offer, with a quote form.', ['Built for phones first', 'Quote form with phone alerts', '12 months of hosting included'], SVC['landing']),
+ svc('qr', 'Digital business card + QR code', '$49', '2 business days', 'A card customers keep on their phone.', ['Tap to call, text and get directions', 'Your links and reviews', 'Printable QR code for trucks and invoices'], SVC['qr']),
+ svc('brand', 'Branding starter kit', '$149', '5 business days', 'Look the same everywhere: truck, shirts, site and invoices.', ['Logo cleanup in all sizes', 'Colors and fonts picked for you', 'One-page brand sheet for sign and wrap shops'], SVC['brand']),
+ svc('rescue', 'Site Rescue', '$299', '5 business days', 'Your site is broken, slow or hacked and needs fixing, not rebuilding.', ['Malware and spam removed', 'Broken pages and forms fixed', 'Before-and-after report'], '/site/book.html?plan=rescue'),
+])
+page('services.html', 'Quick services · FlowHQ', 'One-time FlowHQ services with fixed prices: Google profile tune-up, competitor report, commercial prospects, website fixes, landing pages, digital business cards and branding.', f'''
+  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to get started. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
+  <section class="section">
+    <p class="eyebrow">QUICK SERVICES</p>
+    <h1 class="h1-sm">Need one thing fixed? Pay once, no subscription.</h1>
+    <p class="lead">Fixed prices, fixed delivery times, and what you get in writing. Anything you spend here counts toward a website plan setup if you upgrade within 30 days.</p>
+    <article class="card check starter" id="starter"><div><span class="tag-inline">BEST PLACE TO START</span><h2 class="h2-sm">Growth Starter Pack · $99</h2><p>Everything you need to see where your business stands and where it can grow. Bought separately: $25 + $99 + $75 = $199.</p>
+      <ul class="checks"><li>Business Health Audit: website, Google listing and reviews</li><li>Competitor report on your top 3 local competitors</li><li>5 researched commercial account prospects</li><li>A written growth plan: what to fix first and what it costs</li></ul><p class="mini">Delivered in 5 business days. One-time payment.</p></div>
+      <div class="buy"><a class="btn" href="{SVC['starter']}">Start growing · $99</a><a class="mini" href="{AUDIT}">Or just the audit · $25</a></div></article>
+    <h2 class="h2-sm">One-time services</h2>
+    <div class="grid three plans">{menu}</div>
+    <h2 class="h2-sm">Start wherever you are</h2>
+    <ol class="ladder">
+      <li><b>Free</b><span>15-minute call and a quick look at your business</span></li>
+      <li><b>$25</b><span>Business Audit</span></li>
+      <li><b>$99</b><span>Growth Starter Pack</span></li>
+      <li><b>$299 to $1,499</b><span>Website plan setup</span></li>
+      <li><b>$59 to $997/mo</b><span>Managed monthly plans</span></li>
+    </ol>
+    <p class="note">You don't have to climb every step. Ready for a full website? <a href="/site/pricing.html">Go straight to plans</a>.</p>
+  </section>
+  {CTA}''', '/site/services.html')
+
+# ---------- Referral partners ----------
+page('partners.html', 'Referral partners · FlowHQ', 'Earn a reward for every business you send to FlowHQ that becomes a paying customer.', '''
+  <section class="section">
+    <p class="eyebrow">REFERRAL PARTNERS</p>
+    <h1 class="h1-sm">Know business owners? Get paid for good introductions.</h1>
+    <p class="lead">Accountants, insurance agents, sign and wrap shops, commercial real estate agents, consultants, equipment suppliers and FlowHQ customers: send us a business that needs help, and earn a reward when they become a paying customer.</p>
+    <table class="compare"><tr><th>They sign up for</th><th>Your reward</th></tr>
+      <tr><td>Website Essentials</td><td>$50</td></tr><tr><td>Launch</td><td>$100</td></tr><tr><td>Growth</td><td>$150</td></tr><tr><td>Dominate</td><td>$200</td></tr></table>
+    <p class="mini">Paid by the 15th of the month after your referral's first monthly payment clears and 30 days have passed with no refund. One reward per business. You must be 18 or older. If your profession limits referral fees, it is your job to check those rules; we can send the reward to a charity instead.</p>
+    <h2 class="h2-sm">Become a partner</h2>
+    <form id="book-form" class="card form" novalidate>
+      <input type="hidden" name="want" value="partner">
+      <div class="two"><label>Your name<input name="name" autocomplete="name" required></label><label>Your business<input name="business" autocomplete="organization" required></label></div>
+      <div class="two"><label>Phone<input name="phone" type="tel" autocomplete="tel"></label><label>Email<input name="email" type="email" autocomplete="email"></label></div>
+      <label>Who do you work with? (optional)<textarea name="about" rows="3"></textarea></label>
+      <label class="hp" aria-hidden="true">Leave empty<input name="company_site" tabindex="-1" autocomplete="off"></label>
+      <button class="btn" type="submit">Sign me up</button>
+      <p id="book-status" class="status" role="status"></p>
+    </form>
+  </section>
+  {CTA}'''.replace('{CTA}', CTA), '/site/partners.html')
 
 # ---------- Work ----------
 page('work.html', 'Our work · FlowHQ', 'Live client example and interactive sample builds: an HVAC company website and owner screen, and an auto shop on a phone.', f'''
