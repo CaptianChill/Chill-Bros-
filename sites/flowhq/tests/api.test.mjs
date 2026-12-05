@@ -90,7 +90,13 @@ await test('approvals: only the intended recipient decides, once', async () => {
   await call('rep', '/api/message/decision', { message_id: m.id, decision: 'approved' }, 403);
   await call('owner', '/api/message/decision', { message_id: m.id, decision: 'approved' });
   await call('owner', '/api/message/decision', { message_id: m.id, decision: 'declined' }, 409);
-  await call('owner', '/api/client/status', { client_id: ids.a, status: 'approved', evidence: 'Approved by owner' });
+  await call('owner', '/api/client/status', { client_id: ids.a, status: 'approved', evidence: 'Owner decision alone is insufficient' }, 409);
+  const first = await call('owner', '/api/messages', { client_id: ids.a, target: 'client', subject: 'Client scope approval', body: 'Review this scope.', approval: true });
+  await call('client', '/api/message/decision', { message_id: first.id, decision: 'approved' });
+  const latest = await call('owner', '/api/messages', { client_id: ids.a, target: 'client', subject: 'Updated scope approval', body: 'Review the latest scope.', approval: true });
+  await call('owner', '/api/client/status', { client_id: ids.a, status: 'approved', evidence: 'Old client approval cannot bypass latest request' }, 409);
+  await call('client', '/api/message/decision', { message_id: latest.id, decision: 'approved' });
+  await call('owner', '/api/client/status', { client_id: ids.a, status: 'approved', evidence: 'Latest scope approved by client' });
 });
 await test('messages to a salesperson need one assigned; no messaging yourself', async () => {
   await call('owner', '/api/messages', { client_id: ids.b, target: 'rep', subject: 's', body: 'b' }, 400);

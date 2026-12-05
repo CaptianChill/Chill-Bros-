@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { judgeSite } from '../lib/site-check.js';
+const good = '<meta name="viewport" content="width=device-width"><a href="tel:2105551234">Call</a><form></form> © 2026';
+assert.equal(judgeSite({ url: 'https://a.com', status: 200, html: good }, 2026).status, 'ok');
+assert.equal(judgeSite({ url: 'https://a.com', error: 'the address does not exist' }).status, 'broken');
+assert.equal(judgeSite({ url: 'https://a.com', status: 503, html: '' }).status, 'broken');
+assert.equal(judgeSite({ url: 'https://a.com', status: 200, html: 'This domain is for sale!' }).status, 'broken');
+const old = judgeSite({ url: 'https://a.com', status: 200, html: '<p>Copyright 2016 Joe</p> 210-555-1234 <form>' }, 2026);
+assert.equal(old.status, 'outdated'); assert.match(old.finding, /not built for phones/); assert.match(old.finding, /© 2016/);
+assert.equal(judgeSite({ url: 'https://facebook.com/joe' }).status, 'outdated');
+assert.match(judgeSite({ url: 'http://a.com', finalUrl: 'http://a.com', status: 200, html: good }, 2026).finding, /https/);
+console.log('site check tests: 8 passed');
