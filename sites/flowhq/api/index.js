@@ -770,6 +770,29 @@ export default async function handler(req, res) {
       return json(200, { bots: await botStatus() });
     }
     // Outreach campaigns (owner): who to send to, log each send, optional server-side email once a sender is set up.
+    // Salespeople: the owner sends the best open prospects to a salesperson; they work them from "My leads".
+    if (path === '/api/leads/assign' && req.method === 'POST') {
+      owner(user); const rep = await one("SELECT id,name FROM users WHERE id=$1 AND role='rep' AND active=1", Number(b.rep_id)) || fail(400, 'Choose an active salesperson.');
+      const n = Math.min(Math.max(Number(b.count) || 10, 1), 50);
+      const rows = await q(`UPDATE leads SET rep_id=$1, updated_at=now()::text WHERE id IN (SELECT id FROM leads WHERE kind='prospect' AND dnc=0 AND tier NOT IN('blocked','dupe')
+        AND stage='new' AND rep_id IS NULL AND (coalesce(phone,'')<>'' OR coalesce(email,'')<>'') AND id NOT IN (SELECT lead_id FROM outreach_log)
+        ORDER BY vetted DESC, vet_score DESC, target_score DESC, id DESC LIMIT ${n}) RETURNING id`, rep.id);
+      return json(200, { sent: rows.length, to: rep.name });
+    }
+    if (path === '/api/my-leads' && req.method === 'GET') {
+      if (!user || !['rep', 'owner'].includes(user.role)) fail(403, 'Salespeople only.');
+      const rows = await q(`SELECT ${LEAD_COLS},stage,notes FROM leads WHERE rep_id=$1 AND stage IN('new','contacted','interested') ORDER BY (stage='interested') DESC, vet_score DESC LIMIT 100`, user.id);
+      return json(200, { rows: rows.map(r => ({ ...r, offer: TARGETS[r.target]?.[2] || 'Not sure what they need? Offer the $25 Business Audit (back in 2 hours).', notes: String(r.notes || '').slice(-600) })) });
+    }
+    if (path === '/api/my-leads/update' && req.method === 'POST') {
+      if (!user || !['rep', 'owner'].includes(user.role)) fail(403, 'Salespeople only.');
+      const stage = { called: 'contacted', emailed: 'contacted', interested: 'interested', no: 'lost', sold: 'interested' }[b.result] || fail(400, 'Pick a result.');
+      const note = clean(b.note || '', 400);
+      const r = await one(`UPDATE leads SET stage=$1, notes=left(coalesce(notes,'') || $2, 4000), updated_at=now()::text WHERE id=$3 AND rep_id=$4 RETURNING id`,
+        stage, `\n${new Date().toISOString().slice(0, 10)} ${user.name}: ${b.result}${note ? ' - ' + note : ''}`, Number(b.id), user.id) || fail(404, 'Lead not found.');
+      if (['called', 'emailed'].includes(b.result)) await q("INSERT INTO outreach_log(lead_id,campaign,channel,step) VALUES($1,'rep',$2,1)", r.id, b.result === 'called' ? 'call' : 'email');
+      return json(200, { ok: true });
+    }
     if (path === '/api/campaign/audience' && req.method === 'GET') {
       owner(user); const camp = clean(url.searchParams.get('campaign') || '', 40), step = Number(url.searchParams.get('step')) || 1;
       const targets = String(url.searchParams.get('targets') || '').split(',').filter(t => TARGETS[t]), offset = Number(url.searchParams.get('offset')) || 0;

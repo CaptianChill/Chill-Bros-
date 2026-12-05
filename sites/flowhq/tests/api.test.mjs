@@ -214,5 +214,17 @@ await test('Campaigns: owner only, 10 at a time, Find 10, sent leads leave the l
   const counts = await call('owner', '/api/campaign/counts');
   ok(counts.counts.seeking?.email === 11, 'counts wrong ' + JSON.stringify(counts.counts));
 });
+await test('Salespeople: owner sends leads, rep works them, others cannot', async () => {
+  await call('client', '/api/my-leads', undefined, 403);
+  await call('rep', '/api/leads/assign', { rep_id: ids.rep, count: 3 }, 403);
+  const s = await call('owner', '/api/leads/assign', { rep_id: ids.rep, count: 3 });
+  ok(s.sent === 3, 'sent ' + s.sent);
+  const m = await call('rep', '/api/my-leads');
+  ok(m.rows.length === 3 && m.rows[0].offer, 'rep sees ' + m.rows.length);
+  await call('rep', '/api/my-leads/update', { id: m.rows[0].id, result: 'interested', note: 'call back Monday' });
+  const m2 = await call('rep', '/api/my-leads');
+  ok(m2.rows.find(r => r.id === m.rows[0].id).stage === 'interested', 'stage not saved');
+  await call('rep', '/api/my-leads/update', { id: 999999, result: 'called' }, 404);
+});
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

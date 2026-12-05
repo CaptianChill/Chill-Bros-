@@ -130,7 +130,7 @@ function render() {
   // Clients always work inside their one account.
   if (user.role === 'client' && state.view === 'client') state.clientId = state.dash.clients[0]?.id ?? null;
   const v = state.view;
-  const right = v === 'leads' && user.role === 'owner' ? leadsPanel() : v === 'builder' && user.role === 'owner' ? builderPanel() : v === 'payments' && user.role === 'owner' ? paymentsPanel() : v === 'campaigns' && user.role === 'owner' ? campaignsPanel() : v === 'deliver' && user.role === 'owner' ? deliverPanel() : v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
+  const right = v === 'myleads' && user.role === 'rep' ? myLeadsPanel() : v === 'leads' && user.role === 'owner' ? leadsPanel() : v === 'builder' && user.role === 'owner' ? builderPanel() : v === 'payments' && user.role === 'owner' ? paymentsPanel() : v === 'campaigns' && user.role === 'owner' ? campaignsPanel() : v === 'deliver' && user.role === 'owner' ? deliverPanel() : v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
     : v === 'updates' ? feedCard() : v === 'login' ? loginPanel() : state.clientId ? clientPanel()
     : user.role === 'client' ? h('section', { class: 'card' }, h('h2', { text: 'Your account is being set up.' }), h('p', { class: 'muted', text: 'Your FlowHQ contact will link it shortly.' })) : workflowHome();
   main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
@@ -166,7 +166,7 @@ function ownerNavigation(){
   const role=state.dash.user.role;
   const current=state.view==='client'?(state.clientId&&role!=='client'?'account':'client'):state.view;
   const items=role==='owner'?[['client','01','Overview'],['leads','02','Lead Hub'],['campaigns','03','Campaigns'],['deliver','04','Delivery kit'],['payments','05','Payments & partners'],['builder','06','Website Builder'],['updates','07','Activity'],['team','08','Team & access'],['login','09','My login']]
-    :role==='rep'?[['client','01','My accounts'],['updates','02','Activity'],['login','03','My login']]
+    :role==='rep'?[['myleads','01','My leads'],['client','02','My accounts'],['updates','03','Activity'],['login','04','My login']]
     :[['client','01','My project'],['updates','02','Updates'],['login','03','My login']];
   return h('aside',{class:'owner-navigation','aria-label':ROLE_COPY[role].label+' navigation'},
     h('div',{class:'nav-caption',text:'THE WORKSPACE'}),

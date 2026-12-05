@@ -64,6 +64,8 @@ ALTER TABLE leads ADD COLUMN IF NOT EXISTS finding text NOT NULL DEFAULT '';
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS web_search_at timestamptz;
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS vet_score integer NOT NULL DEFAULT 0;
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS vetted integer NOT NULL DEFAULT 0;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS rep_id integer;
+CREATE INDEX IF NOT EXISTS leads_rep_idx ON leads(rep_id);
 CREATE INDEX IF NOT EXISTS leads_target ON leads(kind,target,target_score);
 CREATE TABLE IF NOT EXISTS partners(id serial PRIMARY KEY,name text NOT NULL,business text NOT NULL,phone text NOT NULL DEFAULT '',email text NOT NULL DEFAULT '',about text NOT NULL DEFAULT '',status text NOT NULL DEFAULT 'new',created_at text DEFAULT ${NOW});
 CREATE TABLE IF NOT EXISTS outreach_log(id serial PRIMARY KEY,lead_id integer NOT NULL REFERENCES leads(id),campaign text NOT NULL,channel text NOT NULL,step integer NOT NULL DEFAULT 1,created_at timestamptz NOT NULL DEFAULT now());

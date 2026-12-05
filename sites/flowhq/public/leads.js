@@ -456,7 +456,13 @@ function botTop() {
   }, 'data-label': label }, label);
   const more = h('button', { type: 'button', class: 'ghost small', onclick: () => { const open = !box.hidden; box.hidden = open; if (!open) box.open = true; } }, 'Schedule & markets');
   const box = botBox(); box.hidden = true;
-  botBarEl = h('div', { class: 'botq' }, h('b', { text: 'Find leads:' }), run('', 'Run all bots'), run('permits', 'New businesses'), run('licenses', 'New licenses'), run('map', 'Map businesses'), run('sites', 'Find & check websites'), more, note, box);
+  const reps = (state.dash?.reps || []).filter(r => r.active);
+  const repSel = h('select', { 'aria-label': 'Salesperson' }, reps.map(r => h('option', { value: r.id, text: r.name })));
+  const send = h('button', { type: 'button', class: 'small', disabled: !reps.length, onclick: async () => {
+    try { const r = await api('/api/leads/assign', { rep_id: Number(repSel.value), count: 10 }); say(`Sent ${r.sent} best open leads to ${r.to}. They show under My leads.`); await loadLeads(); }
+    catch (err) { say('Could not send: ' + err.message); } } }, 'Send 10 best');
+  const sendBar = h('div', { class: 'botq' }, h('b', { text: 'Salespeople:' }), reps.length ? repSel : h('span', { class: 'muted small', text: 'No active salesperson yet.' }), send);
+  botBarEl = h('div', {}, h('div', { class: 'botq' }, h('b', { text: 'Find leads:' }), run('', 'Run all bots'), run('permits', 'New businesses'), run('licenses', 'New licenses'), run('map', 'Map businesses'), run('sites', 'Find & check websites'), more, note, box), sendBar);
   note.hidden = true;
   return botBarEl;
 }
