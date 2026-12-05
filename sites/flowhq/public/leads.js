@@ -82,7 +82,7 @@ function drawLeads(root, keepDetail = false) {
       h('li', {}, h('b', { text: '2. Call or email' }), h('span', { text: 'Open the lead. Read "How it could help them", then use the script. No answer? Copy the text or email.' })),
       h('li', {}, h('b', { text: '3. Send the quote' }), h('span', { text: 'Copy the ready quote. It has the right plan, price and pay link. Move the lead to Interested.' })),
       h('li', {}, h('b', { text: '4. Build from the kit' }), h('span', { text: 'After payment: send the intake link, collect logo, photos, services, area and hours, build the preview from the V Performance layout.' })),
-      h('li', {}, h('b', { text: '5. Launch and close' }), h('span', { text: 'Customer approves the preview, site goes live, mark the sale Closed. Ask for a review and a referral.' }))));
+      h('li', {}, h('b', { text: '5. Close and hand over' }), h('span', { text: 'When they pay: open the lead, pick their plan and press Close sale with "Create their FlowHQ account" ticked. Their owner page appears under Overview: copy their invite link and text it to them. They sign in, see their requests, quotes, invoices and leads.' }))));
   const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Backend & bot controls' }),
     h('p', { class: 'muted', text: 'Imported leads stay in the backend. The grader selects the posted list; it does not contact anyone or verify demand on its own.' }), botBar);
   const reporting = h('details', { class: 'hub-tools' }, h('summary', { text: 'Totals & sales summary' }), stats);
