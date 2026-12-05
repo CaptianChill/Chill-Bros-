@@ -69,7 +69,7 @@ export async function licenseBot() {
 const SERVICE = '^(plumber|electrician|hvac|roofer|painter|carpenter|gardener|landscaper|builder|tiler|floorer|glaziery|handyman|locksmith|cleaning|pest_control|window_construction|plasterer|stonemason|metal_construction|signmaker|photographer|caterer|upholsterer|tailor)$';
 const SHOPS = '^(car_repair|tyres|motorcycle_repair|car_parts|hairdresser|beauty|pet_grooming|dry_cleaning|laundry|locksmith|appliance|massage|tattoo|bicycle)$';
 // Priority trades first (towing, HVAC, auto, mobile mechanics) are matched by name too, since the map rarely tags them.
-export const mapQuery = (bbox = SA_BBOX) => `[out:json][timeout:55];(nwr["craft"~"${SERVICE}"]${bbox};nwr["shop"~"${SHOPS}"]${bbox};nwr["name"~"(towing|wrecker|roadside|mobile mechanic|air conditioning|heating & air|heating and air|hvac|auto repair|detailing)",i]${bbox};nwr["office"~"^(estate_agent|insurance|accountant|lawyer)$"]${bbox};);out tags center 5000;`;
+export const mapQuery = (bbox = SA_BBOX) => `[out:json][timeout:25];(nwr["craft"~"${SERVICE}"]${bbox};nwr["shop"~"${SHOPS}"]${bbox};nwr["office"~"^(estate_agent|insurance|accountant|lawyer)$"]${bbox};);out tags center 3000;`;
 const CHAIN = /(jiffy lube|firestone|discount tire|midas|meineke|pep boys|autozone|o'?reilly|great clips|supercuts|sport clips|valvoline|take 5|christian brothers|walmart|h-?e-?b|state farm|allstate|farmers insurance)/i;
 
 export function mapRows(elements) {
@@ -97,14 +97,15 @@ export async function mapBot(markets = ['san_antonio']) {
     for (const endpoint of OVERPASS) {
       try {
         const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', 'user-agent': 'FlowHQ lead bot (read-only business map search)' },
-          body: new URLSearchParams({ data: mapQuery(MARKETS[m][1]) }), signal: AbortSignal.timeout(55000) });
-        if (!res.ok) { failed.push(`${m}: ${new URL(endpoint).hostname} ${res.status}`); continue; }
-        const payload = await res.json();
+          body: new URLSearchParams({ data: mapQuery(MARKETS[m][1]) }), signal: AbortSignal.timeout(40000) });
+        const text = await res.text();
+        if (!res.ok || !text.trim().startsWith('{')) { failed.push(`${m}: ${new URL(endpoint).hostname} busy (${res.status})`); continue; }
+        const payload = JSON.parse(text);
         if (!Array.isArray(payload.elements)) { failed.push(`${m}: ${new URL(endpoint).hostname} bad payload`); continue; }
         rows.push(...mapRows(payload.elements).map(r => ({ ...r, summary: r.summary + ` Market: ${MARKETS[m][0]}.` }))); done = true; break;
       } catch (e) { failed.push(`${m}: ${new URL(endpoint).hostname} ${e.name || 'error'}`); }
     }
-    if (!done) failed.push(`${m}: no map server answered`);
+    if (!done) failed.push(`${m}: the public map servers are busy right now. Try the map bot again later.`);
   }
   return { source: 'osm_trades', rows: dedupeByPhone(rows), failed };
 }

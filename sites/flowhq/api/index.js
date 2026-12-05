@@ -359,8 +359,9 @@ async function runBots(which, who) {
   for (const name of which) {
     if (name === 'sites') { report.sites = await siteBot(); continue; }
     const { source, rows, failed } = await bots[name]();
-    let added = 0;
-    for (let i = 0; i < rows.length; i += 100) added += await ingest(source, rows.slice(i, i + 100));
+    const before = Number((await one('SELECT count(*) n FROM leads WHERE source_system=$1', source)).n);
+    for (let i = 0; i < rows.length; i += 100) await ingest(source, rows.slice(i, i + 100));
+    const added = Number((await one('SELECT count(*) n FROM leads WHERE source_system=$1', source)).n) - before;
     report[name] = { found: rows.length, saved: added, failed };
   }
   await q("INSERT INTO bot_runs(bot,detail) VALUES('lead_bots',$1)", JSON.stringify({ ...report, by: who }));

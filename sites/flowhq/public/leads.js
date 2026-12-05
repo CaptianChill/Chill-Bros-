@@ -447,7 +447,8 @@ function botTop() {
     try {
       const r = await api('/api/hub/bots', id ? { bot: id } : {});
       const parts = ['licenses', 'map', 'sites'].filter(k => r[k]).map(k => k === 'sites' ? `${r.sites.found} websites checked (${r.sites.broken || 0} broken, ${r.sites.outdated || 0} outdated)` : `${r[k].saved} new ${k === 'map' ? 'map' : 'license'} leads`);
-      say('Done: ' + (parts.join(' · ') || 'nothing new this time') + '.');
+      const busy = ['licenses', 'map'].flatMap(k => r[k]?.failed || []).filter(f => /busy/.test(f));
+      say('Done: ' + (parts.join(' · ') || 'nothing new this time') + '.' + (busy.length ? ' Map servers were busy; try Map businesses again later.' : ''));
       await loadLeads();
     } catch (err) { say('Could not finish: ' + err.message, false); }
     finally { botBarEl.querySelectorAll('button').forEach(b => b.disabled = false); botBarEl.querySelectorAll('[data-label]').forEach(b => b.textContent = b.dataset.label); }
