@@ -113,3 +113,4 @@ nav a[aria-current=page]{color:var(--pop)}
 .plan .amt{font:800 30px/1.1 Syne,Manrope,sans-serif;color:var(--text);margin:4px 0 0}.plan .amt2{color:var(--sub);margin:0 0 6px}
 .plan-top{flex-direction:row-reverse}
 @media(max-width:760px){header.bar{flex-wrap:wrap;height:auto;gap:10px;padding-top:12px;padding-bottom:12px}header.bar nav{display:flex!important;width:100%;overflow-x:auto;gap:16px;white-space:nowrap;padding-bottom:4px}header.bar nav a{display:inline-block!important;font-size:14px}}
+.plans-four{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}

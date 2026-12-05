@@ -81,15 +81,16 @@ const NEEDS = ['website', 'leads', 'both'];
 const LEAD_STAGES = ['new', 'contacted', 'interested', 'closed', 'lost', 'archived'];
 // Prices in whole dollars. Rep commission: 20% of setup or one-time, 15% of monthly (first 12 months).
 const PLANS = [
-  { id: 'software', group: 'website', name: 'Software', setup: 0, monthly: 149, note: 'The FlowHQ app only. For a business that already has a site.' },
-  { id: 'launch', group: 'website', name: 'Launch', setup: 599, monthly: 297, note: 'Website, quote and booking page, reviews up front. Best fit for no website.' },
-  { id: 'growth_founding', group: 'website', name: 'Growth · founding', setup: 499, monthly: 349, founding: 10, note: 'Normally $999 + $499/mo. First 10 customers, locked 12 months.' },
-  { id: 'growth', group: 'website', name: 'Growth', setup: 999, monthly: 499, note: 'Launch plus follow-up, review requests and monthly reporting.' },
-  { id: 'dominate', group: 'website', name: 'Dominate', setup: 1499, monthly: 997, note: 'Growth plus managed ads. Also 15% of ad spend (no commission on ad spend).' },
+  { id: 'software', group: 'website', name: 'Software', setup: 0, monthly: 59, note: 'The FlowHQ app only. For a business that already has a site. Regular $79/mo.' },
+  { id: 'essentials', group: 'website', name: 'Website Essentials', setup: 299, monthly: 99, note: 'Website, quote form, phone alerts. No owner screen. Regular $499 + $129/mo.' },
+  { id: 'launch', group: 'website', name: 'Launch', setup: 399, monthly: 199, note: 'Website plus owner screen: quotes, booking, invoices, pay links. Regular $699 + $249/mo.' },
+  { id: 'growth', group: 'website', name: 'Growth', setup: 799, monthly: 397, note: 'Launch plus done-for-you quote follow-up, review requests and monthly report. Regular $1,499 + $597/mo.' },
+  { id: 'dominate', group: 'website', name: 'Dominate', setup: 1499, monthly: 997, note: 'Growth plus managed ads (ad spend paid by the client). Regular $2,499 + $1,497/mo.' },
+  { id: 'audit', group: 'website', name: 'Business Audit', setup: 25, monthly: 0, note: 'Credited toward setup if they buy within 30 days. Regular $49.' },
   { id: 'fix_free', group: 'leads', name: 'Fix List · free lead', setup: 0, monthly: 0, note: 'One free lead to prove the quality.' },
   { id: 'fix_pack', group: 'leads', name: 'Fix List · 10-lead pack', setup: 49, monthly: 0, note: 'One-time purchase, 10 ready-to-call leads.' },
-  { id: 'fix_founding', group: 'leads', name: 'Fix List Monthly · founding', setup: 0, monthly: 99, founding: 10, note: 'Normally $149/mo. Up to 4 leads every Monday. First 10.' },
-  { id: 'fix_monthly', group: 'leads', name: 'Fix List Monthly', setup: 0, monthly: 149, note: 'Up to 4 leads every Monday, max 3 buyers per lead.' },
+  { id: 'fix_founding', group: 'leads', name: 'Fix List Monthly · founding', setup: 0, monthly: 99, founding: 10, note: 'Normally $149/mo. Up to 25 leads a month, sent Mondays. First 10.' },
+  { id: 'fix_monthly', group: 'leads', name: 'Fix List Monthly', setup: 0, monthly: 149, note: 'Up to 25 leads a month, max 3 buyers per lead.' },
   { id: 'custom', group: 'custom', name: 'Custom price', setup: null, monthly: null, note: 'Enter what they actually agreed to pay.' },
 ];
 const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });

@@ -7,12 +7,12 @@ const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'S
 const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowHQ website form', places_research: 'Business research', manual: 'Added by hand' };
 // Who each lead is for (set by the lead bot). The offer, starter step and pay links come from the live pricing sheet.
 const FIT_NAMES = { all: 'Everyone', website: 'Needs a website', software: 'Has a site · needs software', flowfix: 'Wants more jobs · FlowFix List', chillpros: 'Chill Pros service' };
-const FIT_HINT = { website: 'No real website. Offer Launch ($599 + $297/mo) or start with the $25 Business Audit.', software: 'Has a website. Offer FlowHQ software ($149/mo): quotes, booking, invoices.', flowfix: 'Contractors. Offer FlowFix List: free lead, then $49 for 10 or $99/mo.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
+const FIT_HINT = { website: 'No real website. Offer Website Essentials ($299 + $99/mo) or Launch ($399 + $199/mo). Unsure? Start with the $25 Business Audit.', software: 'Has a website. Offer FlowHQ software ($59/mo): quotes, booking, invoices.', flowfix: 'Contractors. Offer FlowFix List: free lead, then $49 for 10 or $99/mo for up to 25.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
 const FIT_SHORT = { website: 'NEEDS WEBSITE', software: 'NEEDS SOFTWARE', flowfix: 'FLOWFIX BUYER', chillpros: 'CHILL PROS', job: 'REPAIR JOB' };
 const OFFERS = {
-  website: { offer: 'Launch website', price: '$599 setup + $297/mo', link: 'https://square.link/u/krOYY5X2', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
-  software: { offer: 'FlowHQ software', price: '$149/mo, no setup', link: '', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
-  flowfix: { offer: 'FlowFix List Monthly (founding)', price: '$99/mo, normally $149', link: 'https://square.link/u/KBiAGwpC', starter: 'FlowFix List 10-Lead Pack, $49', starterLink: 'https://square.link/u/VFHJnsj2' },
+  website: { offer: 'Launch website', price: '$399 setup + $199/mo (or Website Essentials $299 + $99/mo: https://square.link/u/167ETOaG)', link: 'https://square.link/u/7xkJCwa5', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
+  software: { offer: 'FlowHQ software', price: '$59/mo, no setup', link: '', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
+  flowfix: { offer: 'FlowFix List Monthly (founding)', price: '$99/mo for up to 25 leads, normally $149', link: 'https://square.link/u/KBiAGwpC', starter: 'FlowFix List 10-Lead Pack, $49', starterLink: 'https://square.link/u/VFHJnsj2' },
   chillpros: { offer: 'Chill Pros service call or maintenance plan', price: 'Quoted after a site visit', link: '', starter: '', starterLink: '' },
   job: { offer: 'Sell on FlowFix List', price: 'Up to 3 buyers per lead', link: '', starter: '', starterLink: '' } };
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
@@ -256,7 +256,7 @@ function leadDetail(l, d) {
 function pricing(l, plans, commission) {
   const groups = l.need === 'website' ? ['website', 'custom'] : l.need === 'leads' ? ['leads', 'custom'] : ['website', 'leads', 'custom'];
   const shown = plans.filter(p => groups.includes(p.group));
-  if (!shown.some(p => p.id === leadUI.plan)) leadUI.plan = (shown.find(p => p.id === (l.need === 'leads' ? 'fix_founding' : l.lane === 'hot' ? 'growth_founding' : 'launch') && !(p.founding && !p.spots_left)) || shown[0]).id;
+  if (!shown.some(p => p.id === leadUI.plan)) leadUI.plan = (shown.find(p => p.id === (l.need === 'leads' ? 'fix_founding' : l.lane === 'hot' ? 'growth' : 'launch') && !(p.founding && !p.spots_left)) || shown[0]).id;
   const setupIn = h('input', { type: 'number', min: 0, step: 1, placeholder: '0', 'aria-label': 'Up front, dollars' });
   const monthlyIn = h('input', { type: 'number', min: 0, step: 1, placeholder: '0', 'aria-label': 'Monthly, dollars' });
   const summary = h('p', { class: 'deal-summary', 'aria-live': 'polite' });

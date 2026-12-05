@@ -3,7 +3,7 @@ Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 202
 import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
 NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/work.html', 'Our work'), ('/site/audit.html', 'Business audit'), ('/site/legal.html', 'Terms')]
-LAUNCH = 'https://square.link/u/krOYY5X2'; FIX_MO = 'https://square.link/u/KBiAGwpC'; FIX_PACK = 'https://square.link/u/VFHJnsj2'; AUDIT = 'https://square.link/u/KdDrM41t'
+LAUNCH = 'https://square.link/u/7xkJCwa5'; ESSENTIALS = 'https://square.link/u/167ETOaG'; FIX_MO = 'https://square.link/u/KBiAGwpC'; FIX_PACK = 'https://square.link/u/VFHJnsj2'; AUDIT = 'https://square.link/u/KdDrM41t'
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
 
 def page(file, title, desc, body, active):
@@ -55,7 +55,7 @@ page('index.html', 'FlowHQ: websites, leads and business tools for service compa
     <p class="eyebrow">WHICH ONE IS FOR YOU?</p>
     <h2>Pick the line that sounds like your business.</h2>
     <div class="grid three">
-      <a class="card pick link" href="/site/pricing.html#launch"><span class="num">NO WEBSITE YET</span><h3>"Customers can't find me or book me online."</h3><p>A real website with a quote form and online booking, plus an owner screen that alerts your phone for every request.</p><span class="go">Launch from $599 →</span></a>
+      <a class="card pick link" href="/site/pricing.html#launch"><span class="num">NO WEBSITE YET</span><h3>"Customers can't find me or book me online."</h3><p>A real website with a quote form and online booking, plus an owner screen that alerts your phone for every request.</p><span class="go">Websites from $299 →</span></a>
       <a class="card pick link" href="/site/pricing.html#rescue"><span class="num">SITE BROKEN OR OUTDATED</span><h3>"My site is slow, broken or hacked."</h3><p>We clean it up, fix what's broken, secure it and get it working again.</p><span class="go">Site Rescue from $299 →</span></a>
       <a class="card pick link" href="/site/pricing.html#leads"><span class="num">NEED MORE WORK</span><h3>"I have open days and need more jobs."</h3><p>Pre-screened job leads from your service area. Each lead goes to 3 businesses at most.</p><span class="go">Leads from $49 →</span></a>
     </div>
@@ -99,21 +99,24 @@ def plan(id_, name, tag, price, per, reg, blurb, items, btn, href, extra=''):
 <h3>{name}</h3><p class="amt">{price}</p><p class="amt2">{per}</p><p>{blurb}</p><ul class="checks">{li}</ul>{extra}
 <div class="buy"><a class="btn" href="{href}">{btn}</a></div></article>'''
 plans = ''.join([
- plan('launch', 'Launch', 'FOUNDING PRICE', '$599 setup', '+ $297/mo once you\'re live', '$999 + $397/mo', 'Best if you don\'t have a real website yet.',
+ plan('essentials', 'Website Essentials', 'FOUNDING PRICE', '$299 setup', '+ $99/mo once you\'re live', '$499 + $129/mo', 'A professional website and nothing you don\'t need.',
+  ['Custom website for your trade, up to 5 pages, phone and laptop friendly', 'Contact and quote request form', 'An instant phone alert for every new request', 'Hosting, security updates and SSL included', 'Up to 30 minutes of small changes every month', 'Upgrade to Launch any time; your setup counts toward it'],
+  'Pay $299 and start', ESSENTIALS),
+ plan('launch', 'Launch', 'FOUNDING PRICE', '$399 setup', '+ $199/mo once you\'re live', '$699 + $249/mo', 'Best if you don\'t have a real website yet and want the owner screen too.',
   ['Custom website for your trade, up to 5 pages, phone and laptop friendly', 'Quote request form and online booking', 'Owner screen: requests, quotes, jobs, invoices and pay links', 'An instant phone alert for every new request', 'Hosting, security updates and SSL included', 'Up to 1 hour of small changes every month', 'Help setting up your Google Business Profile'],
-  'Pay $599 and start', LAUNCH),
- plan('growth', 'Growth', 'FOUNDING PRICE', '$999 setup', '+ $499/mo', '$1,999 + $797/mo', 'For businesses ready to turn more inquiries into booked jobs.',
+  'Pay $399 and start', LAUNCH),
+ plan('growth', 'Growth', 'FOUNDING PRICE', '$799 setup', '+ $397/mo', '$1,499 + $597/mo', 'For businesses ready to turn more inquiries into booked jobs.',
   ['Everything in Launch', 'We follow up on quotes that haven\'t been approved, for you', 'We ask happy customers for Google reviews, for you', 'Monthly performance report: requests, quotes, jobs and reviews', 'Up to 2 hours of changes every month', 'Quarterly check-in call'],
   'Book a call to start', '/site/book.html?plan=growth'),
- plan('dominate', 'Dominate', 'FOUNDING PRICE', '$1,499 setup', '+ $997/mo, plus ad spend', '$3,499 + $1,497/mo', 'The full system, built, connected and managed for you.',
+ plan('dominate', 'Dominate', 'FOUNDING PRICE', '$1,499 setup', '+ $997/mo, plus ad spend', '$2,499 + $1,497/mo', 'The full system, built, connected and managed for you.',
   ['Everything in Growth', 'Premium custom website with more pages and custom features', 'Brand kit: logo cleanup, colors and fonts used everywhere', 'Google Ads and Local Services Ads set up and managed (ad spend is paid by you to Google; management included)', 'Job leads every week from your service area', 'Monthly strategy call and performance review', 'Priority support: same-business-day replies', 'Up to 4 hours of changes every month'],
   'Book a call to start', '/site/book.html?plan=dominate'),
 ])
 small = ''.join([
- plan('software', 'Software only', 'FOUNDING PRICE', '$149/mo', 'no setup fee', '$199/mo', 'Already have a website you like? Keep it.',
+ plan('software', 'Software only', 'FOUNDING PRICE', '$59/mo', 'no setup fee', '$79/mo', 'Already have a website you like? Keep it.',
   ['Owner screen: requests, quotes, jobs, invoices, pay links', 'A quote form you can add to your current site', 'Phone alerts for new requests'], 'Book a call to start', '/site/book.html?plan=software'),
- plan('leads', 'Job leads', 'FOUNDING PRICE', '$99/mo', 'or try 10 leads for $49', '$149/mo', 'Pre-screened job leads: real people and businesses near you looking for your kind of work.',
-  ['Up to 4 new leads every Monday, for your trade and service area', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call', '30-day money-back guarantee on your first month'],
+ plan('leads', 'Job leads', 'FOUNDING PRICE', '$99/mo', 'or try 10 leads for $49', '$149/mo · 10 for $79', 'Pre-screened job leads: real people and businesses near you looking for your kind of work.',
+  ['Up to 25 leads a month, sent every Monday, for your trade and service area', 'Bad phone numbers or addresses replaced free', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call', '30-day money-back guarantee on your first month'],
   'Start $99/mo', FIX_MO, '<p class="mini"><a href="' + FIX_PACK + '">Or buy a one-time 10-lead pack for $49</a></p>'),
  plan('rescue', 'Site Rescue', 'FOUNDING PRICE', '$299', 'one time', '$499', 'Your site is broken, slow or hacked, and you want it fixed, not rebuilt.',
   ['Malware and spam pages removed, logins locked down', 'Broken pages, images and forms fixed', 'Plugins and themes updated, backups set up', 'Before-and-after report with screenshots'], 'Book a call to start', '/site/book.html?plan=rescue'),
@@ -124,20 +127,20 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
     <h1 class="h1-sm">Simple plans. Full price in writing.</h1>
     <div class="founding"><b>Founding prices:</b> the first 10 businesses on each plan get the prices below, locked for 12 months. After that, new customers pay the regular price shown in each card's corner.</div>
     <h2 class="h2-sm">Website plans</h2>
-    <div class="grid three plans">{plans}</div>
+    <div class="grid three plans plans-four">{plans}</div>
     <h2 class="h2-sm">Add-ons and smaller jobs</h2>
     <div class="grid three plans">{small}</div>
-    <div class="card check"><div><span class="tag-inline">START SMALL</span><h3>Business Audit · $25 introductory (regular $50)</h3><p>A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Delivered in 3 business days. Buy a plan within 30 days and the $25 counts toward your setup.</p></div><div class="buy"><a class="btn" href="{AUDIT}">Get my audit · $25</a><a class="mini" href="/site/audit.html">See what's in the audit</a></div></div>
+    <div class="card check"><div><span class="tag-inline">START SMALL</span><h3>Business Audit · $25 introductory (regular $49)</h3><p>A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Delivered in 3 business days. Buy a plan within 30 days and the $25 counts toward your setup.</p><p class="mini">Want a deeper plan? The <b>Strategy Audit</b> ($149 introductory, regular $199) adds competitor research, a call and a 90-day action plan. <a href="/site/book.html?plan=strategy">Book it</a>.</p></div><div class="buy"><a class="btn" href="{AUDIT}">Get my audit · $25</a><a class="mini" href="/site/audit.html">See what's in the audit</a></div></div>
     <h2 class="h2-sm">Why the prices are different</h2>
-    <table class="compare"><tr><th></th><th>Software</th><th>Launch</th><th>Growth</th><th>Dominate</th></tr>
-      <tr><td>Website built for you</td><td>—</td><td>✓</td><td>✓</td><td>✓ premium</td></tr>
-      <tr><td>Owner screen, quotes, invoices, pay links</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-      <tr><td>Quote follow-up and review requests (done for you)</td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
-      <tr><td>Monthly report</td><td>—</td><td>—</td><td>✓</td><td>✓ plus strategy call</td></tr>
-      <tr><td>Brand kit</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
-      <tr><td>Google Ads managed</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
-      <tr><td>Weekly job leads</td><td>add-on</td><td>add-on</td><td>add-on</td><td>✓ included</td></tr>
-      <tr><td>Changes each month</td><td>—</td><td>1 hr</td><td>2 hrs</td><td>4 hrs</td></tr></table>
+    <table class="compare"><tr><th></th><th>Software</th><th>Essentials</th><th>Launch</th><th>Growth</th><th>Dominate</th></tr>
+      <tr><td>Website built for you</td><td>—</td><td>✓</td><td>✓</td><td>✓</td><td>✓ premium</td></tr>
+      <tr><td>Owner screen, quotes, invoices, pay links</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Quote follow-up and review requests (done for you)</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
+      <tr><td>Monthly report</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>✓ plus strategy call</td></tr>
+      <tr><td>Brand kit</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+      <tr><td>Google Ads managed</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+      <tr><td>Weekly job leads</td><td>add-on</td><td>add-on</td><td>add-on</td><td>add-on</td><td>✓ included</td></tr>
+      <tr><td>Changes each month</td><td>—</td><td>30 min</td><td>1 hr</td><td>2 hrs</td><td>4 hrs</td></tr></table>
     <p class="secure">Secure checkout by Square: card, Apple Pay, Google Pay or bank transfer. Setup is paid before work starts; monthly plans start on launch day and are month to month. Bigger changes beyond your monthly hours are quoted before we start. Prices exclude sales tax where it applies.</p>
   </section>
   {CTA}''', '/site/pricing.html')
@@ -198,7 +201,7 @@ page('audit.html', 'Business Audit · FlowHQ', 'A written audit of your website,
     <p class="eyebrow">BUSINESS AUDIT</p>
     <h1 class="h1-sm">See your business the way customers do.</h1>
     <p class="lead">A written report on your website, Google listing and reviews. Every finding has a screenshot and a plain-English note underneath explaining what it means and how to fix it.</p>
-    <div class="founding"><b>$25 introductory price</b> (regular $50). Buy any FlowHQ plan within 30 days and the $25 counts toward your setup fee.</div>
+    <div class="founding"><b>$25 introductory price</b> (regular $49). Buy any FlowHQ plan within 30 days and the $25 counts toward your setup fee.</div>
     <h2 class="h2-sm">What's in the report</h2>
     <ol class="steps">
       <li><b>Your website on a phone and a laptop.</b> Screenshots of what customers see, with notes on what's broken, slow or confusing.</li>
