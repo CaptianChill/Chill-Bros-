@@ -18,7 +18,7 @@ const OFFERS = {
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
 const CATEGORIES = ['HVAC', 'Refrigeration', 'Cooking equipment', 'Auto', 'Other trades'];
 const leadUI = { target: '', fit: 'all', view: 'vetted', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
-const inViewCount = c => leadUI.view === 'all' || (leadUI.view === 'ready' ? c.reach : leadUI.view === 'new' ? c.reach && c.fresh : leadUI.view === 'verified' ? c.researched : c.posted);
+const inViewCount = c => leadUI.view === 'all' || (leadUI.view === 'ready' ? c.reach : leadUI.view === 'new' ? c.reach && c.fresh : leadUI.view === 'verified' ? c.researched : leadUI.view === 'vetted' ? c.vetted : c.posted);
 const isFresh = l => l.created_at && Date.now() - Date.parse(String(l.created_at).replace(' ', 'T')) < 48 * 3600e3;
 const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const stageNames = () => leadUI.section === 'job' ? JOB_STAGE_NAMES : LEAD_STAGE_NAMES;
@@ -75,8 +75,8 @@ function drawLeads(root, keepDetail = false) {
     h('span', {}, h('b', { text: 'Lead bot' }), ` checks ${total.toLocaleString()} records. ${sum(c=>c.researched)} source-checked opportunities; ${solid} close-ready. Public requests and project prospects are labeled separately.${d.bot ? ' Last run ' + when(d.bot.created_at) + '.' : ''}`),
     h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { const r = await api('/api/hub/grade', {}); await loadLeads(); toast(`Lead bot ran. ${r.changed} leads re-graded.`); }) }, 'Re-grade now'),
     null);
-  const guide = h('section', { class: 'hub-guide', 'aria-label': 'Sales steps' },
-    h('div', {}, h('p', { class: 'eyebrow', text: 'SALES IN 5 STEPS' }), h('h2', { text: 'Pick, call, quote, build, launch.' })),
+  const guide = h('details', { class: 'hub-guide', 'aria-label': 'Sales steps' },
+    h('summary', {}, h('span', { class: 'eyebrow', text: 'SALES IN 5 STEPS' }), ' Pick, call, quote, build, launch.'),
     h('ol', {},
       h('li', {}, h('b', { text: '1. Pick a target' }), h('span', { text: 'Start at "Who to call first": broken websites, then no website, outdated websites, businesses asking for customers. Every lead shows what we found. Open the bots under Lead bots to find more.' })),
       h('li', {}, h('b', { text: '2. Call or email' }), h('span', { text: 'Open the lead. Read "What we found" and open with it, then use the script. No answer? Copy the text or email.' })),

@@ -128,7 +128,7 @@ const researchUntil=op=>op.ready?new Date(Math.min(Date.parse(op.research.expire
 const colVals = f => COLS.split(',').map(c => f[c]);
 async function hubMeta() {
   const [counts, totals, founding, customers, version] = await Promise.all([
-    q(`SELECT kind,lane,stage,source_system,category,fit,(tier='solid' AND complete=1) posted,(research_ready=1 AND research_valid_until>now() AND tier NOT IN('blocked','dupe')) researched,${REACH} reach,(created_at::timestamptz > now()-interval '48 hours') fresh,count(*)::int n FROM leads GROUP BY 1,2,3,4,5,6,7,8,9,10`),
+    q(`SELECT kind,lane,stage,source_system,category,fit,(tier='solid' AND complete=1) posted,(research_ready=1 AND research_valid_until>now() AND tier NOT IN('blocked','dupe')) researched,${REACH} reach,(created_at::timestamptz > now()-interval '48 hours') fresh,(vetted=1) vetted,count(*)::int n FROM leads GROUP BY 1,2,3,4,5,6,7,8,9,10,11`),
     one("SELECT count(*)::int customers,coalesce(sum(monthly_cents),0)::int mrr,coalesce(sum(setup_cents),0)::int upfront FROM leads WHERE kind='prospect' AND stage='closed'"),
     q("SELECT plan,count(*)::int n FROM leads WHERE stage='closed' GROUP BY 1"),
     q("SELECT l.id,l.name,l.client_id,l.plan,l.setup_cents,l.monthly_cents,l.closed_at,(SELECT count(*)::int FROM leads j WHERE j.kind='job' AND j.assigned_client=l.client_id AND l.client_id IS NOT NULL) leads_assigned FROM leads l WHERE l.kind='prospect' AND l.stage='closed' ORDER BY l.closed_at,l.id"),
@@ -356,13 +356,13 @@ async function dueBots(now = new Date()) {
 }
 
 // Website check bot: priority trades first, then anything never checked or checked over 30 days ago.
-async function siteBot() {
+async function siteBot({ seconds = 120, checks = 60, newFirst = false } = {}) {
   // Step 1: find websites for prospects that have none listed (newest businesses and priority trades first).
   // Works in batches for up to ~2.5 minutes per run, so each run vets as many businesses as it can.
   const t0 = Date.now(), found = [];
-  while (Date.now() - t0 < 120000) {
+  while (Date.now() - t0 < seconds * 1000) {
     const noSite = await q(`SELECT id,name,email FROM leads WHERE kind='prospect' AND coalesce(website,'')='' AND web_search_at IS NULL AND fit NOT IN ('chillpros','job') AND dnc=0
-      AND source_system IN ('tx_new_business','tx_licenses','osm_trades','leadbiz_buyers','manual') ORDER BY (source_system='tx_new_business') DESC, (${INDUSTRY_BONUS}) DESC, id DESC LIMIT 30`);
+      AND source_system IN ('tx_new_business','tx_licenses','osm_trades','leadbiz_buyers','manual') ORDER BY (source_system='tx_new_business') DESC, (${INDUSTRY_BONUS}) DESC, (coalesce(phone,'')<>'') DESC, id DESC LIMIT 30`);
     if (!noSite.length) break;
     const batch = await findWebsites(noSite);
     found.push(...batch);
@@ -373,13 +373,35 @@ async function siteBot() {
   }
   // Step 2: check websites, record the finding, and fill in phone/email from the site when we don't have them.
   const due2 = await q(`SELECT id,website FROM leads WHERE kind='prospect' AND coalesce(website,'')<>'' AND fit NOT IN ('chillpros','job') AND dnc=0
-    AND (site_checked_at IS NULL OR site_checked_at < now()-interval '30 days') ORDER BY site_checked_at NULLS FIRST, (${INDUSTRY_BONUS}) DESC, id DESC LIMIT 60`);
+    AND (site_checked_at IS NULL OR site_checked_at < now()-interval '30 days') ORDER BY site_checked_at NULLS FIRST, ${newFirst ? "(source_system='tx_new_business') DESC, " : ''}(${INDUSTRY_BONUS}) DESC, id DESC LIMIT ${Math.min(Math.max(1, checks | 0), 60)}`);
   const results = await checkSites(due2);
   if (results.length) await q(`UPDATE leads l SET site_status=x.status,site_finding=x.finding,site_checked_at=now(),
     phone=CASE WHEN coalesce(l.phone,'')='' THEN coalesce(x.phone,'') ELSE l.phone END, email=CASE WHEN coalesce(l.email,'')='' THEN coalesce(x.email,'') ELSE l.email END
     FROM jsonb_to_recordset($1::jsonb) AS x(id integer,status text,finding text,phone text,email text) WHERE l.id=x.id`, JSON.stringify(results));
   const n = s => results.filter(r => r.status === s).length;
   return { found: results.length, saved: n('broken') + n('outdated'), broken: n('broken'), outdated: n('outdated'), ok: n('ok'), searched: found.length, sites_found: found.filter(f => f.website).length, contacts: results.filter(r => r.phone || r.email).length, failed: [] };
+}
+
+// Campaign audiences: the uncontacted prospects tagged with a campaign's targets, best fit first
+// (has an email, then vet score). "Find 10" runs the bots that create that kind of lead when fewer than 10 are ready.
+const CAMPAIGN_WHERE = `kind='prospect' AND dnc=0 AND tier NOT IN('blocked','dupe') AND stage='new' AND target = ANY($1)
+  AND (coalesce(email,'')<>'' OR coalesce(phone,'')<>'') AND id NOT IN (SELECT lead_id FROM outreach_log WHERE campaign=$2)`;
+const LEAD_COLS = 'id,name,email,phone,website,contact_name,trade,category,address,finding,target,target_score,vet_score';
+const campaignRows = (targets, camp, limit = 10, offset = 0) => q(`SELECT ${LEAD_COLS} FROM leads WHERE ${CAMPAIGN_WHERE}
+  ORDER BY (coalesce(email,'')<>'') DESC, vet_score DESC, target_score DESC, id DESC LIMIT ${limit | 0} OFFSET ${Math.max(0, offset | 0)}`, targets, camp);
+async function campaignFind(targets, camp) {
+  const ready = async () => Number((await one(`SELECT count(*) n FROM leads WHERE ${CAMPAIGN_WHERE} AND coalesce(email,'')<>''`, targets, camp)).n);
+  const before = await ready(), did = [];
+  if (before < 10) {
+    if (targets.includes('new_business')) { const r = await runBots(['permits'], 'campaign'); did.push(`New business bot added ${r.permits?.saved || 0}`); }
+    if (targets.some(t => ['broken_site', 'no_site', 'outdated_site', 'unchecked', 'new_business'].includes(t))) {
+      const r = await siteBot({ seconds: 35, checks: 40, newFirst: targets.includes('new_business') });
+      did.push(`Website bot searched ${r.searched} businesses and checked ${r.found} sites`);
+      await q(TARGET_SQL); await q(VET_SQL);
+      await q("INSERT INTO bot_runs(bot,detail) VALUES('lead_bots',$1)", JSON.stringify({ sites: r, by: 'campaign' }));
+    }
+  }
+  return { added: (await ready()) - before, did };
 }
 
 async function runBots(which, who) {
@@ -743,15 +765,25 @@ export default async function handler(req, res) {
     // Outreach campaigns (owner): who to send to, log each send, optional server-side email once a sender is set up.
     if (path === '/api/campaign/audience' && req.method === 'GET') {
       owner(user); const camp = clean(url.searchParams.get('campaign') || '', 40), step = Number(url.searchParams.get('step')) || 1;
-      const targets = String(url.searchParams.get('targets') || '').split(',').filter(t => TARGETS[t]);
-      const base = `kind='prospect' AND dnc=0 AND tier NOT IN('blocked','dupe')`;
-      const rows = step === 1
-        ? await q(`SELECT id,name,email,phone,website,contact_name,trade,category,address,finding,target,target_score FROM leads WHERE ${base} AND stage='new' AND target = ANY($1) AND id NOT IN (SELECT lead_id FROM outreach_log WHERE campaign=$2) ORDER BY target_score DESC, id DESC LIMIT 100`, targets, camp)
-        : await q(`SELECT l.id,l.name,l.email,l.phone,l.website,l.contact_name,l.trade,l.category,l.address,l.finding,l.target,l.target_score FROM leads l WHERE ${base} AND l.stage='contacted'
+      const targets = String(url.searchParams.get('targets') || '').split(',').filter(t => TARGETS[t]), offset = Number(url.searchParams.get('offset')) || 0;
+      const rows = step === 1 ? await campaignRows(targets, camp, 10, offset)
+        : await q(`SELECT ${LEAD_COLS.split(',').map(c => 'l.' + c).join(',')} FROM leads l WHERE kind='prospect' AND dnc=0 AND l.stage='contacted'
             AND EXISTS (SELECT 1 FROM outreach_log o WHERE o.lead_id=l.id AND o.campaign=$1 AND o.step=$2 AND o.created_at < now()-interval '3 days')
-            AND NOT EXISTS (SELECT 1 FROM outreach_log o WHERE o.lead_id=l.id AND o.campaign=$1 AND o.step=$3) ORDER BY l.target_score DESC LIMIT 100`, camp, step - 1, step);
+            AND NOT EXISTS (SELECT 1 FROM outreach_log o WHERE o.lead_id=l.id AND o.campaign=$1 AND o.step=$3) ORDER BY l.vet_score DESC LIMIT 40`, camp, step - 1, step);
+      const total = step === 1 ? Number((await one(`SELECT count(*) n FROM leads WHERE ${CAMPAIGN_WHERE}`, targets, camp)).n) : rows.length;
       const sentToday = (await one("SELECT count(*)::int n FROM outreach_log WHERE channel='email_auto' AND created_at > now()-interval '24 hours'")).n;
-      return json(200, { rows, sender: Boolean(process.env.RESEND_API_KEY && process.env.OUTREACH_FROM), sent_today: sentToday, daily_cap: 40 });
+      return json(200, { rows, total, offset, sender: Boolean(process.env.RESEND_API_KEY && process.env.OUTREACH_FROM), sent_today: sentToday, daily_cap: 40 });
+    }
+    if (path === '/api/campaign/find' && req.method === 'POST') {
+      owner(user); const camp = clean(b.campaign, 40) || fail(400, 'Campaign missing.');
+      const targets = (Array.isArray(b.targets) ? b.targets : []).filter(t => TARGETS[t]); if (!targets.length) fail(400, 'Campaign has no targets.');
+      return json(200, await campaignFind(targets, camp));
+    }
+    if (path === '/api/campaign/counts' && req.method === 'GET') {
+      owner(user);
+      const rows = await q(`SELECT target, count(*)::int n, count(*) FILTER (WHERE coalesce(email,'')<>'')::int with_email FROM leads
+        WHERE kind='prospect' AND dnc=0 AND tier NOT IN('blocked','dupe') AND stage='new' AND (coalesce(email,'')<>'' OR coalesce(phone,'')<>'') GROUP BY 1`);
+      return json(200, { counts: Object.fromEntries(rows.map(r => [r.target, { n: r.n, email: r.with_email }])) });
     }
     if (path === '/api/campaign/sent' && req.method === 'POST') {
       owner(user); const l = await one('SELECT id,notes,stage,dnc FROM leads WHERE id=$1', Number(b.lead_id)) || fail(404, 'Lead not found.');

@@ -20,6 +20,9 @@ function h(tag, attrs = {}, ...kids) {
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
   return el;
 }
+// Screens build their children with optional parts (cond ? el : null). Skip those empty slots
+// everywhere instead of printing the word "null" on the page.
+{ const rc = Element.prototype.replaceChildren; Element.prototype.replaceChildren = function (...k) { return rc.apply(this, k.flat().filter(x => x !== null && x !== undefined && x !== false)); }; }
 const field = (label, input) => { const id = input.id || ('f' + Math.random().toString(36).slice(2)); input.id = id; return [h('label', { for: id, text: label }), input]; };
 const when = t => {
   if(!t)return '';let value=String(t).replace(' ','T');

@@ -43,20 +43,27 @@ async function fetchSite(url) {
 export async function checkSites(leads, concurrency = 8) {
   const out = []; let i = 0;
   await Promise.all(Array.from({ length: concurrency }, async () => {
-    while (i < leads.length) { const l = leads[i++]; const url = /^https?:\/\//i.test(l.website) ? l.website : 'https://' + l.website; const r = await fetchSite(url); out.push({ id: l.id, ...judgeSite(r), ...(r.html ? extractContacts(r.html) : { phone: '', email: '' }) }); }
+    while (i < leads.length) { const l = leads[i++]; const url = /^https?:\/\//i.test(l.website) ? l.website : 'https://' + l.website; const r = await fetchSite(url); out.push({ id: l.id, ...judgeSite(r), ...(r.html ? extractContacts(r.html, r.finalUrl || url) : { phone: '', email: '' }) }); }
   }));
   return out;
 }
 
 // Pull a phone number and email from a business's own homepage (public contact details they publish).
-const BAD_EMAIL = /(example\.|sentry|wixpress|godaddy|domain|\.png|\.jpg|\.gif|\.webp|@2x|your(email|name)|email@|name@|user@)/i;
-export function extractContacts(html = '') {
+const BAD_EMAIL = /(example\.|sentry|wixpress|godaddy|domain|\.png|\.jpg|\.gif|\.webp|@2x|your(email|name)|email@|name@|user@|johnsmith@|johndoe@|test@|^impallari@|@qq\.com$|@mysite\.|@yoursite\.|@company\.)/i;
+// Only trust an email the business itself publishes: one on its own domain, or one in a mailto: link.
+// Emails buried in page text or code (font credits, theme authors, placeholders) are skipped: one of those
+// once sent an outreach email to a font designer instead of an HVAC company.
+const host = u => { try { return new URL(/^https?:/i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
+export function extractContacts(html = '', site = '') {
   const tel = /href=["']?tel:([+\d().\s-]{10,20})/i.exec(html)?.[1];
-  const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ');
+  const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
   const raw = tel || /\(?\b([2-9]\d{2})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b/.exec(text)?.[0] || '';
   const d = raw.replace(/\D/g, '').slice(-10);
   const phone = /^[2-9]\d{9}$/.test(d) ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : '';
-  const emails = [...html.matchAll(/(?:mailto:)?([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/gi)].map(m => m[1].toLowerCase()).filter(e => !BAD_EMAIL.test(e));
+  const own = host(site);
+  const mailto = [...html.matchAll(/mailto:([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/gi)].map(m => m[1].toLowerCase());
+  const onSite = own ? [...text.matchAll(/([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/gi)].map(m => m[1].toLowerCase()).filter(e => e.split('@')[1].replace(/^www\./, '') === own) : [];
+  const emails = [...onSite, ...mailto].filter(e => !BAD_EMAIL.test(e));
   return { phone, email: emails[0] || '' };
 }
 

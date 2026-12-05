@@ -15,7 +15,10 @@ assert.deepEqual(extractContacts('<a href="tel:210-555-1234">Call</a> <a href="m
 assert.ok(domainGuesses("Joe's Towing LLC").includes('joestowing.com'));
 assert.ok(pageNamesBusiness('<title>Joe Towing San Antonio</title>', "Joe's Towing LLC"));
 assert.ok(!pageNamesBusiness('<title>Domain parked</title>', "Joe's Towing LLC"));
-console.log('website finder tests: 4 passed');
+assert.equal(extractContacts('<p>Font by Pablo impallari@gmail.com</p>', 'https://greenhvac.com').email, '');
+assert.equal(extractContacts('<p>Email us: office@greenhvac.com</p>', 'https://www.greenhvac.com/').email, 'office@greenhvac.com');
+assert.equal(extractContacts('<a href="mailto:johnsmith@gmail.com">x</a>').email, '');
+console.log('website finder tests: 7 passed');
 import { emailDomain } from '../lib/site-check.js';
 assert.equal(emailDomain('info@valenzuelashvac.com'), 'valenzuelashvac.com'); assert.equal(emailDomain('joe@gmail.com'), ''); assert.equal(emailDomain(''), '');
 console.log('email domain tests: 3 passed');
