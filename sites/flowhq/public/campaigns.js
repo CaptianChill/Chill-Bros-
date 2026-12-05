@@ -65,7 +65,7 @@ async function drawCampaign(root) {
   const mark = async (l, channel) => { await api('/api/campaign/sent', { lead_id: l.id, campaign: c.id, step: campUI.step, channel }); };
   const row = l => {
     const m = msg(l), done = h('span', { class: 'muted small' });
-    const mailto = `mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body + '\n\n--\nFlowHQ, a dba of Chill Professionals LLC\nReply "stop" and I won\'t email again.')}`;
+    const mailto = `mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body + '\n\n--\nFlowHQ, a dba of Chill Professionals LLC\n15226 Preston Pass, San Antonio, TX 78247\nReply "stop" and I won\'t email again.')}`;
     return h('div', { class: 'camp-row' },
       h('div', {}, h('b', { text: l.name }), h('small', { text: [l.email, l.phone, TARGET_LABEL[l.target]].filter(Boolean).join(' · ') }), l.finding ? h('small', { class: 'finding-line', text: l.finding }) : null),
       h('div', { class: 'camp-actions' },

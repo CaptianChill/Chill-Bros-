@@ -766,7 +766,7 @@ export default async function handler(req, res) {
       const sentToday = (await one("SELECT count(*)::int n FROM outreach_log WHERE channel='email_auto' AND created_at > now()-interval '24 hours'")).n;
       const items = (Array.isArray(b.items) ? b.items : []).slice(0, Math.max(0, 40 - sentToday));
       const camp = clean(b.campaign, 40) || fail(400, 'Campaign missing.'), step = Number(b.step) || 1;
-      const footer = `\n\n--\nFlowHQ, a dba of Chill Professionals LLC · ${process.env.OUTREACH_ADDRESS || ''}\nReply "stop" and I won't email again.`;
+      const footer = `\n\n--\nFlowHQ, a dba of Chill Professionals LLC · ${process.env.OUTREACH_ADDRESS || '15226 Preston Pass, San Antonio, TX 78247'}\nReply "stop" and I won't email again.`;
       let sent = 0; const failed = [];
       for (const it of items) {
         const l = await one("SELECT id,email,dnc,stage FROM leads WHERE id=$1 AND dnc=0 AND email<>''", Number(it.lead_id));
