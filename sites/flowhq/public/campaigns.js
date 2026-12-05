@@ -1,0 +1,92 @@
+// Campaigns (owner): pick a campaign, see the leads it fits right now, and send. One click per lead opens your email
+// with the message filled in; the server can send automatically once an email sender is set up (RESEND_API_KEY).
+const WEB = 'flowhq-orpin.vercel.app/site';
+const SIG = '\n\nB.M., Founder, FlowHQ';
+const CAMPAIGNS = [
+  { id: 'broken', name: 'Broken website rescue', kind: 'email', targets: ['broken_site'], ad: 'D', offer: 'Website small fix $149 · Site Rescue $299',
+    steps: [{ subject: 'your website is down', body: 'Hi {first},\n\nI was looking up {business} and noticed {finding} Customers who search for you right now hit that page and call the next company on the list.\n\nI fix sites like this for service businesses. Most are back up within 2 business days, starting at $149. If it needs more, I\'ll tell you the price before I touch anything.\n\nWant me to send you a screenshot of what customers are seeing?' }] },
+  { id: 'nosite', name: 'No website? Get found', kind: 'email', targets: ['no_site'], ad: 'A', offer: 'Website Essentials $299 + $99/mo',
+    steps: [{ subject: 'quick question about {business}', body: 'Hi {first},\n\nI couldn\'t find a website for {business}, only your listing. When people search for {trade} in your area, most call whoever has a site they can request service from.\n\nI build websites for service businesses with a quote form and a phone alert for every request. Setup is $299 and it\'s $99 a month after that. No contract, and you see a design in your colors before you pay anything.\n\nWorth a 10-minute call this week?' }] },
+  { id: 'outdated', name: 'Outdated website audit', kind: 'email', targets: ['outdated_site'], ad: 'D', offer: '$25 Business Audit → Launch',
+    steps: [{ subject: 'something I noticed on your website', body: 'Hi {first},\n\nI took a look at your website and noticed {finding} On a phone, that\'s usually where people give up and call someone else.\n\nFor $25 I\'ll send you a written audit with screenshots and the fixes in order, done in 3 business days: https://square.link/u/KdDrM41t\n\nIf you\'d rather I just handle it, I can walk you through our plans instead.' }] },
+  { id: 'seeking', name: 'Fill open days (leads)', kind: 'email', targets: ['seeking'], ad: 'C', offer: 'Job leads: 10 for $49 · $99/mo',
+    steps: [{ subject: 'saw you\'re looking for more work', body: 'Hi {first},\n\nI saw {business} is looking for more customers. I find local job opportunities for {trade} businesses: homes and companies near you that show a recent sign they need your kind of work. Each comes with contact details and a line to open the call.\n\nTry 10 for $49, or up to 25 a month for $99. They\'re researched opportunities, not guaranteed jobs, and bad contact details are replaced free.\n\nWant a free sample one first?' }] },
+  { id: 'newbiz', name: 'New business starter', kind: 'email', targets: ['new_business'], ad: 'A', offer: 'Essentials $299 + digital card $49',
+    steps: [{ subject: 'congrats on opening {business}', body: 'Hi {first},\n\nCongrats on getting {business} going. The first few months are when people decide who they call, and most look you up online first.\n\nI can get you a professional website with a quote form and phone alerts for $299 setup and $99 a month. A digital business card with a QR code for your truck is $49.\n\nWant me to put together a free design so you can see it first?' }] },
+];
+const FOLLOW = [{ subject: 're: {subject}', body: 'Hi {first}, just making sure this didn\'t get buried. The short version: {short} I can fix it fast at a fixed price. Should I send details, or is now a bad time?' },
+  { subject: 'closing the loop', body: 'Hi {first}, I won\'t keep filling your inbox. If {business} ever needs a website, Google profile help or more local work, the prices are all here: ' + WEB + '/pricing.html. Wishing you a busy season.' }];
+const POSTS = [
+  { id: 'fb', name: 'Facebook groups post', where: 'Local business owner and contractor groups. Read the rules; once a week at most.', text: 'Service business owners: quick free check you can do in 30 seconds.\n\nGoogle your own business name on your phone and tap your website. Does it load? Can you tap your phone number? Is there a way to ask for a quote?\n\nIf any of those is broken, you are losing calls to it. Comment or message me and I\'ll look at yours for free. I ran an HVAC company for years before building FlowHQ, so I know what a missed call costs.' },
+  { id: 'li', name: 'Alignable / LinkedIn post', where: 'Your profile and local business groups.', text: 'I spent about 15 years in the service trades and ran my own HVAC company. When things got slow, I built the tools I wished I\'d had: a website customers can book from, simple quotes and pay links, and a way to find local businesses that need my kind of work.\n\nNow I set the same system up for other service businesses through FlowHQ. Websites start at $299, and there\'s a $25 audit if you just want to know what\'s costing you calls.\n\nKnow a contractor or shop owner tired of missing calls? I\'d appreciate the intro. I also pay referral partners: ' + WEB + '/partners.html' },
+  { id: 'cl', name: 'Craigslist services ad', where: 'Services › Small biz ads, your city.', text: 'Websites for contractors and service businesses, from $299\n\nWebsite with a quote form and instant phone alerts for every request. Hosting included, month to month, no contract. Already have a site that\'s broken or slow? Fixes from $149. Not sure what you need? A $25 written audit shows what\'s costing you calls. Built by a former HVAC business owner. ' + WEB },
+  { id: 'nd', name: 'Nextdoor business post', where: 'Your Nextdoor business page.', text: 'Local service business owners: if your website is broken, out of date or doesn\'t exist, I can help this week. Fixes start at $149 and new websites at $299 with a quote form and phone alerts. I\'m a local former HVAC business owner, and I\'ll look at yours for free first. ' + WEB },
+  { id: 'partner', name: 'Referral partner email', where: 'Accountants, insurance agents, wrap shops, commercial real estate agents.', text: 'Subject: a referral fee for your service-business clients\n\nYou work with a lot of local service businesses, so I\'ll keep this short. I help contractors, tow companies and shops get a working website, show up on Google and get paid faster. I ran an HVAC company for years, so I speak their language.\n\nWhen a client you send signs up, I pay you $50 to $200 depending on the plan, after their first month clears. You never have to sell anything, just make the introduction.\n\nDetails and sign-up: ' + WEB + '/partners.html' + SIG },
+];
+const ADS_URL = 'https://claude.ai/artifact/6j3gfdTZ8YAiaJDysiZAui';
+const campUI = { id: null, step: 1, data: null };
+const fill = (tpl, l, extra = {}) => tpl.replace(/\{(\w+)\}/g, (_, k) => ({
+  first: (l.contact_name || '').split(' ')[0] || 'there', business: l.name, trade: (l.trade || l.category || 'service').replace(/_/g, ' ').toLowerCase(),
+  finding: (l.finding || '').replace(/^Their website/, 'your website').replace(/^./, c => c.toLowerCase()), short: (l.finding || '').split(/[.;]/)[0] + '.', ...extra })[k] ?? '');
+function campaignsPanel() {
+  const root = h('div', { id: 'camp-root', class: 'campaigns' });
+  campUI.id ? drawCampaign(root) : drawCampaignList(root);
+  return root;
+}
+async function drawCampaignList(root) {
+  const stats = await api('/api/campaign/stats').then(r => r.stats).catch(() => []);
+  const sent = id => stats.filter(s => s.campaign === id).reduce((a, s) => a + s.n, 0);
+  root.replaceChildren(
+    h('p', { class: 'eyebrow', text: 'CAMPAIGNS' }), h('h1', { class: 'display-title', text: 'Pick a campaign. Send it to the right people.' }),
+    h('p', { class: 'muted', text: 'Each email campaign pulls the leads that need that exact service right now, from the Lead Hub targets the bots keep updating. Open one to see who it goes to, then send.' }),
+    h('h2', { text: 'Email campaigns' }),
+    h('div', { class: 'camp-grid' }, CAMPAIGNS.map(c => h('button', { type: 'button', class: 'camp-card', onclick: () => { campUI.id = c.id; campUI.step = 1; drawCampaign(root); } },
+      h('b', { text: c.name }), h('span', { text: c.offer }), h('small', { text: `Goes to: ${c.targets.map(t => (TARGET_LABEL[t] || t)).join(', ')} · Ad ${c.ad} · ${sent(c.id)} sent so far` })))),
+    h('h2', { text: 'Posts and partner outreach' }),
+    h('div', { class: 'camp-grid' }, POSTS.map(p => h('div', { class: 'camp-card' }, h('b', { text: p.name }), h('small', { text: p.where }),
+      h('pre', { class: 'camp-text', text: p.text }), h('button', { type: 'button', class: 'small', onclick: () => copyText(p.text, 'Post copied. Paste it in.') }, 'Copy')))),
+    h('h2', { text: 'Ads' }),
+    h('p', {}, 'Ad images A to F (with day-7 paid ad text) are on the ad canvas: ', h('a', { href: ADS_URL, target: '_blank', rel: 'noopener', text: 'open the ads ↗' }), '. Start paid ads only after one email campaign gets replies.'));
+}
+const TARGET_LABEL = { broken_site: 'Broken website', no_site: 'No website', outdated_site: 'Outdated website', seeking: 'Looking for customers', new_business: 'Newly opened' };
+function copyText(t, msg) { navigator.clipboard.writeText(t).then(() => toast(msg), () => toast('Copy failed. Select the text and copy it.', true)); }
+async function drawCampaign(root) {
+  const c = CAMPAIGNS.find(x => x.id === campUI.id);
+  root.replaceChildren(h('p', { class: 'muted', text: 'Loading who this goes to…' }));
+  const d = await api(`/api/campaign/audience?campaign=${c.id}&step=${campUI.step}&targets=${c.targets.join(',')}`);
+  const tpl = campUI.step === 1 ? c.steps[0] : FOLLOW[campUI.step - 2];
+  const withEmail = d.rows.filter(l => l.email), phoneOnly = d.rows.filter(l => !l.email && l.phone);
+  const msg = l => ({ subject: fill(tpl.subject, l, { subject: fill(c.steps[0].subject, l) }), body: fill(tpl.body, l, { subject: fill(c.steps[0].subject, l) }) + (campUI.step === 3 ? '' : SIG) });
+  const mark = async (l, channel) => { await api('/api/campaign/sent', { lead_id: l.id, campaign: c.id, step: campUI.step, channel }); };
+  const row = l => {
+    const m = msg(l), done = h('span', { class: 'muted small' });
+    const mailto = `mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body + '\n\n--\nFlowHQ, a dba of Chill Professionals LLC\nReply "stop" and I won\'t email again.')}`;
+    return h('div', { class: 'camp-row' },
+      h('div', {}, h('b', { text: l.name }), h('small', { text: [l.email, l.phone, TARGET_LABEL[l.target]].filter(Boolean).join(' · ') }), l.finding ? h('small', { class: 'finding-line', text: l.finding }) : null),
+      h('div', { class: 'camp-actions' },
+        h('a', { class: 'btn small', href: mailto, onclick: () => { setTimeout(() => action(async () => { await mark(l, 'email'); done.textContent = 'Logged as sent ✓'; })(), 400); } }, 'Open email'),
+        h('button', { type: 'button', class: 'ghost small', onclick: () => copyText(`Subject: ${m.subject}\n\n${m.body}`, 'Email copied.') }, 'Copy'), done));
+  };
+  const steps = h('div', { class: 'view-bar', role: 'group', 'aria-label': 'Which email' }, [1, 2, 3].map(s => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(campUI.step === s), onclick: () => { campUI.step = s; drawCampaign(root); } }, s === 1 ? 'Email 1: first touch' : s === 2 ? 'Email 2: follow-up (3 days)' : 'Email 3: last touch')));
+  const auto = d.sender
+    ? h('button', { type: 'button', onclick: action(async () => { const items = withEmail.map(l => ({ lead_id: l.id, ...msg(l) })); const r = await api('/api/campaign/send', { campaign: c.id, step: campUI.step, items }); toast(`Sent ${r.sent}.${r.failed.length ? ' ' + r.failed.length + ' failed.' : ''}${r.capped ? ' Daily limit of 40 reached; the rest go tomorrow.' : ''}`); drawCampaign(root); }) }, `Send to all ${withEmail.length} now (${d.daily_cap - d.sent_today} left today)`)
+    : h('p', { class: 'note' }, h('b', { text: 'Automatic sending is off. ' }), 'For now, click Open email on each lead: your email app opens with the message filled in, you press send, and FlowHQ logs it. To let FlowHQ send for you, connect an email sender after the domain is bought (a Resend account on your domain).');
+  root.replaceChildren(
+    h('button', { type: 'button', class: 'ghost small', onclick: () => { campUI.id = null; drawCampaignList(root); } }, '← All campaigns'),
+    h('p', { class: 'eyebrow', text: 'CAMPAIGN' }), h('h1', { class: 'display-title', text: c.name }),
+    h('p', { class: 'muted', text: `Offer: ${c.offer}. Goes to leads tagged ${c.targets.map(t => TARGET_LABEL[t]).join(', ')}${campUI.step === 1 ? ' that nobody has contacted yet' : ' who got the last email 3+ days ago and have not replied'}. Matching image: Ad ${c.ad}.` }),
+    steps,
+    h('details', { class: 'deliver-steps' }, h('summary', { text: 'How to run it' }), h('ol', {},
+      h('li', { text: 'Send 20 to 40 a day at most, from your own email, Monday to Friday mornings.' }),
+      h('li', { text: 'Call the "phone only" leads below with the same opener.' }),
+      h('li', { text: 'Anyone who replies: open them in the Lead Hub, move them to Interested and send the quote.' }),
+      h('li', { text: 'Anyone who says stop: mark them Do not contact in the Lead Hub. They never show here again.' }),
+      h('li', { text: 'After 3 days, switch to Email 2 here. After 5 more, Email 3.' }))),
+    h('section', { class: 'card camp-preview' }, h('p', { class: 'eyebrow', text: 'THE MESSAGE' }), h('b', { text: 'Subject: ' + tpl.subject }), h('pre', { class: 'camp-text', text: tpl.body + SIG })),
+    auto,
+    h('h2', { text: `${withEmail.length} ready to email` }),
+    withEmail.length ? h('div', { class: 'camp-list' }, withEmail.map(row)) : h('p', { class: 'muted', text: 'No one with an email fits this step right now. Run the lead bots, or try another campaign.' }),
+    phoneOnly.length ? h('details', { class: 'deliver-steps' }, h('summary', { text: `${phoneOnly.length} with a phone only: call them` }),
+      h('div', { class: 'camp-list' }, phoneOnly.map(l => { const done = h('span', { class: 'muted small' }); return h('div', { class: 'camp-row' }, h('div', {}, h('b', { text: l.name }), h('small', { text: l.phone }), l.finding ? h('small', { class: 'finding-line', text: l.finding }) : null),
+        h('div', { class: 'camp-actions' }, h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { await mark(l, 'call'); done.textContent = 'Logged ✓'; }) }, 'Log call'), done)); }))) : null);
+}

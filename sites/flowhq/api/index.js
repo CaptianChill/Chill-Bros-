@@ -709,6 +709,47 @@ export default async function handler(req, res) {
       await q('INSERT INTO bot_schedules(bot,mode,hour,dow) VALUES($1,$2,$3,$4) ON CONFLICT(bot) DO UPDATE SET mode=$2,hour=$3,dow=$4', b.bot, mode, hour, dow);
       return json(200, { bots: await botStatus() });
     }
+    // Outreach campaigns (owner): who to send to, log each send, optional server-side email once a sender is set up.
+    if (path === '/api/campaign/audience' && req.method === 'GET') {
+      owner(user); const camp = clean(url.searchParams.get('campaign') || '', 40), step = Number(url.searchParams.get('step')) || 1;
+      const targets = String(url.searchParams.get('targets') || '').split(',').filter(t => TARGETS[t]);
+      const base = `kind='prospect' AND dnc=0 AND tier NOT IN('blocked','dupe')`;
+      const rows = step === 1
+        ? await q(`SELECT id,name,email,phone,website,contact_name,trade,category,address,finding,target,target_score FROM leads WHERE ${base} AND stage='new' AND target = ANY($1) AND id NOT IN (SELECT lead_id FROM outreach_log WHERE campaign=$2) ORDER BY target_score DESC, id DESC LIMIT 100`, targets, camp)
+        : await q(`SELECT l.id,l.name,l.email,l.phone,l.website,l.contact_name,l.trade,l.category,l.address,l.finding,l.target,l.target_score FROM leads l WHERE ${base} AND l.stage='contacted'
+            AND EXISTS (SELECT 1 FROM outreach_log o WHERE o.lead_id=l.id AND o.campaign=$1 AND o.step=$2 AND o.created_at < now()-interval '3 days')
+            AND NOT EXISTS (SELECT 1 FROM outreach_log o WHERE o.lead_id=l.id AND o.campaign=$1 AND o.step=$3) ORDER BY l.target_score DESC LIMIT 100`, camp, step - 1, step);
+      const sentToday = (await one("SELECT count(*)::int n FROM outreach_log WHERE channel='email_auto' AND created_at > now()-interval '24 hours'")).n;
+      return json(200, { rows, sender: Boolean(process.env.RESEND_API_KEY && process.env.OUTREACH_FROM), sent_today: sentToday, daily_cap: 40 });
+    }
+    if (path === '/api/campaign/sent' && req.method === 'POST') {
+      owner(user); const l = await one('SELECT id,notes,stage,dnc FROM leads WHERE id=$1', Number(b.lead_id)) || fail(404, 'Lead not found.');
+      const camp = clean(b.campaign, 40) || fail(400, 'Campaign missing.'), step = Number(b.step) || 1, channel = ['email', 'call', 'post'].includes(b.channel) ? b.channel : 'email';
+      await q('INSERT INTO outreach_log(lead_id,campaign,channel,step) VALUES($1,$2,$3,$4)', l.id, camp, channel, step);
+      await q(`UPDATE leads SET stage=CASE WHEN stage='new' THEN 'contacted' ELSE stage END, notes=left(notes || $1, 4000), updated_at=now()::text WHERE id=$2`, `\n${new Date().toISOString().slice(0, 10)}: ${channel} ${step} sent (${camp})`, l.id);
+      return json(200, { ok: true });
+    }
+    if (path === '/api/campaign/send' && req.method === 'POST') {
+      owner(user);
+      if (!process.env.RESEND_API_KEY || !process.env.OUTREACH_FROM) fail(503, 'Automatic sending is not set up yet. Use Open email for each lead for now.');
+      const sentToday = (await one("SELECT count(*)::int n FROM outreach_log WHERE channel='email_auto' AND created_at > now()-interval '24 hours'")).n;
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, Math.max(0, 40 - sentToday));
+      const camp = clean(b.campaign, 40) || fail(400, 'Campaign missing.'), step = Number(b.step) || 1;
+      const footer = `\n\n--\nFlowHQ, a dba of Chill Professionals LLC · ${process.env.OUTREACH_ADDRESS || ''}\nReply "stop" and I won't email again.`;
+      let sent = 0; const failed = [];
+      for (const it of items) {
+        const l = await one("SELECT id,email,dnc,stage FROM leads WHERE id=$1 AND dnc=0 AND email<>''", Number(it.lead_id));
+        if (!l || await one('SELECT 1 FROM outreach_log WHERE lead_id=$1 AND campaign=$2 AND step=$3', l.id, camp, step)) continue;
+        const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: process.env.OUTREACH_FROM, to: [l.email], reply_to: process.env.OUTREACH_REPLY_TO || 'chillprostx@gmail.com', subject: clean(it.subject, 150), text: clean(it.body, 4000) + footer }), signal: AbortSignal.timeout(10000) }).catch(() => null);
+        if (!r?.ok) { failed.push(l.id); continue; }
+        await q("INSERT INTO outreach_log(lead_id,campaign,channel,step) VALUES($1,$2,'email_auto',$3)", l.id, camp, step);
+        await q(`UPDATE leads SET stage=CASE WHEN stage='new' THEN 'contacted' ELSE stage END, notes=left(notes || $1, 4000), updated_at=now()::text WHERE id=$2`, `\n${new Date().toISOString().slice(0, 10)}: email ${step} sent automatically (${camp})`, l.id);
+        sent++;
+      }
+      return json(200, { sent, failed, capped: (Array.isArray(b.items) ? b.items.length : 0) > items.length });
+    }
+    if (path === '/api/campaign/stats' && req.method === 'GET') { owner(user); return json(200, { stats: await q("SELECT campaign,step,count(*)::int n,max(created_at) last FROM outreach_log GROUP BY 1,2 ORDER BY 1,2") }); }
     if (path === '/api/payments' && req.method === 'GET') { owner(user); return json(200, { payments: await q('SELECT id,product,amount_cents,status,buyer_email,note,client_id,created_at FROM payments ORDER BY created_at DESC LIMIT 100'), partners: await q('SELECT * FROM partners ORDER BY id DESC LIMIT 200') }); }
     if (path === '/api/client/logo' && req.method === 'GET') {
       const id = Number(url.searchParams.get('id')); await requireClient(user, id);

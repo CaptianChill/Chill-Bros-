@@ -63,6 +63,8 @@ ALTER TABLE leads ADD COLUMN IF NOT EXISTS target_score integer NOT NULL DEFAULT
 ALTER TABLE leads ADD COLUMN IF NOT EXISTS finding text NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS leads_target ON leads(kind,target,target_score);
 CREATE TABLE IF NOT EXISTS partners(id serial PRIMARY KEY,name text NOT NULL,business text NOT NULL,phone text NOT NULL DEFAULT '',email text NOT NULL DEFAULT '',about text NOT NULL DEFAULT '',status text NOT NULL DEFAULT 'new',created_at text DEFAULT ${NOW});
+CREATE TABLE IF NOT EXISTS outreach_log(id serial PRIMARY KEY,lead_id integer NOT NULL REFERENCES leads(id),campaign text NOT NULL,channel text NOT NULL,step integer NOT NULL DEFAULT 1,created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS outreach_lead ON outreach_log(lead_id,campaign);
 CREATE TABLE IF NOT EXISTS bot_settings(key text PRIMARY KEY,value text NOT NULL);
 CREATE TABLE IF NOT EXISTS bot_schedules(bot text PRIMARY KEY,mode text NOT NULL DEFAULT 'off',hour integer NOT NULL DEFAULT 6,dow integer NOT NULL DEFAULT 1,last_run text);
 CREATE TABLE IF NOT EXISTS payments(id text PRIMARY KEY,kind text NOT NULL,product text NOT NULL,amount_cents integer NOT NULL DEFAULT 0,status text NOT NULL,buyer_email text NOT NULL DEFAULT '',note text NOT NULL DEFAULT '',client_id integer REFERENCES clients(id),created_at text DEFAULT ${NOW},updated_at text DEFAULT ${NOW});
