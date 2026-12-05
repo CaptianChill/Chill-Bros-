@@ -305,6 +305,7 @@ function callScript(l) {
       ? `OPEN: "Hi, this is ${me} with FlowHQ. I help local businesses get more customers and improve their online presence. I was looking at ${l.name} and noticed: ${l.finding.replace(/\.$/, '')}. I have a few ideas that could help with that and bring in more business. We do a personalized business audit for $25, or if you'd rather we take care of everything, I can walk you through our packages. Are you the person who handles that?"`
       : `OPEN: "Hi, this is ${me} with FlowHQ. Is now a suitable time for a short question about how ${l.name} handles new work?"`,
     `IF THEY ARE ALREADY INTERESTED in a website or full service, skip the audit and go straight to the quote.`,
+    `FRAME IT: FlowHQ does three things: get found (websites, Google), get customers (leads, opportunities), get paid (quotes, invoices, pay links). Pitch only the one this business needs.`,
     `1 / WHY THEY NEED IT: "What is getting in the way of your business right now: missed calls, booking appointments, no-shows, quoting, keeping the schedule full, or something else?"`,
     `2 / CUSTOMER BENEFIT: "What does that problem cost in staff time or profitable jobs? What would improving it let you do?"`,
     `Recorded need: ${q.confirmed_need || 'Not confirmed — ask first.'}`,
