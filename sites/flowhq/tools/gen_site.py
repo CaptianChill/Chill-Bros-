@@ -140,7 +140,7 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
   <section class="section">
     <p class="eyebrow">PRICING</p>
     <h1 class="h1-sm">Simple plans. Full price in writing.</h1>
-    <div class="founding"><b>Founding prices:</b> the first 10 businesses on each plan get the prices below, locked for 12 months. After that, new customers pay the regular price shown in each card's corner.</div>
+    <div class="founding"><b>Founding prices:</b> the first 10 businesses on each plan get the prices below and keep them for as long as their plan stays active (grandfathered). After the first 10, new customers pay the regular price shown in each card's corner.</div>
     <h2 class="h2-sm">Website plans</h2>
     <div class="grid three plans plans-four">{plans}</div>
     <h2 class="h2-sm">Add-ons and smaller jobs</h2>
