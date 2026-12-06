@@ -31,7 +31,7 @@ def page(file, title, desc, body, active):
 </main>
 <footer class="foot">
   <p><b>FlowBuilt</b> · The business-building platform for service companies · Serving businesses nationwide</p>
-  <p>FlowBuilt is a dba of Chill Professionals LLC, a Texas limited liability company · <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
+  <p>FlowBuilt is a dba of Chill Professionals LLC, a Texas limited liability company · <a href="mailto:satxnewopenings@gmail.com">satxnewopenings@gmail.com</a></p>
   <p><a href="/site/partners.html">Referral partners</a> · <a href="/site/legal.html">Terms of service</a> · <a href="/site/legal.html#privacy">Privacy</a> · <a href="/site/legal.html#disclaimers">Disclaimers</a> · <a href="/">Team sign-in</a></p>
   <p class="fine">Results vary by business, market and effort. FlowBuilt does not guarantee a number of leads, sales, rankings or revenue. See <a href="/site/legal.html#disclaimers">disclaimers</a>.</p>
 </footer>
@@ -44,7 +44,7 @@ CTA = '<section class="section cta-band"><h2>Not sure where to start?</h2><p>Boo
 # ---------- Home ----------
 page('index.html', 'FlowBuilt: websites, leads and business tools for service companies',
  'FlowBuilt builds websites with online booking and quotes, runs your jobs from one owner screen, and finds local job leads. Nationwide, targeted to your exact service area.', f'''
-  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to set up your kickoff call. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
+  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to set up your kickoff call. Questions? <a href="mailto:satxnewopenings@gmail.com">satxnewopenings@gmail.com</a></div>
   <section class="hero">
     <p class="eyebrow">THE BUSINESS-BUILDING PLATFORM FOR SERVICE COMPANIES</p>
     <h1>More booked jobs.<br><span>Less phone tag.</span></h1>
@@ -189,7 +189,7 @@ menu = ''.join([
  svc('rescue', 'Site Rescue', '$299', '5 business days', 'Your site is broken, slow or hacked and needs fixing, not rebuilding.', ['Malware and spam removed', 'Broken pages and forms fixed', 'Before-and-after report'], '/site/book.html?plan=rescue'),
 ])
 page('services.html', 'Quick services · FlowBuilt', 'One-time FlowBuilt services with fixed prices: Google profile tune-up, competitor report, commercial prospects, website fixes, landing pages, digital business cards and branding.', f'''
-  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to get started. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
+  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to get started. Questions? <a href="mailto:satxnewopenings@gmail.com">satxnewopenings@gmail.com</a></div>
   <section class="section">
     <p class="eyebrow">QUICK SERVICES</p>
     <h1 class="h1-sm">Need one thing fixed? Pay once, no subscription.</h1>
@@ -305,7 +305,7 @@ page('about.html', 'About FlowBuilt · Our story', 'FlowBuilt was built by a ser
       <li>Results vary by business, market and effort. FlowBuilt does not guarantee a number of leads, sales, rankings or revenue.</li>
       <li>Leads and prospects are researched opportunities, not guaranteed customers.</li>
       <li>Sample designs on this site use made-up businesses and data.</li>
-      <li>Contact: <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></li>
+      <li>Contact: <a href="mailto:satxnewopenings@gmail.com">satxnewopenings@gmail.com</a></li>
       <li>Full <a href="/site/legal.html">terms</a>, <a href="/site/legal.html#privacy">privacy policy</a> and <a href="/site/legal.html#disclaimers">disclaimers</a>.</li>
     </ul>
   </section>
@@ -344,7 +344,7 @@ page('book.html', 'Book a free call · FlowBuilt', 'Book a free 15-minute call w
       <h1 class="h1-sm">Pick a time. We'll call you.</h1>
       <p>15 minutes, no pressure. We look at what you have now and tell you honestly whether a new site, the software or more leads would help.</p>
       <p class="note">This call is free. The written Business Audit ($25 introductory) is a separate, optional report.</p>
-      <p class="note">Prefer email? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
+      <p class="note">Prefer email? <a href="mailto:satxnewopenings@gmail.com">satxnewopenings@gmail.com</a></p>
     </div>
     <form id="book-form" class="card form" novalidate>
       <div class="two"><label>Your name<input name="name" required maxlength="120" autocomplete="name"></label><label>Business name<input name="business" required maxlength="160" autocomplete="organization"></label></div>
@@ -444,6 +444,6 @@ page('legal.html', 'Terms, privacy and disclaimers · FlowBuilt', 'FlowBuilt ter
       <li><b>Samples.</b> Sample websites and screens on this site use made-up businesses and data unless labeled as a live client.</li>
       <li><b>Not professional advice.</b> Nothing on this site is legal, tax or financial advice.</li>
     </ul>
-    <p class="note">Questions about these terms: <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
+    <p class="note">Questions about these terms: <a href="mailto:satxnewopenings@gmail.com">satxnewopenings@gmail.com</a></p>
   </section>''', '/site/legal.html')
 print('pages written')

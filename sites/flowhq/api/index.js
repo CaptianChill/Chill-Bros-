@@ -505,7 +505,7 @@ export default async function handler(req, res) {
       const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown', key = 'book:' + ip;
       await q('DELETE FROM login_attempts WHERE at<$1', Date.now() - 3600000);
       const { n } = await one('SELECT count(*)::int n FROM login_attempts WHERE key=$1', key);
-      if (n >= 5) fail(429, 'Too many requests. Please email chillprostx@gmail.com instead.');
+      if (n >= 5) fail(429, 'Too many requests. Please email satxnewopenings@gmail.com instead.');
       const name = clean(b.name, 120), business = clean(b.business, 160), phone = clean(b.phone, 40), email = clean(b.email, 160).toLowerCase();
       const want = ['website', 'leads', 'both', 'partner', 'scan'].includes(b.want) ? b.want : 'website';
       const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || '')) ? b.day : '', time = clean(b.time, 40), site = clean(b.website, 200), about = clean(b.about, 1500);
@@ -851,7 +851,7 @@ export default async function handler(req, res) {
         const l = await one("SELECT id,email,dnc,stage FROM leads WHERE id=$1 AND dnc=0 AND email<>''", Number(it.lead_id));
         if (!l || await one('SELECT 1 FROM outreach_log WHERE lead_id=$1 AND campaign=$2 AND step=$3', l.id, camp, step)) continue;
         const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: process.env.OUTREACH_FROM, to: [l.email], reply_to: process.env.OUTREACH_REPLY_TO || 'chillprostx@gmail.com', subject: clean(it.subject, 150), text: clean(it.body, 4000) + footer }), signal: AbortSignal.timeout(10000) }).catch(() => null);
+          body: JSON.stringify({ from: process.env.OUTREACH_FROM, to: [l.email], reply_to: process.env.OUTREACH_REPLY_TO || 'satxnewopenings@gmail.com', subject: clean(it.subject, 150), text: clean(it.body, 4000) + footer }), signal: AbortSignal.timeout(10000) }).catch(() => null);
         if (!r?.ok) { failed.push(l.id); continue; }
         await q("INSERT INTO outreach_log(lead_id,campaign,channel,step) VALUES($1,$2,'email_auto',$3)", l.id, camp, step);
         await q(`UPDATE leads SET stage=CASE WHEN stage='new' THEN 'contacted' ELSE stage END, notes=left(notes || $1, 4000), updated_at=now()::text WHERE id=$2`, `\n${new Date().toISOString().slice(0, 10)}: email ${step} sent automatically (${camp})`, l.id);

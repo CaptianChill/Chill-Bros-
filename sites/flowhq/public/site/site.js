@@ -24,7 +24,7 @@ form.addEventListener('submit', async (e) => {
   try {
     const r = await fetch('/api/public/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     const out = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email chillprostx@gmail.com.');
+    if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email satxnewopenings@gmail.com.');
     form.reset();
     status.textContent = data.want === 'partner' ? `Thanks, ${data.name.split(' ')[0]}! You're signed up. We'll reach out within 1 business day with your partner details.` : `You're booked. We'll reach out${data.day ? ' on ' + data.day : ''} to confirm. Thanks, ${data.name.split(' ')[0]}!`;
     status.classList.add('ok');
@@ -51,7 +51,7 @@ if (scan) {
     try {
       const r = await fetch('/api/public/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       const out = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email chillprostx@gmail.com.');
+      if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email satxnewopenings@gmail.com.');
       scan.reset();
       st.textContent = `Got it, ${data.name.split(' ')[0]}! Your free scan results arrive within 1 business day.`;
       st.classList.add('ok');
