@@ -125,3 +125,7 @@ nav a[aria-current=page]{color:var(--pop)}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 h1,h2,h3,.h1-sm{overflow-wrap:anywhere}
 @media(max-width:700px){.compare{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}.h1-sm{font-size:clamp(28px,8vw,40px)}}
+
+/* Free scan sample report */
+.sample summary{cursor:pointer;color:var(--accent,#C2D694);font-weight:600;margin-top:8px}
+.sample-img{width:100%;height:auto;border-radius:12px;margin-top:10px;display:block}
