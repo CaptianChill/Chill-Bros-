@@ -2,7 +2,7 @@ import { neon } from '@neondatabase/serverless';
 
 let client;
 export function sql() {
-  if (!process.env.DATABASE_URL) throw Object.assign(Error('FlowHQ storage is not connected yet.'), { status: 503 });
+  if (!process.env.DATABASE_URL) throw Object.assign(Error('FlowBuilt storage is not connected yet.'), { status: 503 });
   client ||= neon(process.env.DATABASE_URL);
   return client;
 }

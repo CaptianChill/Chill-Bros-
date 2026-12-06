@@ -1,17 +1,17 @@
-// FlowHQ Lead finder (owner only). Uses h, api, action, toast, field, state, refresh, render, ownerGo from app.js.
+// FlowBuilt Lead finder (owner only). Uses h, api, action, toast, field, state, refresh, render, ownerGo from app.js.
 const LANE_NAMES = { all: 'Everyone', hot: 'Actively looking', no_site: 'Needs a website', leads: 'Has a site, needs jobs', research:'Not a fit yet' };
 const LANE_HINT = { hot: 'Start here. They are asking for work or help right now.', no_site: 'No website or a free one. Fastest sale: offer a website.', leads: 'Real website already. Offer Fix List leads.', research:'Restaurants, clinics and unclear fits. Skip for now.' };
 const NEED_NAMES = { website: 'New customers (website)', leads: 'More jobs (Fix List leads)', both: 'Both' };
 const LEAD_STAGE_NAMES = { new: 'To call', contacted: 'Contacted', interested: 'Interested', closed: 'Closed', lost: 'Lost', archived:'Archived' };
 const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'Sent', won: 'Won', dead: 'Dead' };
-const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowHQ website form', places_research: 'Business research', manual: 'Added by hand' };
+const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowBuilt website form', places_research: 'Business research', manual: 'Added by hand' };
 // Who each lead is for (set by the lead bot). The offer, starter step and pay links come from the live pricing sheet.
 const FIT_NAMES = { all: 'Everyone', website: 'Needs a website', software: 'Has a site · needs software', flowfix: 'Wants more jobs · FlowFix List', chillpros: 'Chill Pros service' };
-const FIT_HINT = { website: 'No real website. Offer Website Essentials ($299 + $99/mo) or Launch ($399 + $199/mo). Unsure? Start with the free website scan, then the $25 Business Audit.', software: 'Has a website. Offer FlowHQ software ($59/mo): quotes, booking, invoices.', flowfix: 'Contractors. Offer FlowFix List: free lead, then $49 for 10 or $99/mo for up to 25.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
+const FIT_HINT = { website: 'No real website. Offer Website Essentials ($299 + $99/mo) or Launch ($399 + $199/mo). Unsure? Start with the free website scan, then the $25 Business Audit.', software: 'Has a website. Offer FlowBuilt software ($59/mo): quotes, booking, invoices.', flowfix: 'Contractors. Offer FlowFix List: free lead, then $49 for 10 or $99/mo for up to 25.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
 const FIT_SHORT = { website: 'NEEDS WEBSITE', software: 'NEEDS SOFTWARE', flowfix: 'FLOWFIX BUYER', chillpros: 'CHILL PROS', job: 'REPAIR JOB' };
 const OFFERS = {
   website: { offer: 'Launch website', price: '$399 setup + $199/mo (or Website Essentials $299 + $99/mo: https://square.link/u/167ETOaG)', link: 'https://square.link/u/7xkJCwa5', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
-  software: { offer: 'FlowHQ software', price: '$59/mo, no setup', link: '', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
+  software: { offer: 'FlowBuilt software', price: '$59/mo, no setup', link: '', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
   flowfix: { offer: 'FlowFix List Monthly (founding)', price: '$89/mo for 20 leads (5 every Monday), normally $129', link: 'https://square.link/u/E1m3YvmG', starter: 'FlowFix List 10-Lead Pack, $49', starterLink: 'https://square.link/u/VFHJnsj2' },
   chillpros: { offer: 'Chill Pros service call or maintenance plan', price: 'Quoted after a site visit', link: '', starter: '', starterLink: '' },
   job: { offer: 'Sell on FlowFix List', price: 'Up to 3 buyers per lead', link: '', starter: '', starterLink: '' } };
@@ -82,7 +82,7 @@ function drawLeads(root, keepDetail = false) {
       h('li', {}, h('b', { text: '2. Call or email' }), h('span', { text: 'Open the lead. Read "What we found" and open with it, then use the script. No answer? Copy the text or email.' })),
       h('li', {}, h('b', { text: '3. Send the quote' }), h('span', { text: 'Copy the ready quote. It has the right plan, price and pay link. Move the lead to Interested.' })),
       h('li', {}, h('b', { text: '4. Build from the kit' }), h('span', { text: 'After payment: send the intake link, collect logo, photos, services, area and hours, build the preview from the V Performance layout.' })),
-      h('li', {}, h('b', { text: '5. Close and hand over' }), h('span', { text: 'When they pay: open the lead, pick their plan and press Close sale with "Create their FlowHQ account" ticked. Their owner page appears under Overview: copy their invite link and text it to them. They sign in, see their requests, quotes, invoices and leads.' }))));
+      h('li', {}, h('b', { text: '5. Close and hand over' }), h('span', { text: 'When they pay: open the lead, pick their plan and press Close sale with "Create their FlowBuilt account" ticked. Their owner page appears under Overview: copy their invite link and text it to them. They sign in, see their requests, quotes, invoices and leads.' }))));
   const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Lead bots: run now, schedule, markets' }),
     h('p', { class: 'muted', text: 'Imported leads stay in the backend. The grader selects the posted list; it does not contact anyone or verify demand on its own.' }), botBar);
   const reporting = h('details', { class: 'hub-tools' }, h('summary', { text: 'Totals & sales summary' }), stats);
@@ -154,7 +154,7 @@ function customersView(d) {
           h('div', { class: 'lead-grid' }, h('div', {}, ...field('Up front ($)', setupIn)), h('div', {}, ...field('Monthly ($)', monthlyIn))),
           h('div', { class: 'row' }, h('button', { type: 'button', class: 'small', onclick: action(async () => { await api('/api/lead/update', { lead_id: c.id, setup: setupIn.value || 0, monthly: monthlyIn.value || 0 }); await loadLeads(); toast('Amounts saved.'); }) }, 'Save amounts'),
             c.client_id ? h('button', { type: 'button', class: 'ghost small', onclick: () => ownerGo('client', c.client_id) }, 'Open account ↗') : null)));
-    })) : h('p', { class: 'muted', text: 'No customers yet. Close a sale in Sell FlowHQ.' }));
+    })) : h('p', { class: 'muted', text: 'No customers yet. Close a sale in Sell FlowBuilt.' }));
 }
 
 function addLeadForm(kind) {
@@ -286,12 +286,12 @@ function pricing(l, plans, commission) {
     if (!confirm(`Mark ${l.name} closed on ${p.name}? ${summary.textContent}`)) return;
     await api('/api/lead/close', { lead_id: l.id, plan: p.id, setup: s / 100, monthly: m / 100, create_account: createAcct.checked });
     leadUI.dirty = false; leadUI.stage = 'closed'; await refresh(); await loadLeads();
-    toast(createAcct.checked ? 'Sale closed. Their FlowHQ account is on Overview.' : 'Sale closed.');
+    toast(createAcct.checked ? 'Sale closed. Their FlowBuilt account is on Overview.' : 'Sale closed.');
   }) }, '✓ Won — mark closed');
   const reachable=/\d/.test(l.phone||'')||(l.email||'').includes('@');if(!reachable){close.disabled=true;close.title='Add a phone or email first.';}
   const wrap = h('div', { class: 'pricing' }, h('h3', { text: 'What are they paying?' }), boxes, custom, summary,
     !reachable?h('p',{class:'hint',text:'Add a phone or email for this customer before marking it won.'}):null,
-    h('label', { class: 'check' }, createAcct, 'Also create their FlowHQ account (starts at Prospect)'), close);
+    h('label', { class: 'check' }, createAcct, 'Also create their FlowBuilt account (starts at Prospect)'), close);
   update();
   return wrap;
 }
@@ -302,10 +302,10 @@ function callScript(l) {
   return [
     `PREP: Check the source, named decision-maker, contact basis and do-not-contact status. Missing evidence is a question, never a sales claim.`,
     l.finding && !/not checked|unknown|already works/i.test(l.finding)
-      ? `OPEN: "Hi, this is ${me} with FlowHQ. I help local businesses get more customers and improve their online presence. I was looking at ${l.name} and noticed: ${l.finding.replace(/\.$/, '')}. I have a few ideas that could help with that and bring in more business. I can send you a free scan with the 3 biggest problems I found, or if you'd rather we take care of everything, I can walk you through our packages. Are you the person who handles that?"`
-      : `OPEN: "Hi, this is ${me} with FlowHQ. Is now a suitable time for a short question about how ${l.name} handles new work?"`,
+      ? `OPEN: "Hi, this is ${me} with FlowBuilt. I help local businesses get more customers and improve their online presence. I was looking at ${l.name} and noticed: ${l.finding.replace(/\.$/, '')}. I have a few ideas that could help with that and bring in more business. I can send you a free scan with the 3 biggest problems I found, or if you'd rather we take care of everything, I can walk you through our packages. Are you the person who handles that?"`
+      : `OPEN: "Hi, this is ${me} with FlowBuilt. Is now a suitable time for a short question about how ${l.name} handles new work?"`,
     `IF THEY ARE ALREADY INTERESTED in a website or full service, skip the audit and go straight to the quote.`,
-    `FRAME IT: FlowHQ does three things: get found (websites, Google), get customers (leads, opportunities), get paid (quotes, invoices, pay links). Pitch only the one this business needs.`,
+    `FRAME IT: FlowBuilt does three things: get found (websites, Google), get customers (leads, opportunities), get paid (quotes, invoices, pay links). Pitch only the one this business needs.`,
     `1 / WHY THEY NEED IT: "What is getting in the way of your business right now: missed calls, booking appointments, no-shows, quoting, keeping the schedule full, or something else?"`,
     `2 / CUSTOMER BENEFIT: "What does that problem cost in staff time or profitable jobs? What would improving it let you do?"`,
     `Recorded need: ${q.confirmed_need || 'Not confirmed — ask first.'}`,
@@ -324,7 +324,7 @@ function callScript(l) {
 
 function exampleMessage(l) {
   const me = (state.dash?.user?.name || 'Your name').split(' ')[0];
-  return `Subject: Website example${l ? ' for ' + l.name : ' from FlowHQ'}\n\nHi${l?.contact_name ? ' ' + l.contact_name : ''},\n\nHere is a live website example you can explore:\n${WORKING_EXAMPLE}\n\nBefore recommending anything, I would like to understand how you handle new inquiries, quotes and appointments, and what you would like to improve. Are you looking for more customers, easier scheduling, better follow-up, or something else?\n\nIf it looks useful, would you be open to a short walkthrough focused on your business? We can confirm the scope, features and full price together before you decide.\n\n${me}\nFlowHQ`;
+  return `Subject: Website example${l ? ' for ' + l.name : ' from FlowBuilt'}\n\nHi${l?.contact_name ? ' ' + l.contact_name : ''},\n\nHere is a live website example you can explore:\n${WORKING_EXAMPLE}\n\nBefore recommending anything, I would like to understand how you handle new inquiries, quotes and appointments, and what you would like to improve. Are you looking for more customers, easier scheduling, better follow-up, or something else?\n\nIf it looks useful, would you be open to a short walkthrough focused on your business? We can confirm the scope, features and full price together before you decide.\n\n${me}\nFlowBuilt`;
 }
 
 function copyTextBox(label, text) {
@@ -350,7 +350,7 @@ function prospectCloseGuide(l) {
   const me = (state.dash?.user?.name || 'your name').split(' ')[0];
   const q = l.quality?.data || {};
   const focus = l.need === 'leads' ? 'bringing in the right jobs without overloading your schedule' : l.need === 'both' ? 'turning website inquiries into the right booked jobs' : 'making website inquiries, quotes and appointment requests easier to handle';
-  const intro = `Hi, this is ${me} with FlowHQ. Am I speaking with the person who handles the website or customer inquiries for ${l.name}? Is now a good time for a quick question? ${q.confirmed_need ? 'You mentioned: ' + q.confirmed_need + '. Is that still your priority?' : 'Would ' + focus + ' be useful to you, or is something else more important right now?'}`;
+  const intro = `Hi, this is ${me} with FlowBuilt. Am I speaking with the person who handles the website or customer inquiries for ${l.name}? Is now a good time for a quick question? ${q.confirmed_need ? 'You mentioned: ' + q.confirmed_need + '. Is that still your priority?' : 'Would ' + focus + ' be useful to you, or is something else more important right now?'}`;
   const steps = [
     ['Confirm the problem', `How does ${l.name} handle calls, quotes and bookings today? What gets missed or takes too much time? What would you like to improve?`],
     ['Check the benefit and fit', 'What would fixing that change for you? Do you have capacity for more work, or is saving time the priority? Who makes this decision, and what budget and timing work?'],
@@ -397,7 +397,7 @@ function fitCard(l) {
   const quote = l.fit === 'chillpros'
     ? `${hi}\n\nThis is ${me} with Chill Pros, a San Antonio commercial HVAC, refrigeration and kitchen equipment service company (15 years in the field). We keep restaurant and facility equipment running with service calls and maintenance plans.\n\nCould we set up a time to look at the equipment at ${l.name}? You would get a written list of anything that needs attention and a price before any work is done.\n\n${me}\nChill Pros · chillprostx@gmail.com`
     : l.fit === 'job' ? '' :
-    `${hi}\n\nThis is ${me} with FlowHQ in San Antonio. ${l.fit === 'flowfix' ? 'We send local contractors ready-to-call repair jobs in their trade.' : l.fit === 'software' ? 'We add quote requests, online booking and invoices to the website you already have.' : 'We build websites for local service businesses with a quote form and online booking, so customers can reach you even when you miss the call.'}\n\nWhat we would recommend for ${l.name}: ${o.offer}, ${o.price}.${o.link ? ' You can start here: ' + o.link : ' Reply and I will send a written quote.'}${o.starterLink ? '\nNot ready for that? Start smaller: ' + o.starter + ', ' + o.starterLink : ''}\n\nPrices, examples and how it works: https://flowhq-orpin.vercel.app/site\n\n${me}\nFlowHQ · chillprostx@gmail.com\nReply "no thanks" and I will not follow up.`;
+    `${hi}\n\nThis is ${me} with FlowBuilt in San Antonio. ${l.fit === 'flowfix' ? 'We send local contractors ready-to-call repair jobs in their trade.' : l.fit === 'software' ? 'We add quote requests, online booking and invoices to the website you already have.' : 'We build websites for local service businesses with a quote form and online booking, so customers can reach you even when you miss the call.'}\n\nWhat we would recommend for ${l.name}: ${o.offer}, ${o.price}.${o.link ? ' You can start here: ' + o.link : ' Reply and I will send a written quote.'}${o.starterLink ? '\nNot ready for that? Start smaller: ' + o.starter + ', ' + o.starterLink : ''}\n\nPrices, examples and how it works: https://flowhq-orpin.vercel.app/site\n\n${me}\nFlowBuilt · chillprostx@gmail.com\nReply "no thanks" and I will not follow up.`;
   return h('section', { class: 'fit-card fit-' + l.fit, 'aria-label': 'Who this lead is for' },
     h('p', { class: 'eyebrow', text: 'WHO IT\'S FOR · ' + (FIT_NAMES[l.fit] || FIT_SHORT[l.fit] || l.fit).toUpperCase() }),
     l.finding ? h('h3', { text: 'What we found' }) : null, l.finding ? h('p', { class: 'finding-line', text: l.finding }) : null,
@@ -413,7 +413,7 @@ function fitCard(l) {
       l.email && !l.dnc && quote ? h('a', { class: 'button ghost', href: `mailto:${l.email}?subject=${encodeURIComponent((l.fit === 'chillpros' ? 'Equipment check for ' : 'Quote for ') + l.name)}&body=${encodeURIComponent(quote)}` }, 'Email this quote') : null),
     quote ? h('details', {}, h('summary', { text: 'Ready-to-send quote (copy for text or email)' }), copyTextBox('Quote', quote)) : null,
     l.fit === 'website' || l.fit === 'software' ? h('details', {}, h('summary', { text: 'Website build kit (after they pay)' }), h('ol', { class: 'kit' },
-      h('li', { text: 'Send the client intake link from their FlowHQ account (created when you mark the sale Closed).' }),
+      h('li', { text: 'Send the client intake link from their FlowBuilt account (created when you mark the sale Closed).' }),
       h('li', { text: 'Collect: logo, 5 to 10 photos, list of services with prices or "call for quote", service area, hours, phone and email for alerts.' }),
       h('li', { text: 'Copy the V Performance layout, swap in their name, colors, services and photos. Keep the quote form and booking.' }),
       h('li', { text: 'Send the preview link. Make their changes in one round.' }),
@@ -421,18 +421,18 @@ function fitCard(l) {
     l.fit === 'chillpros' ? h('p', { class: 'muted', text: 'Chill Pros work is quoted and scheduled in the Chill Pros app (Revenue Radar). Log the call here, then create the customer there.' }) : null);
 }
 
-// Break-even calculator for the sales call: how many extra jobs pay for FlowHQ. Example numbers only.
+// Break-even calculator for the sales call: how many extra jobs pay for FlowBuilt. Example numbers only.
 function roiBox() {
   const f = (label, value) => h('label', {}, label, h('input', { type: 'number', inputmode: 'decimal', min: '0', value }));
-  const cost = f('FlowHQ per month ($)', '298'), job = f('Their average job ($)', '350'), keep = f('They keep per job (%)', '50'), extra = f('Extra jobs a month', '5');
+  const cost = f('FlowBuilt per month ($)', '298'), job = f('Their average job ($)', '350'), keep = f('They keep per job (%)', '50'), extra = f('Extra jobs a month', '5');
   const out = h('p', { class: 'roi-out', 'aria-live': 'polite' });
   const n = el => Math.max(0, Number(el.querySelector('input').value) || 0), usd = x => '$' + Math.round(x).toLocaleString('en-US');
   const calc = () => { const per = n(job) * Math.min(100, n(keep)) / 100; if (!per) { out.textContent = 'Add their average job and margin.'; return; }
     const need = Math.ceil(n(cost) / per), left = n(extra) * per - n(cost);
-    out.textContent = `${need} extra job${need === 1 ? '' : 's'} a month covers it. ${n(extra)} extra jobs = ${usd(n(extra) * n(job))} in sales, ${left >= 0 ? usd(left) + ' left over' : usd(-left) + ' short'} after FlowHQ.`; };
+    out.textContent = `${need} extra job${need === 1 ? '' : 's'} a month covers it. ${n(extra)} extra jobs = ${usd(n(extra) * n(job))} in sales, ${left >= 0 ? usd(left) + ' left over' : usd(-left) + ' short'} after FlowBuilt.`; };
   [cost, job, keep, extra].forEach(x => x.querySelector('input').addEventListener('input', calc)); calc();
   return h('details', { class: 'roi-box' }, h('summary', { text: 'Break-even math (use when they say it costs too much)' }), h('div', { class: 'roi-fields' }, cost, job, keep, extra), out,
-    h('small', { class: 'muted', text: 'Their numbers, not ours. FlowHQ does not promise extra jobs; this shows how many it takes to cover the cost.' }));
+    h('small', { class: 'muted', text: 'Their numbers, not ours. FlowBuilt does not promise extra jobs; this shows how many it takes to cover the cost.' }));
 }
 
 // Lead bots: small Run now buttons at the top of the Lead Hub. Click one, it runs, shows what it found, then the note clears.

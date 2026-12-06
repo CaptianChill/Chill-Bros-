@@ -3,7 +3,7 @@ if (new URLSearchParams(location.search).get('paid')) {
   const b = document.getElementById('paid-banner');
   if (b) { b.hidden = false; b.scrollIntoView({ block: 'start' }); }
 }
-// FlowHQ public site: booking form. Sends to /api/public/book, which saves an "Actively looking" lead.
+// FlowBuilt public site: booking form. Sends to /api/public/book, which saves an "Actively looking" lead.
 const form = document.getElementById('book-form');
 if (form) {
 const status = document.getElementById('book-status');
@@ -69,7 +69,7 @@ if (roiOut) {
     const perJob = job * keep;
     if (!perJob) { roiOut.textContent = 'Add your average job and what you keep from it.'; return; }
     const need = Math.ceil(cost / perJob), sales = extra * job, left = extra * perJob - cost;
-    roiOut.textContent = `About ${need} extra job${need === 1 ? '' : 's'} a month covers ${usd(cost)}. With ${extra} extra jobs: ${usd(sales)} in sales and ${left >= 0 ? usd(left) + ' left after FlowHQ' : usd(-left) + ' short of the cost'}.`;
+    roiOut.textContent = `About ${need} extra job${need === 1 ? '' : 's'} a month covers ${usd(cost)}. With ${extra} extra jobs: ${usd(sales)} in sales and ${left >= 0 ? usd(left) + ' left after FlowBuilt' : usd(-left) + ' short of the cost'}.`;
   };
   ['roi-cost', 'roi-job', 'roi-margin', 'roi-extra'].forEach(id => document.getElementById(id).addEventListener('input', calc));
   calc();

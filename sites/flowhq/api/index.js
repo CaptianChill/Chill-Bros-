@@ -1,4 +1,4 @@
-// FlowHQ web API. Ported from the local review app (desktop/server.mjs) to Vercel + Neon Postgres.
+// FlowBuilt web API. Ported from the local review app (desktop/server.mjs) to Vercel + Neon Postgres.
 // Every route, permission rule and stage gate matches the local version.
 import { licenseBot, mapBot, permitsBot, MARKETS } from '../lib/lead-bots.js';
 import { checkSites, findWebsites } from '../lib/site-check.js';
@@ -47,9 +47,9 @@ async function visibleMessage(user, m) {
   if (user.role === 'owner') return true;
   return (await canClient(user, m.client_id)) && (m.sender_id === user.id || m.target === user.role || (user.role === 'rep' && m.target === 'client'));
 }
-// Booking alert: a push to the owner's phone (ntfy app). No customer details leave FlowHQ. Never blocks the booking.
+// Booking alert: a push to the owner's phone (ntfy app). No customer details leave FlowBuilt. Never blocks the booking.
 const ALERT_TOPIC = process.env.FLOWHQ_ALERT_TOPIC || 'flowhq-bookings-9b3f5e0066';
-async function alertOwner(message, title = 'New FlowHQ booking') {
+async function alertOwner(message, title = 'New FlowBuilt booking') {
   try {
     await fetch('https://ntfy.sh/' + ALERT_TOPIC, { method: 'POST', body: message,
       headers: { Title: title, Tags: 'bell', Priority: 'high', Click: 'https://flowhq-orpin.vercel.app/' },
@@ -81,7 +81,7 @@ const NEEDS = ['website', 'leads', 'both'];
 const LEAD_STAGES = ['new', 'contacted', 'interested', 'closed', 'lost', 'archived'];
 // Prices in whole dollars. Rep commission: 20% of setup or one-time, 15% of monthly (first 12 months).
 const PLANS = [
-  { id: 'software', group: 'website', name: 'Software', setup: 0, monthly: 59, note: 'The FlowHQ app only. For a business that already has a site. Regular $79/mo.' },
+  { id: 'software', group: 'website', name: 'Software', setup: 0, monthly: 59, note: 'The FlowBuilt app only. For a business that already has a site. Regular $79/mo.' },
   { id: 'essentials', group: 'website', name: 'Website Essentials', setup: 299, monthly: 99, note: 'Website, quote form, phone alerts. No owner screen. Regular $499 + $129/mo.' },
   { id: 'launch', group: 'website', name: 'Launch', setup: 399, monthly: 199, note: 'Website plus owner screen: quotes, booking, invoices, pay links. Regular $699 + $249/mo.' },
   { id: 'growth', group: 'website', name: 'Growth', setup: 799, monthly: 397, note: 'Launch plus done-for-you quote follow-up, review requests, monthly report and 10 job leads a month. Regular $1,499 + $597/mo.' },
@@ -169,7 +169,7 @@ async function leadList(params) {
 const PRIORITY = "('HVAC','Refrigeration','Cooking equipment','Auto')";
 // Buyer fit (owner priority 2026-12-04): 1) weak or missing website = fastest sale, 2) real website = sell leads,
 // 3) both. Businesses showing they are actively looking jump the line. Revenue Radar rows are Chill Pros service
-// prospects (restaurants, clinics), not FlowHQ buyers, so they sink; placeholder emails sink too.
+// prospects (restaurants, clinics), not FlowBuilt buyers, so they sink; placeholder emails sink too.
 const WEAK_SITE = "(wixsite\\.com|business\\.site|facebook\\.com|fb\\.com|godaddysites\\.com|square\\.site|weebly\\.com|sites\\.google\\.com|linktr\\.ee|surroundwebdesign\\.com|nextdoor\\.com|yelp\\.com|instagram\\.com|carrd\\.co|squarespace\\.com|wordpress\\.com|webnode)";
 const ACTIVE = "(asks? for work|looking for (work|customers|clients|a website|leads)|new (clients|customers)|openings|request(s|ing)? (an )?estimates?|inbox has problems|text (us|me|because)|now hiring|grand opening|just opened|newly opened|need(s)? (a )?(new )?website|website (help|designer)|limited (mechanic )?capacity|more (jobs|customers|work))";
 
@@ -198,12 +198,12 @@ y AS (SELECT x.id, x.f,
       || CASE WHEN x.chain THEN ' Chain location: corporate often picks the vendor, so ask who handles repairs.' ELSE ' Independent: the owner or manager usually decides.' END
     WHEN 'website' THEN CASE WHEN x.lane='hot' THEN 'Asking for work or help right now. ' ELSE '' END
       || CASE WHEN x.weak_site THEN 'Only a free or social page found. A' WHEN x.source_system IN ('tx_licenses','osm_trades') THEN 'Website not checked yet. If they have none, a' ELSE 'No website found. A' END
-      || ' FlowHQ site with a quote form and online booking lets people who find them on Google request ' || x.what || ' work any time, even when they miss the call.'
+      || ' FlowBuilt site with a quote form and online booking lets people who find them on Google request ' || x.what || ' work any time, even when they miss the call.'
       || CASE WHEN x.contractor THEN ' Could also use FlowFix List for extra jobs.' ELSE '' END
     WHEN 'software' THEN CASE WHEN x.lane='hot' THEN 'Asking for work or help right now. ' ELSE '' END
-      || 'Already has a website. FlowHQ software could add quote requests, estimate approval, booking and invoices to it, so fewer jobs slip through.'
+      || 'Already has a website. FlowBuilt software could add quote requests, estimate approval, booking and invoices to it, so fewer jobs slip through.'
       || CASE WHEN x.contractor THEN ' Could also use FlowFix List for extra jobs.' ELSE '' END
-    ELSE 'Contractor (' || x.what || '). FlowFix List sends ready-to-call San Antonio repair jobs in their trade, which could fill open days without paying for ads. Could also use FlowHQ software for quotes and booking.'
+    ELSE 'Contractor (' || x.what || '). FlowFix List sends ready-to-call San Antonio repair jobs in their trade, which could fill open days without paying for ads. Could also use FlowBuilt software for quotes and booking.'
   END AS b FROM x)
 UPDATE leads l SET fit=y.f, fits=y.fs, benefit=y.b FROM y WHERE y.id=l.id AND (l.fit,l.fits,l.benefit) IS DISTINCT FROM (y.f,y.fs,y.b)`;
 // Who to call first (owner playbook 2026-12-05). Scores are the playbook's sales-potential estimates, not measured rates.
@@ -424,8 +424,8 @@ async function runBots(which, who) {
   return { ...report, graded };
 }
 
-// Square tells FlowHQ when a FlowHQ / FlowFix checkout is paid. Chill Pros payments share the Square account,
-// so only payments whose checkout note names FlowHQ or FlowFix are recorded here; everything else is ignored.
+// Square tells FlowBuilt when a FlowBuilt / FlowFix checkout is paid. Chill Pros payments share the Square account,
+// so only payments whose checkout note names FlowBuilt (or the older FlowHQ name) or FlowFix are recorded here; everything else is ignored.
 async function rawBody(req) {
   if (typeof req.rawBody === 'string' || Buffer.isBuffer(req.rawBody)) return String(req.rawBody);
   const chunks = []; for await (const c of req) chunks.push(Buffer.from(c)); return Buffer.concat(chunks).toString('utf8');
@@ -451,7 +451,7 @@ async function squareWebhook(req, url) {
     p.id, product, cents, clean(p.status, 30), clean(p.buyer_email_address || '', 200), clean(note, 300));
   if (p.status === 'COMPLETED' && before?.status !== 'COMPLETED') {
     await event(null, 'payment', `Paid: ${product} $${(cents / 100).toFixed(2)}`, 1, 'owner');
-    await alertOwner(`${product}: $${(cents / 100).toFixed(2)} paid${p.buyer_email_address ? ' by ' + p.buyer_email_address : ''}. Open FlowHQ > Payments.`, 'FlowHQ sale');
+    await alertOwner(`${product}: $${(cents / 100).toFixed(2)} paid${p.buyer_email_address ? ' by ' + p.buyer_email_address : ''}. Open FlowBuilt > Payments.`, 'FlowBuilt sale');
   }
   return { ok: true };
 }
@@ -490,7 +490,7 @@ export default async function handler(req, res) {
     if (pathname === '/api/square/webhook' && req.method === 'POST') return json(200, await squareWebhook(req, url));
     let b = {};
     if (req.method === 'POST') {
-      if (req.headers.origin !== `https://${host}`) fail(403, 'Open this request from FlowHQ.');
+      if (req.headers.origin !== `https://${host}`) fail(403, 'Open this request from FlowBuilt.');
       if (!String(req.headers['content-type']).startsWith('application/json')) fail(415, 'JSON required.');
       b = req.body;
       if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Invalid request.');
@@ -516,7 +516,7 @@ export default async function handler(req, res) {
       if (want === 'partner') {
         await q('INSERT INTO partners(name,business,phone,email,about) VALUES($1,$2,$3,$4,$5)', name, business, phone, email, about);
         await event(null, 'partner', `New referral partner sign-up: ${business} (${name})`, 1, 'owner');
-        await alertOwner(`New referral partner: ${business}. See FlowHQ > Payments & partners.`, 'FlowHQ partner sign-up');
+        await alertOwner(`New referral partner: ${business}. See FlowBuilt > Payments & partners.`, 'FlowBuilt partner sign-up');
         return json(200, { ok: true });
       }
       if (want === 'scan') {
@@ -532,7 +532,7 @@ export default async function handler(req, res) {
           `Asked for a FREE website scan of ${host}. Send the 3 biggest problems within 1 business day, then offer the $25 full audit.`, about,
           chk?.status || '', chk?.finding || '');
         await event(null, 'lead_request', `Free scan request: ${business} (${name}), ${host}. First look: ${chk?.finding || 'not checked'}`, 1, 'owner');
-        await alertOwner(`New FREE website scan request: ${business} (${host}). First look: ${chk?.finding || 'not checked yet'} Open your FlowHQ Lead Hub.`, 'FlowHQ free scan request');
+        await alertOwner(`New FREE website scan request: ${business} (${host}). First look: ${chk?.finding || 'not checked yet'} Open your FlowBuilt Lead Hub.`, 'FlowBuilt free scan request');
         await runGrader('booking', false);
         return json(200, { ok: true, id: lead.id });
       }
@@ -541,9 +541,9 @@ export default async function handler(req, res) {
       const lead = await one(`INSERT INTO leads(kind,name,contact_name,phone,email,website,lane,need,stage,source_system,source_ref,summary,notes,created_at,updated_at)
         VALUES('prospect',$1,$2,$3,$4,$5,'hot',$6,'new','website_form',$7,$8,$9,now()::text,now()::text) RETURNING id`,
         business, name, phone, email, site, want, 'web-' + randomBytes(6).toString('hex'),
-        `Booked through the FlowHQ website: wants ${wants}. Call requested for ${when}.`, about);
+        `Booked through the FlowBuilt website: wants ${wants}. Call requested for ${when}.`, about);
       await event(null, 'lead_request', `New booking from the website: ${business} (${name}) wants ${wants}, ${when}`, 1, 'owner');
-      await alertOwner(`Someone just booked a free check (wants ${wants}). Open your FlowHQ Lead Hub to see who and call them back.`);
+      await alertOwner(`Someone just booked a free check (wants ${wants}). Open your FlowBuilt Lead Hub to see who and call them back.`);
       await runGrader('booking', false);
       return json(200, { ok: true, id: lead.id });
     }
@@ -590,7 +590,7 @@ export default async function handler(req, res) {
     }
     const cookie = String(req.headers.cookie || '').match(/(?:^|;\s*)flowhq_session=([A-Za-z0-9_-]+)/)?.[1];
     const user = cookie ? await one('SELECT u.id,u.name,u.email,u.role,u.client_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>$2 AND u.active=1', hash(cookie), Date.now()) : null;
-    if (!user) fail(401, 'Sign in to FlowHQ.');
+    if (!user) fail(401, 'Sign in to FlowBuilt.');
 
     if (path === '/api/auth/logout' && req.method === 'POST') {
       await q('DELETE FROM sessions WHERE token_hash=$1', hash(cookie));
@@ -845,7 +845,7 @@ export default async function handler(req, res) {
       const sentToday = (await one("SELECT count(*)::int n FROM outreach_log WHERE channel='email_auto' AND created_at > now()-interval '24 hours'")).n;
       const items = (Array.isArray(b.items) ? b.items : []).slice(0, Math.max(0, 40 - sentToday));
       const camp = clean(b.campaign, 40) || fail(400, 'Campaign missing.'), step = Number(b.step) || 1;
-      const footer = `\n\n--\nFlowHQ, a dba of Chill Professionals LLC · ${process.env.OUTREACH_ADDRESS || '15226 Preston Pass, San Antonio, TX 78247'}\nReply "stop" and I won't email again.`;
+      const footer = `\n\n--\nFlowBuilt, a dba of Chill Professionals LLC · ${process.env.OUTREACH_ADDRESS || '15226 Preston Pass, San Antonio, TX 78247'}\nReply "stop" and I won't email again.`;
       let sent = 0; const failed = [];
       for (const it of items) {
         const l = await one("SELECT id,email,dnc,stage FROM leads WHERE id=$1 AND dnc=0 AND email<>''", Number(it.lead_id));

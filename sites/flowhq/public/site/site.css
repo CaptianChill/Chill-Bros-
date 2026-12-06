@@ -85,7 +85,7 @@ a.mini{color:var(--accent)}
 .work{display:grid;grid-template-columns:1.3fr 1.1fr .55fr;gap:16px;margin-top:28px;align-items:start}.work figure{margin:0;padding:12px;display:flex;flex-direction:column;gap:12px}.work img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);display:block}.work figcaption b{display:block;color:var(--text);margin-bottom:4px}.work figcaption span{color:var(--sub);font-size:14px}
 @media(max-width:900px){.work{grid-template-columns:1fr}.work .phone img{max-width:280px}}
 /* 2026-12-05: multi-page site, electric blue accent, plan cards */
-:root{--pop:#5ce1ff}
+:root{--pop:#9ad9ea}
 .eyebrow{color:var(--pop)}
 nav a[aria-current=page]{color:var(--pop)}
 .h1-sm{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:0 0 16px}
@@ -114,7 +114,7 @@ nav a[aria-current=page]{color:var(--pop)}
 .plan-top{flex-direction:row-reverse}
 @media(max-width:760px){header.bar{flex-wrap:wrap;height:auto;gap:10px;padding-top:12px;padding-bottom:12px}header.bar nav{display:flex!important;width:100%;overflow-x:auto;gap:16px;white-space:nowrap;padding-bottom:4px}header.bar nav a{display:inline-block!important;font-size:14px}}
 .plans-four{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-.pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}.pillar{padding:24px;border-radius:14px;background:#233022;color:#F1E8D6}.pillar h2{margin:0 0 8px;color:#C2D694}.pillar p{margin:0 0 12px}.pillar a{color:#5CE1FF;font-weight:600}
+.pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}.pillar{padding:24px;border-radius:14px;background:#233022;color:#F1E8D6}.pillar h2{margin:0 0 8px;color:#C2D694}.pillar p{margin:0 0 12px}.pillar a{color:#9AD9EA;font-weight:600}
 .roi{margin:28px 0}.roi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.roi-grid label{display:flex;flex-direction:column;gap:6px;font-weight:600}.roi-grid input{font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid #c8baa3}.roi-out{font-size:20px;font-weight:700;margin:16px 0 6px}
 .ladder{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.ladder li{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:12px;border:1px solid #c8baa3}.ladder b{font-size:22px}
 .starter{margin:20px 0}

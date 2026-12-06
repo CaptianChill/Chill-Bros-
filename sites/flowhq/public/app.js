@@ -1,4 +1,4 @@
-// FlowHQ web app: owner, salesperson and client screens. Builds the page with DOM calls only (no innerHTML with data).
+// FlowBuilt web app: owner, salesperson and client screens. Builds the page with DOM calls only (no innerHTML with data).
 const $ = id => document.getElementById(id);
 const main = $('main');
 const WORKING_EXAMPLE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance';
@@ -80,7 +80,7 @@ function showSetup(token) {
   });
 }
 function showJoin(token) {
-  authCard('Join FlowHQ', 'You were invited. Choose your name and password.', [
+  authCard('Join FlowBuilt', 'You were invited. Choose your name and password.', [
     ...field('Your name', inp('name', 'text', { autocomplete: 'name' })),
     ...field('Password (12 or more characters)', inp('password', 'password', { minlength: 12, autocomplete: 'new-password' })),
   ], 'Join', async f => {
@@ -89,7 +89,7 @@ function showJoin(token) {
   });
 }
 function showReset(token) {
-  authCard('Set a new password', 'This link works once. Choose a new password for your FlowHQ login.', [
+  authCard('Set a new password', 'This link works once. Choose a new password for your FlowBuilt login.', [
     ...field('New password (12 or more characters)', inp('password', 'password', { minlength: 12, autocomplete: 'new-password' })),
   ], 'Save and sign in', async f => {
     await api('/api/auth/reset', { token, password: val(f, 'password') });
@@ -133,7 +133,7 @@ function render() {
   const v = state.view;
   const right = v === 'myleads' && user.role === 'rep' ? myLeadsPanel() : v === 'leads' && user.role === 'owner' ? leadsPanel() : v === 'builder' && user.role === 'owner' ? builderPanel() : v === 'payments' && user.role === 'owner' ? paymentsPanel() : v === 'campaigns' && user.role === 'owner' ? campaignsPanel() : v === 'deliver' && user.role === 'owner' ? deliverPanel() : v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
     : v === 'updates' ? feedCard() : v === 'login' ? loginPanel() : state.clientId ? clientPanel()
-    : user.role === 'client' ? h('section', { class: 'card' }, h('h2', { text: 'Your account is being set up.' }), h('p', { class: 'muted', text: 'Your FlowHQ contact will link it shortly.' })) : workflowHome();
+    : user.role === 'client' ? h('section', { class: 'card' }, h('h2', { text: 'Your account is being set up.' }), h('p', { class: 'muted', text: 'Your FlowBuilt contact will link it shortly.' })) : workflowHome();
   main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
   applyClientBrand();
 }
@@ -189,7 +189,7 @@ function newAccountPanel(){
 function welcome() {
   const owner = state.dash.user.role === 'owner';
   if(owner) return workflowHome();
-  return h('section', { class: 'card' }, h('h1', { text: 'Welcome to FlowHQ' }),
+  return h('section', { class: 'card' }, h('h1', { text: 'Welcome to FlowBuilt' }),
     h('p', { text: owner ? 'Pick an account on the left, or open Team & settings to invite salespeople and clients and set FlowBrain\'s approved claims and prices.' : 'Pick one of your accounts on the left.' }),
     h('p', { class: 'muted', text: 'Every account moves through: ' + STAGES.map(s => STAGE_NAMES[s]).join(' → ') }));
 }
@@ -341,7 +341,7 @@ function overviewTab({ client, messages, intakes }) {
     h('button', { type: 'button', class: 'stat', onclick: go('messages') }, h('b', { text: String(messages.length) }), h('span', { text: 'Messages' })),
     h('button', { type: 'button', class: 'stat', onclick: go('messages') }, h('b', { text: String(pending) }), h('span', { text: 'Approvals waiting' })));
   const hints = role === 'client' ? {
-    prospect: 'Welcome. Your FlowHQ contact is getting your project ready.',
+    prospect: 'Welcome. Your FlowBuilt contact is getting your project ready.',
     intake: intakes.length ? 'Thanks, your form is in. We are reviewing it now.' : 'Next: open Forms and fill in your intake so we can get started.',
     review: 'We are reviewing your details. Watch Messages for anything we need from you.',
     approved: 'Approved. Onboarding starts next.',
@@ -409,7 +409,7 @@ function messagesTab({ client, messages }) {
   const approval = h('input', { type: 'checkbox', name: 'approval' });
   const form = h('form', { onsubmit: action(async () => {
     await api('/api/messages', { client_id: client.id, target: targetSel.value, subject: val(form, 'subject'), body: val(form, 'body'), approval: approval.checked });
-    form.reset(); await refresh(); render(); toast('Message posted in FlowHQ. Nothing was emailed or texted.');
+    form.reset(); await refresh(); render(); toast('Message posted in FlowBuilt. Nothing was emailed or texted.');
   }) }, h('h3', { text: 'New message' }), ...field('To', targetSel), ...field('Subject', inp('subject', 'text', { maxlength: 160 })),
     ...field('Message', h('textarea', { name: 'body', required: true, maxlength: 12000 })),
     role !== 'client' ? h('label', {}, approval, 'Ask the recipient to approve or decline this') : null,
@@ -439,7 +439,7 @@ async function formsTab({ client, intakes }) {
   const show = () => holder.replaceChildren(intakeForm(forms.find(f => f.id === pick.value), client.id));
   pick.addEventListener('change', show);
   const start = h('button', { type: 'button', onclick: () => { start.hidden = true; show(); holder.scrollIntoView({ block: 'start' }); } }, role === 'client' ? 'Open this form' : 'Open this form for the client');
-  out.push(h('h2', { class: 'subhead', text: 'Fill in a form' }), h('p', { class: 'muted', text: role === 'client' ? 'Pick a form, open it, and send it in. Your answers go only to your FlowHQ team.' : 'Clients usually fill these in themselves. You can also fill one in for them here.' }),
+  out.push(h('h2', { class: 'subhead', text: 'Fill in a form' }), h('p', { class: 'muted', text: role === 'client' ? 'Pick a form, open it, and send it in. Your answers go only to your FlowBuilt team.' : 'Clients usually fill these in themselves. You can also fill one in for them here.' }),
     ...field('Form', pick), start, holder);
   pick.addEventListener('change', () => { start.hidden = true; });
   return out;
@@ -596,7 +596,7 @@ function policyCard() {
 function maxAttention() { return Math.max(0, ...state.dash.events.filter(e => e.attention).map(e => e.id)); }
 function updateBell() {
   const n = state.dash.notification_count; const c = $('bell-count');
-  c.textContent = String(n); c.hidden = !n; document.title = n ? `(${n}) FlowHQ` : 'FlowHQ';
+  c.textContent = String(n); c.hidden = !n; document.title = n ? `(${n}) FlowBuilt` : 'FlowBuilt';
   const updates=main.querySelector('.owner-nav-item[data-view="updates"]');
   if(updates){let badge=updates.querySelector('.nav-badge');if(n){if(!badge){badge=h('span',{class:'nav-badge'});updates.append(badge);}badge.textContent=String(n);}else badge?.remove();}
 }
@@ -612,7 +612,7 @@ async function checkUpdates() {
     if(fresh.length&&!document.hidden)toast(`${fresh.length} new ${fresh.length===1?'update':'updates'}. Open ${state.dash.user.role==='client'?'Updates':'Activity'} to review. Drafts stay unchanged.`);
     // One grouped alert per check, only when the window is in the background, so it never floods.
     if (fresh.length && document.hidden && state.dash.preferences.notify_open && 'Notification' in window && Notification.permission === 'granted')
-      new Notification('FlowHQ', { body: fresh.length === 1 ? fresh[0].subject : `${fresh.length} updates need your attention`, tag: 'flowhq' });
+      new Notification('FlowBuilt', { body: fresh.length === 1 ? fresh[0].subject : `${fresh.length} updates need your attention`, tag: 'flowhq' });
     // Refresh only the Updates list so nothing half-typed elsewhere is lost.
     if (fresh.length) $('feed')?.replaceWith(feedCard());
   } catch (e) { if (e.status === 401) showLogin(); }
@@ -684,15 +684,15 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&
   } catch (e) { if (e.status === 401) showLogin(); else main.replaceChildren(h('p', { class: 'error', text: e.message })); }
 })();
 
-// Client portals wear the client's own brand (owner request 2026-12-05). FlowHQ stays as a small "Powered by" mark.
+// Client portals wear the client's own brand (owner request 2026-12-05). FlowBuilt stays as a small "Powered by" mark.
 function applyClientBrand() {
   const c = state.clientId ? state.dash.clients.find(x => x.id === state.clientId) : null;
   const root = document.documentElement.style, logo = document.querySelector('.top .brand img');
   if (logo && !logo.dataset.flow) logo.dataset.flow = logo.getAttribute('src');
-  if (!c || (!c.brand_color && !c.has_logo)) { ['--accent', '--accent-ink'].forEach(k => root.removeProperty(k)); if (logo) { logo.src = logo.dataset.flow; logo.alt = 'FlowHQ'; } $('powered')?.remove(); return; }
+  if (!c || (!c.brand_color && !c.has_logo)) { ['--accent', '--accent-ink'].forEach(k => root.removeProperty(k)); if (logo) { logo.src = logo.dataset.flow; logo.alt = 'FlowBuilt'; } $('powered')?.remove(); return; }
   if (c.brand_color) { const n = parseInt(c.brand_color.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; root.setProperty('--accent', c.brand_color); root.setProperty('--accent-ink', lum > 0.6 ? '#1c1c1c' : '#ffffff'); }
   if (logo && c.has_logo) { logo.src = `/api/client/logo?id=${c.id}&v=${c.logo_v}`; logo.alt = c.name; }
-  if (!$('powered')) document.querySelector('.top .brand')?.append(h('small', { id: 'powered', class: 'powered', text: 'Powered by FlowHQ' }));
+  if (!$('powered')) document.querySelector('.top .brand')?.append(h('small', { id: 'powered', class: 'powered', text: 'Powered by FlowBuilt' }));
 }
 function brandEditor(client) {
   const color = h('input', { type: 'color', value: client.brand_color || '#c2d694', 'aria-label': 'Brand color' });
@@ -704,7 +704,7 @@ function brandEditor(client) {
     await api('/api/client/brand', body); await refresh(); render(); toast('Brand saved. Their portal now uses it.');
   });
   return h('details', { class: 'brand-editor' }, h('summary', { text: 'Their brand: color and logo' }),
-    h('p', { class: 'muted', text: 'Their portal shows in these colors with their logo, plus a small "Powered by FlowHQ".' }),
+    h('p', { class: 'muted', text: 'Their portal shows in these colors with their logo, plus a small "Powered by FlowBuilt".' }),
     h('div', { class: 'row' }, h('label', {}, 'Main color ', color), h('label', {}, 'Logo ', file), h('button', { type: 'button', onclick: save }, 'Save brand')));
 }
 

@@ -30,7 +30,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 async function fetchSite(url) {
   try {
-    const res = await fetch(url, { redirect: 'follow', headers: { 'user-agent': 'Mozilla/5.0 (FlowHQ website check)', accept: 'text/html' }, signal: AbortSignal.timeout(10000) });
+    const res = await fetch(url, { redirect: 'follow', headers: { 'user-agent': 'Mozilla/5.0 (FlowBuilt website check)', accept: 'text/html' }, signal: AbortSignal.timeout(10000) });
     const html = (await res.text()).slice(0, 300000);
     return { url, finalUrl: res.url || url, status: res.status, html };
   } catch (e) {

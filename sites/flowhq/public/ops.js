@@ -26,7 +26,7 @@ function drawBots(box, bots) {
 }
 function paymentsPanel() {
   const root = h('div', { class: 'payments' }, h('p', { class: 'eyebrow', text: 'PAYMENTS' }), h('h1', { class: 'display-title', text: 'Sales and partners' }),
-    h('p', { class: 'muted', text: 'For now, Square emails each FlowHQ sale to chillprostx@gmail.com. Sales will also list here automatically once FlowHQ moves to its own Square location and gets its own webhook. Chill Pros payments are always left out.' }),
+    h('p', { class: 'muted', text: 'For now, Square emails each FlowBuilt sale to chillprostx@gmail.com. Sales will also list here automatically once FlowBuilt moves to its own Square location and gets its own webhook. Chill Pros payments are always left out.' }),
     h('div', { id: 'pay-list' }, h('p', { class: 'muted', text: 'Loading…' })));
   api('/api/payments').then(({ payments, partners = [] }) => {
     const el = document.getElementById('pay-list'); if (!el) return;

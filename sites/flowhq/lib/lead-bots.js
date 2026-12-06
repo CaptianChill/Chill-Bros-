@@ -1,5 +1,5 @@
-// FlowHQ lead bots (owner request 2026-12-05: "load them up, use all our bots").
-// Ported from the Chill Pros leadbiz bots so FlowHQ can fill its own Lead Hub.
+// FlowBuilt lead bots (owner request 2026-12-05: "load them up, use all our bots").
+// Ported from the Chill Pros leadbiz bots so FlowBuilt can fill its own Lead Hub.
 // Only free public sources, and only contact details those sources publish:
 //  - licenses: Texas license lists (TDLR electricians + sign companies, TSBPE master plumbers), San Antonio area counties
 //  - map: OpenStreetMap local service businesses (ODbL) with a published phone or email
@@ -49,7 +49,7 @@ export function plumberRows(rows) {
 }
 
 async function getText(url, ms = 25000) {
-  const res = await fetch(url, { headers: { 'user-agent': 'FlowHQ lead bot (public license lists)' }, signal: AbortSignal.timeout(ms) });
+  const res = await fetch(url, { headers: { 'user-agent': 'FlowBuilt lead bot (public license lists)' }, signal: AbortSignal.timeout(ms) });
   if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
   return res.text();
 }
@@ -65,7 +65,7 @@ export async function licenseBot() {
   return { source: 'tx_licenses', rows: dedupeByPhone(rows), failed };
 }
 
-// New businesses: Texas Comptroller sales tax permits issued in the last 180 days, in the trades FlowHQ serves.
+// New businesses: Texas Comptroller sales tax permits issued in the last 180 days, in the trades FlowBuilt serves.
 // Name + address + industry + opening date (no phone: the website finder and website check fill contacts in).
 export const PERMIT_NAICS = { '488410': ['Towing', 'Auto'], '811111': ['Auto repair', 'Auto'], '811114': ['Auto repair', 'Auto'], '811118': ['Auto repair', 'Auto'], '811121': ['Auto body', 'Auto'],
   '811122': ['Auto glass', 'Auto'], '811192': ['Auto detailing', 'Auto'], '811198': ['Auto service', 'Auto'], '238220': ['HVAC / plumbing', 'HVAC'], '238210': ['Electrical', 'Other trades'],
@@ -126,7 +126,7 @@ export async function mapBot(markets = ['san_antonio']) {
     let done = false;
     for (const endpoint of OVERPASS) {
       try {
-        const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', 'user-agent': 'FlowHQ lead bot (read-only business map search)' },
+        const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8', 'user-agent': 'FlowBuilt lead bot (read-only business map search)' },
           body: new URLSearchParams({ data: mapQuery(tile) }), signal: AbortSignal.timeout(20000) });
         const text = await res.text();
         if (!res.ok || !text.trim().startsWith('{')) { failed.push(`${m}: ${new URL(endpoint).hostname} busy (${res.status})`); continue; }

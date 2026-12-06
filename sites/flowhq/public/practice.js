@@ -1,4 +1,4 @@
-// FlowHQ practice mode. Owner-only sandbox that runs entirely in this browser tab.
+// FlowBuilt practice mode. Owner-only sandbox that runs entirely in this browser tab.
 // While it is on, app.js routes every API call here and NOTHING reaches the server,
 // so live accounts, messages and approvals cannot change. Data lives in memory only.
 (function () {

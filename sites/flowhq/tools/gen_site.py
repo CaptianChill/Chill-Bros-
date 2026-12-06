@@ -1,4 +1,4 @@
-"""Generates the FlowHQ public site pages (public/site/*.html). One shared header and footer.
+"""Generates the FlowBuilt public site pages (public/site/*.html). One shared header and footer.
 Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 2026-12-05)"""
 import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
@@ -23,17 +23,17 @@ def page(file, title, desc, body, active):
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-  <a href="/site/" class="logo" aria-label="FlowHQ home"><img src="/brand/flowhq-lockup.png" alt="FlowHQ, Business. Simplified." width="170" height="46"></a>
+  <a href="/site/" class="logo" aria-label="FlowBuilt home"><img src="/brand/flowbuilt-lockup.png" alt="FlowBuilt" width="200" height="32"></a>
   <nav aria-label="Main">{nav}<a href="/site/book.html" class="btn small">Book a free call</a></nav>
 </header>
 <main id="main">
 {body}
 </main>
 <footer class="foot">
-  <p><b>FlowHQ</b> · The business-building platform for service companies · Serving businesses nationwide</p>
-  <p>FlowHQ is a dba of Chill Professionals LLC, a Texas limited liability company · <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
+  <p><b>FlowBuilt</b> · The business-building platform for service companies · Serving businesses nationwide</p>
+  <p>FlowBuilt is a dba of Chill Professionals LLC, a Texas limited liability company · <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
   <p><a href="/site/partners.html">Referral partners</a> · <a href="/site/legal.html">Terms of service</a> · <a href="/site/legal.html#privacy">Privacy</a> · <a href="/site/legal.html#disclaimers">Disclaimers</a> · <a href="/">Team sign-in</a></p>
-  <p class="fine">Results vary by business, market and effort. FlowHQ does not guarantee a number of leads, sales, rankings or revenue. See <a href="/site/legal.html#disclaimers">disclaimers</a>.</p>
+  <p class="fine">Results vary by business, market and effort. FlowBuilt does not guarantee a number of leads, sales, rankings or revenue. See <a href="/site/legal.html#disclaimers">disclaimers</a>.</p>
 </footer>
 </body>
 </html>'''
@@ -42,8 +42,8 @@ def page(file, title, desc, body, active):
 CTA = '<section class="section cta-band"><h2>Not sure where to start?</h2><p>Book a free 15-minute call. We look at what you have and tell you honestly what would help, even if that\'s nothing.</p><div class="row"><a class="btn" href="/site/book.html">Book a free call</a><a class="btn ghost" href="/site/pricing.html">See pricing</a></div></section>'
 
 # ---------- Home ----------
-page('index.html', 'FlowHQ: websites, leads and business tools for service companies',
- 'FlowHQ builds websites with online booking and quotes, runs your jobs from one owner screen, and finds local job leads. Nationwide, targeted to your exact service area.', f'''
+page('index.html', 'FlowBuilt: websites, leads and business tools for service companies',
+ 'FlowBuilt builds websites with online booking and quotes, runs your jobs from one owner screen, and finds local job leads. Nationwide, targeted to your exact service area.', f'''
   <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to set up your kickoff call. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
   <section class="hero">
     <p class="eyebrow">THE BUSINESS-BUILDING PLATFORM FOR SERVICE COMPANIES</p>
@@ -54,7 +54,7 @@ page('index.html', 'FlowHQ: websites, leads and business tools for service compa
     <p class="note">Nationwide service, local focus: we target the city, ZIP codes and service area you actually work in.</p>
   </section>
 
-  <section class="section pillars" aria-label="What FlowHQ does">
+  <section class="section pillars" aria-label="What FlowBuilt does">
     <div class="pillar"><h2>Get found.</h2><p>Websites, Google profile and online visibility, so the people searching for you find you first.</p><a href="/site/pricing.html#essentials">Websites from $299 →</a></div>
     <div class="pillar"><h2>Get customers.</h2><p>Researched job leads and local business opportunities in your trade and service area.</p><a href="/site/pricing.html#leads">Leads from $49 →</a></div>
     <div class="pillar"><h2>Get paid.</h2><p>Quotes, invoices and pay links from one owner screen, with a phone alert for every new request.</p><a href="/site/pricing.html#software">Software from $59/mo →</a></div>
@@ -102,9 +102,9 @@ page('index.html', 'FlowHQ: websites, leads and business tools for service compa
 
   <section class="section owner-note">
     <p class="eyebrow">FROM THE OWNER</p>
-    <h2>I built FlowHQ because I needed it first.</h2>
+    <h2>I built FlowBuilt because I needed it first.</h2>
     <p>I spent about 15 years in the service trades, from the truck to running my own HVAC and refrigeration company, Chill Pros. When I hit a hard stretch and the next job didn't come easy, I stopped waiting and started building. With AI as my assistant, I put together the website, quoting, invoicing and lead-finding tools I wished I'd had, and used them to bring income back in and put the busywork on autopilot.</p>
-    <p>FlowHQ is those same tools, set up for your business. No jargon, no long contracts, and a real person who knows what a missed call costs.</p>
+    <p>FlowBuilt is those same tools, set up for your business. No jargon, no long contracts, and a real person who knows what a missed call costs.</p>
     <p class="sig">B.M., Founder · <a href="/site/about.html">Read the full story →</a></p>
   </section>
   {CTA}''', '/site/')
@@ -138,7 +138,7 @@ small = ''.join([
  plan('rescue', 'Site Rescue', 'FOUNDING PRICE', '$299', 'one time', '$499', 'Your site is broken, slow or hacked, and you want it fixed, not rebuilt.',
   ['Malware and spam pages removed, logins locked down', 'Broken pages, images and forms fixed', 'Plugins and themes updated, backups set up', 'Before-and-after report with screenshots'], 'Book a call to start', '/site/book.html?plan=rescue'),
 ])
-page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominate, software, job leads, Site Rescue and the Business Audit. Founding prices for the first 10 businesses.', f'''
+page('pricing.html', 'Pricing · FlowBuilt', 'FlowBuilt plans: Launch, Growth, Dominate, software, job leads, Site Rescue and the Business Audit. Founding prices for the first 10 businesses.', f'''
   <section class="section">
     <p class="eyebrow">PRICING</p>
     <h1 class="h1-sm">Simple plans. Full price in writing.</h1>
@@ -151,13 +151,13 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
     <section class="card roi" id="roi" aria-labelledby="roi-h">
       <h2 class="h2-sm" id="roi-h">Will it pay for itself? Do the math.</h2>
       <div class="roi-grid">
-        <label>Your FlowHQ monthly cost ($)<input id="roi-cost" type="number" inputmode="decimal" min="0" value="288"></label>
+        <label>Your FlowBuilt monthly cost ($)<input id="roi-cost" type="number" inputmode="decimal" min="0" value="288"></label>
         <label>Your average job ($)<input id="roi-job" type="number" inputmode="decimal" min="0" value="350"></label>
         <label>What you keep from each job (%)<input id="roi-margin" type="number" inputmode="decimal" min="1" max="100" value="50"></label>
         <label>Extra jobs a month you think you could add<input id="roi-extra" type="number" inputmode="numeric" min="0" value="5"></label>
       </div>
       <p class="roi-out" id="roi-out" aria-live="polite"></p>
-      <p class="mini">Example numbers. Put in your own. FlowHQ does not guarantee extra jobs; this only shows how many it would take to cover the cost. Setup fees and taxes not included.</p>
+      <p class="mini">Example numbers. Put in your own. FlowBuilt does not guarantee extra jobs; this only shows how many it would take to cover the cost. Setup fees and taxes not included.</p>
     </section>
     <h2 class="h2-sm">Why the prices are different</h2>
     <table class="compare"><tr><th></th><th>Software</th><th>Essentials</th><th>Launch</th><th>Growth</th><th>Dominate</th></tr>
@@ -188,7 +188,7 @@ menu = ''.join([
  svc('brand', 'Branding starter kit', '$149', '5 business days', 'Look the same everywhere: truck, shirts, site and invoices.', ['Logo cleanup in all sizes', 'Colors and fonts picked for you', 'One-page brand sheet for sign and wrap shops'], SVC['brand']),
  svc('rescue', 'Site Rescue', '$299', '5 business days', 'Your site is broken, slow or hacked and needs fixing, not rebuilding.', ['Malware and spam removed', 'Broken pages and forms fixed', 'Before-and-after report'], '/site/book.html?plan=rescue'),
 ])
-page('services.html', 'Quick services · FlowHQ', 'One-time FlowHQ services with fixed prices: Google profile tune-up, competitor report, commercial prospects, website fixes, landing pages, digital business cards and branding.', f'''
+page('services.html', 'Quick services · FlowBuilt', 'One-time FlowBuilt services with fixed prices: Google profile tune-up, competitor report, commercial prospects, website fixes, landing pages, digital business cards and branding.', f'''
   <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to get started. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
   <section class="section">
     <p class="eyebrow">QUICK SERVICES</p>
@@ -212,14 +212,14 @@ page('services.html', 'Quick services · FlowHQ', 'One-time FlowHQ services with
   {CTA}''', '/site/services.html')
 
 # ---------- Referral partners ----------
-page('partners.html', 'Referral partners · FlowHQ', 'Earn a reward for every business you send to FlowHQ that becomes a paying customer.', '''
+page('partners.html', 'Referral partners · FlowBuilt', 'Earn a reward for every business you send to FlowBuilt that becomes a paying customer.', '''
   <section class="section">
     <p class="eyebrow">REFERRAL PARTNERS</p>
     <h1 class="h1-sm">Know business owners? Get paid for good introductions.</h1>
-    <p class="lead">Accountants, insurance agents, sign and wrap shops, commercial real estate agents, consultants, equipment suppliers and FlowHQ customers: send us a business that needs help, and earn a reward when they become a paying customer.</p>
+    <p class="lead">Accountants, insurance agents, sign and wrap shops, commercial real estate agents, consultants, equipment suppliers and FlowBuilt customers: send us a business that needs help, and earn a reward when they become a paying customer.</p>
     <table class="compare"><tr><th>They sign up for</th><th>Your reward</th></tr>
       <tr><td>Website Essentials</td><td>$50</td></tr><tr><td>Launch</td><td>$100</td></tr><tr><td>Growth</td><td>$150</td></tr><tr><td>Dominate</td><td>$200</td></tr></table>
-    <p class="mini"><b>FlowHQ customers:</b> every customer is a referral partner from day one, and can take the reward as credit on their monthly bill instead of cash.</p><p class="mini">Paid by the 15th of the month after your referral's first monthly payment clears and 30 days have passed with no refund. One reward per business. You must be 18 or older. If your profession limits referral fees, it is your job to check those rules; we can send the reward to a charity instead.</p>
+    <p class="mini"><b>FlowBuilt customers:</b> every customer is a referral partner from day one, and can take the reward as credit on their monthly bill instead of cash.</p><p class="mini">Paid by the 15th of the month after your referral's first monthly payment clears and 30 days have passed with no refund. One reward per business. You must be 18 or older. If your profession limits referral fees, it is your job to check those rules; we can send the reward to a charity instead.</p>
     <h2 class="h2-sm">Become a partner</h2>
     <form id="book-form" class="card form" novalidate>
       <input type="hidden" name="want" value="partner">
@@ -235,16 +235,16 @@ page('partners.html', 'Referral partners · FlowHQ', 'Earn a reward for every bu
 
 
 # ---------- About ----------
-page('about.html', 'About FlowHQ · Our story', 'FlowHQ was built by a service-business owner with about 15 years in the trades. Why it exists and how we work.', '''
+page('about.html', 'About FlowBuilt · Our story', 'FlowBuilt was built by a service-business owner with about 15 years in the trades. Why it exists and how we work.', '''
   <section class="section about">
     <p class="eyebrow">OUR STORY</p>
     <h1 class="h1-sm">Built by someone who's been on your side of the counter.</h1>
-    <p class="lead">FlowHQ didn't start in an office. It started in a service truck.</p>
+    <p class="lead">FlowBuilt didn't start in an office. It started in a service truck.</p>
     <h2 class="h2-sm">Fifteen years in the trades</h2>
     <p>I've spent about 15 years in the service industry: commercial and residential HVAC, refrigeration, ice machines and kitchen equipment. I went from technician to owner and ran my own company, Chill Pros. I know the work from both ends: the late-night emergency calls, the quotes nobody answers, the invoices that sit unpaid and the jobs lost because nobody picked up the phone.</p>
     <h2 class="h2-sm">When things got hard, I built a way forward</h2>
     <p>Like a lot of owners, I hit a rough stretch. Work slowed down and finding the next opportunity was harder than it should have been. Instead of waiting, I started building. With AI as my assistant every step of the way, I created the tools I wished I'd always had: a website customers could book from, a simple way to send quotes and get paid, and bots that find local businesses that need help right now.</p>
-    <p>Those tools brought income back in and automated a lot of the work I used to do by hand. FlowHQ is that same system, set up for other service businesses.</p>
+    <p>Those tools brought income back in and automated a lot of the work I used to do by hand. FlowBuilt is that same system, set up for other service businesses.</p>
     <h2 class="h2-sm">How we work</h2>
     <ul class="checks">
       <li><b>Plain talk.</b> No tech jargon. You get the price and what's included in writing before anything starts.</li>
@@ -253,7 +253,7 @@ page('about.html', 'About FlowHQ · Our story', 'FlowHQ was built by a service-b
       <li><b>A real person.</b> You talk to the owner, not a call center.</li>
       <li><b>Your business, your brand.</b> Your website and owner screen carry your name and colors, not ours.</li>
     </ul>
-    <p class="sig">B.M., Founder, FlowHQ</p>
+    <p class="sig">B.M., Founder, FlowBuilt</p>
   </section>
 
   <section class="section pillars" aria-label="Three promises">
@@ -299,10 +299,10 @@ page('about.html', 'About FlowHQ · Our story', 'FlowHQ was built by a service-b
 
     <h2 class="h2-sm">The fine print</h2>
     <ul class="facts">
-      <li>FlowHQ is a dba of Chill Professionals LLC, a Texas limited liability company.</li>
+      <li>FlowBuilt is a dba of Chill Professionals LLC, a Texas limited liability company.</li>
       <li>We serve businesses nationwide and target each customer's own service area.</li>
       <li>Payments are handled securely by Square. We never see or store your card number.</li>
-      <li>Results vary by business, market and effort. FlowHQ does not guarantee a number of leads, sales, rankings or revenue.</li>
+      <li>Results vary by business, market and effort. FlowBuilt does not guarantee a number of leads, sales, rankings or revenue.</li>
       <li>Leads and prospects are researched opportunities, not guaranteed customers.</li>
       <li>Sample designs on this site use made-up businesses and data.</li>
       <li>Contact: <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></li>
@@ -312,7 +312,7 @@ page('about.html', 'About FlowHQ · Our story', 'FlowHQ was built by a service-b
   {CTA}'''.replace('{CTA}', CTA), '/site/about.html')
 
 # ---------- Work ----------
-page('work.html', 'Our work · FlowHQ', 'Live client example and interactive sample builds: an HVAC company website and owner screen, and an auto shop on a phone.', f'''
+page('work.html', 'Our work · FlowBuilt', 'Live client example and interactive sample builds: an HVAC company website and owner screen, and an auto shop on a phone.', f'''
   <section class="section">
     <p class="eyebrow">OUR WORK</p>
     <h1 class="h1-sm">See it working.</h1>
@@ -337,7 +337,7 @@ page('work.html', 'Our work · FlowHQ', 'Live client example and interactive sam
   {CTA}''', '/site/work.html')
 
 # ---------- Book ----------
-page('book.html', 'Book a free call · FlowHQ', 'Book a free 15-minute call with FlowHQ.', '''
+page('book.html', 'Book a free call · FlowBuilt', 'Book a free 15-minute call with FlowBuilt.', '''
   <section class="section book">
     <div>
       <p class="eyebrow">BOOK A FREE 15-MINUTE CALL</p>
@@ -361,7 +361,7 @@ page('book.html', 'Book a free call · FlowHQ', 'Book a free 15-minute call with
   </section>''', '')
 
 # ---------- Audit ----------
-page('audit.html', 'Free website scan and Business Audit · FlowHQ', 'Get a free scan of your website: the 3 biggest problems costing you calls, within 1 business day. Want everything? The full Business Audit is $25 introductory.', '''
+page('audit.html', 'Free website scan and Business Audit · FlowBuilt', 'Get a free scan of your website: the 3 biggest problems costing you calls, within 1 business day. Want everything? The full Business Audit is $25 introductory.', '''
   <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Reply to your Square receipt with your website and business name, and your report arrives within 2 business hours (next morning if you ordered after 5 PM).</div>
   <section class="section book" id="scan">
     <div>
@@ -387,7 +387,7 @@ page('audit.html', 'Free website scan and Business Audit · FlowHQ', 'Get a free
     <p class="eyebrow">WANT EVERYTHING? BUSINESS AUDIT · $25</p>
     <h2 class="h2-sm">See your business the way customers do.</h2>
     <p>A written report on your website, Google listing and reviews. Every finding has a screenshot and a plain-English note underneath explaining what it means and how to fix it.</p>
-    <div class="founding"><b>$25 introductory price</b> (regular $49). Buy any FlowHQ plan within 30 days and the $25 counts toward your setup fee.</div>
+    <div class="founding"><b>$25 introductory price</b> (regular $49). Buy any FlowBuilt plan within 30 days and the $25 counts toward your setup fee.</div>
     <ol class="steps">
       <li><b>Your website on a phone and a laptop.</b> Screenshots of what customers see, with notes on what's broken, slow or confusing.</li>
       <li><b>Your Google listing.</b> Hours, photos, categories and reviews, and what's missing.</li>
@@ -400,11 +400,11 @@ page('audit.html', 'Free website scan and Business Audit · FlowHQ', 'Get a free
   </section>''', '/site/audit.html')
 
 # ---------- Legal ----------
-page('legal.html', 'Terms, privacy and disclaimers · FlowHQ', 'FlowHQ terms of service, privacy policy and disclaimers.', '''
+page('legal.html', 'Terms, privacy and disclaimers · FlowBuilt', 'FlowBuilt terms of service, privacy policy and disclaimers.', '''
   <section class="section legal">
     <p class="eyebrow">LEGAL</p>
     <h1 class="h1-sm">Terms, privacy and disclaimers</h1>
-    <p class="note">Last updated December 5, 2026. FlowHQ is a dba of Chill Professionals LLC, a Texas limited liability company ("FlowHQ", "we"). These summaries are written in plain English; your signed service agreement controls if anything conflicts.</p>
+    <p class="note">Last updated December 5, 2026. FlowBuilt is a dba of Chill Professionals LLC, a Texas limited liability company ("FlowBuilt", "we"). These summaries are written in plain English; your signed service agreement controls if anything conflicts.</p>
     <h2 class="h2-sm" id="terms">Terms of service</h2>
     <ol>
       <li><b>Scope.</b> We provide what's in your written plan or proposal. Anything else is quoted in writing before we start.</li>
@@ -414,7 +414,7 @@ page('legal.html', 'Terms, privacy and disclaimers · FlowHQ', 'FlowHQ terms of 
       <li><b>Cancellation.</b> Cancel any monthly plan with notice before your next billing date. Setup fees are non-refundable once work has started. When you cancel, hosting and software access end at the end of the paid month.</li>
       <li><b>Ownership.</b> You own your domain, business name, logo, photos, written content and customer data. On request after cancellation, we export your website content and customer data within 14 days. Our software, templates and code remain ours.</li>
       <li><b>Your content.</b> You confirm you have the rights to everything you send us (logos, photos, reviews, text) and that your claims (licenses, insurance, prices) are true.</li>
-      <li><b>Acceptable use.</b> You won't use FlowHQ to send spam, mislead customers or break the law, including telemarketing and texting laws.</li>
+      <li><b>Acceptable use.</b> You won't use FlowBuilt to send spam, mislead customers or break the law, including telemarketing and texting laws.</li>
       <li><b>Limitation of liability.</b> To the extent the law allows, our total liability is limited to the fees you paid us in the 3 months before the claim, and we're not liable for lost profits or indirect damages.</li>
       <li><b>Governing law.</b> Texas law applies.</li>
     </ol>
@@ -428,7 +428,7 @@ page('legal.html', 'Terms, privacy and disclaimers · FlowHQ', 'FlowHQ terms of 
     <h2 class="h2-sm" id="privacy">Privacy policy</h2>
     <ul>
       <li><b>What we collect:</b> what you type into our forms (name, business, phone, email, notes), payment confirmations from Square (not card numbers), and basic site logs.</li>
-      <li><b>How we use it:</b> to answer your request, deliver your service, send receipts and service messages, and improve FlowHQ. We may call, text or email you about your request; reply STOP to opt out of texts.</li>
+      <li><b>How we use it:</b> to answer your request, deliver your service, send receipts and service messages, and improve FlowBuilt. We may call, text or email you about your request; reply STOP to opt out of texts.</li>
       <li><b>Who we share it with:</b> only the providers that run our service (hosting, database, payments, email and text delivery) and when the law requires it. We never sell your information.</li>
       <li><b>Your customers' data:</b> information your customers enter on a website we run for you belongs to you. We process it only to provide your service.</li>
       <li><b>Your choices:</b> email us to see, correct or delete your information.</li>
@@ -437,7 +437,7 @@ page('legal.html', 'Terms, privacy and disclaimers · FlowHQ', 'FlowHQ terms of 
     <h2 class="h2-sm" id="disclaimers">Disclaimers</h2>
     <ul>
       <li><b>No guaranteed results.</b> We don't guarantee a number of leads, calls, sales, search rankings, reviews or revenue. Examples and projections are illustrations, not promises.</li>
-      <li><b>AI tools.</b> FlowHQ uses AI tools to help draft content, research and designs. A person reviews the work before it's delivered, but AI can make mistakes; please check facts about your business before approving.</li>
+      <li><b>AI tools.</b> FlowBuilt uses AI tools to help draft content, research and designs. A person reviews the work before it's delivered, but AI can make mistakes; please check facts about your business before approving.</li>
       <li><b>Audits.</b> Audit findings describe what was publicly visible on the date checked. They are not a security certification, legal opinion or guarantee.</li>
       <li><b>Security.</b> No website or software can be guaranteed hack-proof. We take reasonable steps to keep systems updated and protected.</li>
       <li><b>Third-party services.</b> Square, Google, hosting, text and email providers have their own terms and outages. We're not responsible for their services or fees, including your ad spend.</li>

@@ -45,9 +45,9 @@ function drawDeliver(root) {
     if (l.finding || l.site_finding) d.text[0] = d.text[0] || (l.site_finding || l.finding);
     save(); drawDeliver(root); toast('Filled from the lead.'); }) }, 'Fill from lead');
   const head = h('header', { class: 'rpt-head' });
-  const paintHead = () => head.replaceChildren(h('img', { src: '/brand/flowhq-lockup.png', alt: 'FlowHQ', class: 'rpt-logo' }),
+  const paintHead = () => head.replaceChildren(h('img', { src: '/brand/flowbuilt-lockup.png', alt: 'FlowBuilt', class: 'rpt-logo' }),
     h('div', {}, h('p', { class: 'rpt-kind', text: `${t.name} · ${t.price}` }), h('h1', { text: d.business || 'Business name' }),
-      h('p', { text: [d.website, d.contact && 'Prepared for ' + d.contact, 'Prepared by B.M., FlowHQ', new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })].filter(Boolean).join(' · ') })));
+      h('p', { text: [d.website, d.contact && 'Prepared for ' + d.contact, 'Prepared by B.M., FlowBuilt', new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })].filter(Boolean).join(' · ') })));
   paintHead();
   const sections = t.sections.map((s, i) => {
     const box = h('section', { class: 'rpt-sec' }, h('h2', { text: s.h }));
@@ -83,5 +83,5 @@ function drawDeliver(root) {
         h('button', { type: 'button', class: 'ghost', onclick: action(async () => { const r = await api('/api/deliver/done', { service: `${t.name} (${t.price})`, business: d.business || '', lead_id: d.lead_id || null }); toast(r.lead_id ? 'Logged as delivered on their lead and in Activity.' : 'Logged as delivered in Activity.'); }) }, 'Mark as delivered'),
         h('button', { type: 'button', class: 'ghost', onclick: () => { try { localStorage.removeItem(delKey()); } catch {} drawDeliver(root); toast('Draft cleared.'); } }, 'Start a new one'))),
     h('article', { class: 'rpt' }, head, ...sections,
-      h('footer', { class: 'rpt-foot', text: 'FlowHQ, a dba of Chill Professionals LLC · chillprostx@gmail.com · Findings reflect what we saw on the date above. Results vary; FlowHQ does not guarantee leads, sales or rankings.' })));
+      h('footer', { class: 'rpt-foot', text: 'FlowBuilt, a dba of Chill Professionals LLC · chillprostx@gmail.com · Findings reflect what we saw on the date above. Results vary; FlowBuilt does not guarantee leads, sales or rankings.' })));
 }

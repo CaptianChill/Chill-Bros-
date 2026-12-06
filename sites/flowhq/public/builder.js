@@ -1,4 +1,4 @@
-// FlowHQ Website Builder (owner only): chat with Claude, open the samples it drops, pick one, keep refining.
+// FlowBuilt Website Builder (owner only): chat with Claude, open the samples it drops, pick one, keep refining.
 // Uses h, api, action, toast, state, render from app.js.
 const builderUI = { id: null, data: null, list: null, busy: false, logo: '' };
 const STEP_NAMES = { intake: '1 · Intake', options: '2 · Three options', refine: '3 · Refine', final: '4 · Final', launched: '5 · Launched' };
