@@ -13,7 +13,7 @@ const DELIVER = {
     steps: ['Search their main service + city; note the top 3 competitors in the map results', 'Compare websites, Google profiles, reviews and any posted prices', 'Write what to copy and the top 5 moves'],
     sections: [T('Summary', 'Who they are up against and the biggest gap.'), T('Side by side', '', 'rows', ['Business', 'Website', 'Google stars / reviews', 'Booking or quote online?', 'Stands out for']), T('What to copy', 'What the competitors do that works.', 'text+shots'), T('Top 5 moves, in order', '', 'rows', ['Move', 'Why', 'Cost or effort'])] },
   gbp: { name: 'Google Profile Tune-up', price: '$99', days: 3,
-    steps: ['Get manager access to their Google Business Profile (they invite satxnewopenings@gmail.com)', 'Screenshot before', 'Fix categories, services, service area, hours, description, photos, booking link', 'Screenshot after'],
+    steps: ['Get manager access to their Google Business Profile (they invite chillprostx@gmail.com)', 'Screenshot before', 'Fix categories, services, service area, hours, description, photos, booking link', 'Screenshot after'],
     sections: [T('What we changed', '', 'rows', ['Item', 'Before', 'After']), T('Before and after', 'Screenshots of the profile before and after.', 'shots'), T('Keep it working', 'Post once a week, add photos monthly, reply to every review within 2 days.')] },
   prospects: { name: '5 Commercial Account Prospects', price: '$75', days: 3,
     steps: ['Ask their trade and service area', 'Find businesses that use their service repeatedly (property managers, restaurants, fleets, body shops)', 'Get a main line or decision-maker for each', 'Write why each fits and an opening line'],
@@ -83,5 +83,5 @@ function drawDeliver(root) {
         h('button', { type: 'button', class: 'ghost', onclick: action(async () => { const r = await api('/api/deliver/done', { service: `${t.name} (${t.price})`, business: d.business || '', lead_id: d.lead_id || null }); toast(r.lead_id ? 'Logged as delivered on their lead and in Activity.' : 'Logged as delivered in Activity.'); }) }, 'Mark as delivered'),
         h('button', { type: 'button', class: 'ghost', onclick: () => { try { localStorage.removeItem(delKey()); } catch {} drawDeliver(root); toast('Draft cleared.'); } }, 'Start a new one'))),
     h('article', { class: 'rpt' }, head, ...sections,
-      h('footer', { class: 'rpt-foot', text: 'FlowBuilt, a dba of Chill Professionals LLC · satxnewopenings@gmail.com · Findings reflect what we saw on the date above. Results vary; FlowBuilt does not guarantee leads, sales or rankings.' })));
+      h('footer', { class: 'rpt-foot', text: 'FlowBuilt, a dba of Chill Professionals LLC · chillprostx@gmail.com · Findings reflect what we saw on the date above. Results vary; FlowBuilt does not guarantee leads, sales or rankings.' })));
 }
