@@ -138,9 +138,9 @@ function render() {
   applyClientBrand();
 }
 const ROLE_COPY = {
-  owner: { eyebrow: 'FLOWHQ / OWNER WORKSPACE', lead: 'Your ', pop: 'clients.', label: 'Owner workspace' },
-  rep: { eyebrow: 'FLOWHQ / SALES WORKSPACE', lead: 'Move the ', pop: 'work.', label: 'Sales workspace' },
-  client: { eyebrow: 'FLOWHQ / CLIENT PORTAL', lead: '', pop: '', label: 'Client portal' },
+  owner: { eyebrow: 'FLOWBUILT / OWNER WORKSPACE', lead: 'Your ', pop: 'clients.', label: 'Owner workspace' },
+  rep: { eyebrow: 'FLOWBUILT / SALES WORKSPACE', lead: 'Move the ', pop: 'work.', label: 'Sales workspace' },
+  client: { eyebrow: 'FLOWBUILT / CLIENT PORTAL', lead: '', pop: '', label: 'Client portal' },
 };
 function ownerHeader() {
   const {clients, notification_count, user} = state.dash;
@@ -212,7 +212,7 @@ function workflowHome() {
   return h('div',{class:'flow-workspace'},start,route,h('details',{class:'workflow-filter'},h('summary',{text:'Filter clients by step'}),rail),h('section',{class:'work-ledger'},
     h('div',{class:'ledger-heading'},h('div',{},h('p',{class:'eyebrow',text:'CLIENT ACCOUNTS'}),h('h2',{text:state.stageFilter?STAGE_NAMES[state.stageFilter]:'Choose your client.'})),h('span',{class:'ledger-mark','aria-hidden':'true',text:'↗'})),
     h('label',{class:'search-line',for:'account-search'},h('span',{'aria-hidden':'true',text:'⌕'}),search,h('kbd',{text:'/'})),holder,
-    h('div',{class:'ledger-foot'},h('span',{text:'ONE WORKFLOW. EVERY DETAIL.'}),h('span',{text:'FLOWHQ / 001'}))));
+    h('div',{class:'ledger-foot'},h('span',{text:'ONE WORKFLOW. EVERY DETAIL.'}),h('span',{text:'FLOWBUILT / 001'}))));
 }
 function fillAccounts(holder){
   const clients=state.dash.clients;
@@ -324,7 +324,7 @@ function ownerNextStep({client,messages,intakes},approved){
   }else if(['approved','onboarding'].includes(client.status)){
     next.prepend(h('h2',{text:'Set up and check the work.'}));next.append(h('p',{text:'Confirm the agreed configuration, content, access and handoff checks with your client. Use forms and messages to record the evidence, then continue below.'}),h('button',{type:'button',onclick:open('forms'),text:'Open setup forms'}));
   }else{next.prepend(h('h2',{text:client.status==='launch_ready'?'Ready for your final handoff.':'This account is closed.'}));next.append(h('p',{text:'Review the recorded details and messages before your next client conversation.'}));}
-  for(const p of next.querySelectorAll(':scope > p:not(.eyebrow):not(.copy), :scope > form > p')){p.classList.add('system-guidance');p.prepend(h('span',{class:'system-label-inline',text:'FLOWHQ GUIDANCE'}));}
+  for(const p of next.querySelectorAll(':scope > p:not(.eyebrow):not(.copy), :scope > form > p')){p.classList.add('system-guidance');p.prepend(h('span',{class:'system-label-inline',text:'FLOWBUILT GUIDANCE'}));}
   for(const f of next.querySelectorAll('form'))f.prepend(h('p',{class:'your-action-label',text:'YOUR ACTION'}));
   return next;
 }
@@ -367,7 +367,7 @@ function overviewTab({ client, messages, intakes }) {
   };
   const progress = [h('div', { class: 'section-head' }, h('h2', { text: 'Progress' }), h('span', { class: 'muted', text: `Stage ${Math.max(at, 0) + 1} of ${STAGES.length}` })),
     client.status === 'cancelled' ? h('p', { class: 'muted', text: 'Cancelled' }) : steps,
-    h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWHQ GUIDANCE'}),h('p',{text:hints[client.status] || ''})), stats];
+    h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWBUILT GUIDANCE'}),h('p',{text:hints[client.status] || ''})), stats];
   const out=role==='owner'?[ownerNextStep({client,messages,intakes},approved),h('details',{class:'progress-details'},h('summary',{text:'View all progress and activity counts'}),progress)]:progress;
   if (role === 'owner' && client.status !== 'cancelled') {
     const next = STAGES[STAGES.indexOf(client.status) + 1];
@@ -453,7 +453,7 @@ function intakeForm(form, clientId) {
     await api('/api/intake', { form_id: form.id, version: form.version, submission_key: key, client_id: clientId, answers });
     key = crypto.randomUUID(); await refresh(); render(); toast('Form sent in for review. This is not a signature or a payment.');
   }) },
-  h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWHQ INSTRUCTIONS'}),h('p',{text:`${form.purpose || ''} Required questions have *. Complete one section, then choose Continue.`})),
+  h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWBUILT INSTRUCTIONS'}),h('p',{text:`${form.purpose || ''} Required questions have *. Complete one section, then choose Continue.`})),
   form.legalReview ? h('p', { class: 'error', text: 'Draft waiting for attorney review. Not an approved agreement.' }) : null,
   form.sections.map(s => h('fieldset', {}, h('legend', { tabindex:-1,text: s.title }), s.fields.flatMap(f => field(f.label + (f.required ? ' *' : ''), h('textarea', { name: f.id, required: f.required, maxlength: f.maxLength, rows: 2 }))))),
   h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'BEFORE YOU SUBMIT'}),h('p',{text:'Do not enter card numbers, passwords, Social Security or tax ID numbers.'})),
@@ -580,7 +580,7 @@ function policyCard() {
       const policy = { revision: val(f, 'revision'), terms_reference: val(f, 'terms'), claims: f.elements.claims.value.split('\n').map(s => s.trim()).filter(Boolean), offers, approved: f.elements.approved.checked };
       await api('/api/brain/policy', { policy }); state.policy = undefined; toast('Approved list saved. Salespeople see it right away.'); render();
     }) },
-    h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWHQ GUIDANCE'}),h('p',{text:'First list the capabilities you can actually deliver. Then add your packages and exact prices. Only you can approve this list; salespeople cannot change it.'})),
+    h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWBUILT GUIDANCE'}),h('p',{text:'First list the capabilities you can actually deliver. Then add your packages and exact prices. Only you can approve this list; salespeople cannot change it.'})),
     ...field('Name this approved list', inp('revision', 'text', { value: p?.revision || 'Owner-approved list v1' })),
     ...field('Your approved service agreement reference', inp('terms', 'text', { value: p?.terms_reference || '', placeholder: 'Name the approved agreement used with these packages' })),
     ...field('Approved claims, one per line', h('textarea', { name: 'claims', required: true, rows: 5, text: (p?.claims || []).join('\n') })),
