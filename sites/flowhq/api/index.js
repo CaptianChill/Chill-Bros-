@@ -507,7 +507,7 @@ export default async function handler(req, res) {
       const { n } = await one('SELECT count(*)::int n FROM login_attempts WHERE key=$1', key);
       if (n >= 5) fail(429, 'Too many requests. Please email chillprostx@gmail.com instead.');
       const name = clean(b.name, 120), business = clean(b.business, 160), phone = clean(b.phone, 40), email = clean(b.email, 160).toLowerCase();
-      const want = ['website', 'leads', 'both', 'partner'].includes(b.want) ? b.want : 'website';
+      const want = ['website', 'leads', 'both', 'partner', 'scan'].includes(b.want) ? b.want : 'website';
       const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || '')) ? b.day : '', time = clean(b.time, 40), site = clean(b.website, 200), about = clean(b.about, 1500);
       if (!name || !business) fail(400, 'Add your name and business name.');
       if (!phone.replace(/\D/g, '') && !email.includes('@')) fail(400, 'Add a phone number or email so we can reach you.');
@@ -518,6 +518,23 @@ export default async function handler(req, res) {
         await event(null, 'partner', `New referral partner sign-up: ${business} (${name})`, 1, 'owner');
         await alertOwner(`New referral partner: ${business}. See FlowHQ > Payments & partners.`, 'FlowHQ partner sign-up');
         return json(200, { ok: true });
+      }
+      if (want === 'scan') {
+        // Free website scan (standard first offer since 2026-12-06). Only public web addresses are checked:
+        // no IP addresses, localhost or internal names, so the form can't be used to probe private networks.
+        const host = (() => { try { return new URL(/^https?:\/\//i.test(site) ? site : 'https://' + site).hostname.toLowerCase(); } catch { return ''; } })();
+        if (!host || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host) || /^\d+\.\d+\.\d+\.\d+$/.test(host) || /(^|\.)(localhost|local|internal|lan)$/.test(host))
+          fail(400, 'Add your website address, like yourbusiness.com.');
+        const [chk] = await checkSites([{ id: 0, website: 'https://' + host }], 1);
+        const lead = await one(`INSERT INTO leads(kind,name,contact_name,phone,email,website,lane,need,stage,source_system,source_ref,summary,notes,site_status,site_finding,site_checked_at,created_at,updated_at)
+          VALUES('prospect',$1,$2,$3,$4,$5,'hot','website','new','website_form',$6,$7,$8,$9,$10,now(),now()::text,now()::text) RETURNING id`,
+          business, name, phone, email, host, 'scan-' + randomBytes(6).toString('hex'),
+          `Asked for a FREE website scan of ${host}. Send the 3 biggest problems within 1 business day, then offer the $25 full audit.`, about,
+          chk?.status || '', chk?.finding || '');
+        await event(null, 'lead_request', `Free scan request: ${business} (${name}), ${host}. First look: ${chk?.finding || 'not checked'}`, 1, 'owner');
+        await alertOwner(`New FREE website scan request: ${business} (${host}). First look: ${chk?.finding || 'not checked yet'} Open your FlowHQ Lead Hub.`, 'FlowHQ free scan request');
+        await runGrader('booking', false);
+        return json(200, { ok: true, id: lead.id });
       }
       const wants = { website: 'a new website', leads: 'more jobs (leads)', both: 'a website and more jobs' }[want];
       const when = day ? `${day}${time ? ' ' + time : ''}` : 'no time picked';

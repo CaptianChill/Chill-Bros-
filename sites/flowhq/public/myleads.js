@@ -11,7 +11,7 @@ function myLeadsPanel() {
         try { await api('/api/my-leads/update', { id: l.id, result, note }); done.textContent = label + ' ✓'; } catch (e) { done.textContent = e.message; } } }, label);
       return h('div', { class: 'camp-row' },
         h('div', {}, h('b', { text: l.name }), h('small', { text: [l.trade || l.category, l.phone, l.email, l.website].filter(Boolean).join(' · ') }),
-          h('small', { class: 'finding-line', text: 'Mention this problem: ' + (l.finding || 'Not checked yet. Google them first and find one issue, or offer the $25 audit.') }),
+          h('small', { class: 'finding-line', text: 'Mention this problem: ' + (l.finding || 'Not checked yet. Google them first and find one issue, or offer the free website scan.') }),
           h('small', { text: 'Offer: ' + l.offer }), l.stage !== 'new' ? h('small', { class: 'muted', text: 'Status: ' + l.stage }) : null),
         h('div', { class: 'camp-actions' }, l.phone ? h('a', { class: 'btn small', href: 'tel:' + l.phone.replace(/[^\d+]/g, '') }, 'Call') : null,
           mark('called', 'Called'), l.email ? mark('emailed', 'Emailed') : null, mark('interested', 'Interested'), mark('no', 'Not interested'), done));

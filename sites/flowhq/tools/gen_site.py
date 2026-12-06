@@ -2,7 +2,7 @@
 Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 2026-12-05)"""
 import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
-NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', 'Quick services'), ('/site/work.html', 'Our work'), ('/site/about.html', 'About'), ('/site/audit.html', 'Business audit'), ('/site/legal.html', 'Terms')]
+NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', 'Quick services'), ('/site/work.html', 'Our work'), ('/site/about.html', 'About'), ('/site/audit.html', 'Free scan'), ('/site/legal.html', 'Terms')]
 LAUNCH = 'https://square.link/u/7xkJCwa5'; ESSENTIALS = 'https://square.link/u/167ETOaG'; FIX_MO = 'https://square.link/u/E1m3YvmG'; FIX_PACK = 'https://square.link/u/VFHJnsj2'; AUDIT = 'https://square.link/u/KdDrM41t'
 SVC = {'starter': 'https://square.link/u/Jh0nGDio', 'gbp': 'https://square.link/u/opbnRexo', 'competitor': 'https://square.link/u/KZPJlgfd', 'prospects5': 'https://square.link/u/IgFlPO3F', 'fix': 'https://square.link/u/bPVcHct5', 'landing': 'https://square.link/u/bEDwhKY0', 'qr': 'https://square.link/u/gKs3Ew6A', 'brand': 'https://square.link/u/CN9qqADJ'}
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
@@ -48,8 +48,8 @@ page('index.html', 'FlowHQ: websites, leads and business tools for service compa
     <p class="eyebrow">THE BUSINESS-BUILDING PLATFORM FOR SERVICE COMPANIES</p>
     <h1>More booked jobs.<br><span>Less phone tag.</span></h1>
     <p class="lead">A website customers can book from, an owner screen that runs your jobs, and job leads from your exact service area. Built for HVAC, auto, plumbing, electrical, towing, cleaning and other service businesses, anywhere in the U.S.</p>
-    <div class="row"><a href="https://square.link/u/KdDrM41t" class="btn">Start here: $25 audit, back in 2 hours</a><a href="/site/pricing.html" class="btn ghost">See plans and pricing</a></div>
-    <p class="note">Not sure what you need? The audit tells you what is costing you calls, and the $25 comes off your setup if you sign up within 30 days.</p>
+    <div class="row"><a href="/site/audit.html#scan" class="btn">Start here: free website scan</a><a href="/site/pricing.html" class="btn ghost">See plans and pricing</a></div>
+    <p class="note">Not sure what you need? Send us your website and we'll send back the 3 biggest problems we find, free, within 1 business day. Want everything? The full audit is $25, and the $25 comes off your setup if you sign up within 30 days.</p>
     <p class="note">Nationwide service, local focus: we target the city, ZIP codes and service area you actually work in.</p>
   </section>
 
@@ -146,7 +146,7 @@ page('pricing.html', 'Pricing · FlowHQ', 'FlowHQ plans: Launch, Growth, Dominat
     <div class="grid three plans plans-four">{plans}</div>
     <h2 class="h2-sm">Add-ons and smaller jobs</h2>
     <div class="grid three plans">{small}</div>
-    <div class="card check"><div><span class="tag-inline">START SMALL</span><h3>Business Audit · $25 introductory (regular $49)</h3><p>A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Back to you within 2 business hours (order after 5 PM, it's ready the next morning). Buy a plan within 30 days and the $25 counts toward your setup.</p><p class="mini">Want a deeper plan? The <b>Strategy Audit</b> ($149 introductory, regular $199) adds competitor research, a call and a 90-day action plan. <a href="/site/book.html?plan=strategy">Book it</a>.</p></div><div class="buy"><a class="btn" href="{AUDIT}">Get my audit · $25</a><a class="mini" href="/site/audit.html">See what's in the audit</a></div></div>
+    <div class="card check"><div><span class="tag-inline">START FREE</span><h3>Free website scan, then the Business Audit · $25 introductory (regular $49)</h3><p><b>Free scan:</b> send your website and we send back the 3 biggest problems we find, within 1 business day. No cost, no obligation. <b>Full audit ($25):</b> A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Back to you within 2 business hours (order after 5 PM, it's ready the next morning). Buy a plan within 30 days and the $25 counts toward your setup.</p><p class="mini">Want a deeper plan? The <b>Strategy Audit</b> ($149 introductory, regular $199) adds competitor research, a call and a 90-day action plan. <a href="/site/book.html?plan=strategy">Book it</a>.</p></div><div class="buy"><a class="btn" href="/site/audit.html#scan">Get my free scan</a><a class="mini" href="{AUDIT}">Or the full audit · $25</a></div></div>
     <section class="card roi" id="roi" aria-labelledby="roi-h">
       <h2 class="h2-sm" id="roi-h">Will it pay for itself? Do the math.</h2>
       <div class="roi-grid">
@@ -265,7 +265,7 @@ page('about.html', 'About FlowHQ · Our story', 'FlowHQ was built by a service-b
     <p class="eyebrow">BUSINESS. SIMPLIFIED.</p>
     <h2 class="h2-sm">What working with us looks like</h2>
     <ol class="steps">
-      <li><b>We look first.</b> A free 15-minute call or a $25 Business Audit. We check your website, Google listing, reviews and how customers reach you today, and tell you what's costing you calls.</li>
+      <li><b>We look first.</b> A free website scan, a free 15-minute call or a $25 Business Audit. We check your website, Google listing, reviews and how customers reach you today, and tell you what's costing you calls.</li>
       <li><b>You get one clear recommendation.</b> Not a menu of everything we do: the one or two things that would help your business most, with the full price in writing.</li>
       <li><b>We build it with you.</b> You pick a design in your colors, see it on your phone and laptop, ask for changes, and approve it before it goes live.</li>
       <li><b>You run it from one screen.</b> Requests, quotes, jobs, invoices and payments in one place, with your name and logo on it.</li>
@@ -360,14 +360,32 @@ page('book.html', 'Book a free call · FlowHQ', 'Book a free 15-minute call with
   </section>''', '')
 
 # ---------- Audit ----------
-page('audit.html', 'Business Audit · FlowHQ', 'A written audit of your website, Google listing and reviews with screenshots and plain-English fixes. $25 introductory.', '''
+page('audit.html', 'Free website scan and Business Audit · FlowHQ', 'Get a free scan of your website: the 3 biggest problems costing you calls, within 1 business day. Want everything? The full Business Audit is $25 introductory.', '''
   <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Reply to your Square receipt with your website and business name, and your report arrives within 2 business hours (next morning if you ordered after 5 PM).</div>
+  <section class="section book" id="scan">
+    <div>
+      <p class="eyebrow">FREE WEBSITE SCAN</p>
+      <h1 class="h1-sm">Is your website losing you jobs? Find out free.</h1>
+      <p class="lead">Send us your website. We check it and your Google listing and send back the <b>3 biggest problems</b> we find, in plain English, within 1 business day.</p>
+      <ul class="checks"><li>Quote or contact form not working</li><li>"Not secure" warnings or an expired certificate</li><li>Broken or hard to use on phones</li><li>Wrong phone number or hours on Google</li><li>Old software or a domain about to expire</li></ul>
+      <p class="note">Free. No obligation. We only look at what's public; we never log in to or test your systems.</p>
+    </div>
+    <form id="scan-form" class="card form" novalidate>
+      <label>Your website<input name="website" required maxlength="200" placeholder="yourbusiness.com" inputmode="url" autocomplete="url"></label>
+      <div class="two"><label>Your name<input name="name" required maxlength="120" autocomplete="name"></label><label>Business name<input name="business" required maxlength="160" autocomplete="organization"></label></div>
+      <div class="two"><label>Phone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label><label>Email<input name="email" type="email" maxlength="160" autocomplete="email"></label></div>
+      <input type="hidden" name="want" value="scan">
+      <label class="hp" aria-hidden="true">Company site<input name="company_site" tabindex="-1" autocomplete="off"></label>
+      <button type="submit" class="btn">Send my free scan</button>
+      <p id="scan-status" class="status" role="status" aria-live="polite"></p>
+      <p class="fine">By sending this you agree we may call, text or email you about your scan. Message and data rates may apply. Reply STOP to opt out of texts. We never sell your information. See our <a href="/site/legal.html#privacy">privacy policy</a>.</p>
+    </form>
+  </section>
   <section class="section">
-    <p class="eyebrow">BUSINESS AUDIT</p>
-    <h1 class="h1-sm">See your business the way customers do.</h1>
-    <p class="lead">A written report on your website, Google listing and reviews. Every finding has a screenshot and a plain-English note underneath explaining what it means and how to fix it.</p>
+    <p class="eyebrow">WANT EVERYTHING? BUSINESS AUDIT · $25</p>
+    <h2 class="h2-sm">See your business the way customers do.</h2>
+    <p>A written report on your website, Google listing and reviews. Every finding has a screenshot and a plain-English note underneath explaining what it means and how to fix it.</p>
     <div class="founding"><b>$25 introductory price</b> (regular $49). Buy any FlowHQ plan within 30 days and the $25 counts toward your setup fee.</div>
-    <h2 class="h2-sm">What's in the report</h2>
     <ol class="steps">
       <li><b>Your website on a phone and a laptop.</b> Screenshots of what customers see, with notes on what's broken, slow or confusing.</li>
       <li><b>Your Google listing.</b> Hours, photos, categories and reviews, and what's missing.</li>
@@ -376,7 +394,7 @@ page('audit.html', 'Business Audit · FlowHQ', 'A written audit of your website,
       <li><b>Back to you within 2 business hours</b> as a branded PDF, by email. Order after 5 PM or on a weekend and it's ready by 10 AM the next business day.</li>
     </ol>
     <p class="note">We only review what's publicly visible. We never log in to or test the security of your systems without your written permission. Findings describe what we observed on the date checked.</p>
-    <div class="row"><a class="btn" href="https://square.link/u/KdDrM41t">Get my audit · $25</a><a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>
+    <div class="row"><a class="btn" href="https://square.link/u/KdDrM41t">Get my full audit · $25</a><a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>
   </section>''', '/site/audit.html')
 
 # ---------- Legal ----------

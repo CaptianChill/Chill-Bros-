@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Business Audit · FlowHQ</title>
-<meta name="description" content="A written audit of your website, Google listing and reviews with screenshots and plain-English fixes. $25 introductory.">
+<title>Free website scan and Business Audit · FlowHQ</title>
+<meta name="description" content="Get a free scan of your website: the 3 biggest problems costing you calls, within 1 business day. Want everything? The full Business Audit is $25 introductory.">
 <link rel="stylesheet" href="/site/site.css">
 <script src="/site/site.js" defer></script>
 </head>
@@ -12,17 +12,35 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
   <a href="/site/" class="logo" aria-label="FlowHQ home"><img src="/brand/flowhq-lockup.png" alt="FlowHQ, Business. Simplified." width="170" height="46"></a>
-  <nav aria-label="Main"><a href="/site/">Home</a><a href="/site/pricing.html">Pricing</a><a href="/site/services.html">Quick services</a><a href="/site/work.html">Our work</a><a href="/site/about.html">About</a><a href="/site/audit.html" aria-current=page>Business audit</a><a href="/site/legal.html">Terms</a><a href="/site/book.html" class="btn small">Book a free call</a></nav>
+  <nav aria-label="Main"><a href="/site/">Home</a><a href="/site/pricing.html">Pricing</a><a href="/site/services.html">Quick services</a><a href="/site/work.html">Our work</a><a href="/site/about.html">About</a><a href="/site/audit.html" aria-current=page>Free scan</a><a href="/site/legal.html">Terms</a><a href="/site/book.html" class="btn small">Book a free call</a></nav>
 </header>
 <main id="main">
 
   <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Reply to your Square receipt with your website and business name, and your report arrives within 2 business hours (next morning if you ordered after 5 PM).</div>
+  <section class="section book" id="scan">
+    <div>
+      <p class="eyebrow">FREE WEBSITE SCAN</p>
+      <h1 class="h1-sm">Is your website losing you jobs? Find out free.</h1>
+      <p class="lead">Send us your website. We check it and your Google listing and send back the <b>3 biggest problems</b> we find, in plain English, within 1 business day.</p>
+      <ul class="checks"><li>Quote or contact form not working</li><li>"Not secure" warnings or an expired certificate</li><li>Broken or hard to use on phones</li><li>Wrong phone number or hours on Google</li><li>Old software or a domain about to expire</li></ul>
+      <p class="note">Free. No obligation. We only look at what's public; we never log in to or test your systems.</p>
+    </div>
+    <form id="scan-form" class="card form" novalidate>
+      <label>Your website<input name="website" required maxlength="200" placeholder="yourbusiness.com" inputmode="url" autocomplete="url"></label>
+      <div class="two"><label>Your name<input name="name" required maxlength="120" autocomplete="name"></label><label>Business name<input name="business" required maxlength="160" autocomplete="organization"></label></div>
+      <div class="two"><label>Phone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label><label>Email<input name="email" type="email" maxlength="160" autocomplete="email"></label></div>
+      <input type="hidden" name="want" value="scan">
+      <label class="hp" aria-hidden="true">Company site<input name="company_site" tabindex="-1" autocomplete="off"></label>
+      <button type="submit" class="btn">Send my free scan</button>
+      <p id="scan-status" class="status" role="status" aria-live="polite"></p>
+      <p class="fine">By sending this you agree we may call, text or email you about your scan. Message and data rates may apply. Reply STOP to opt out of texts. We never sell your information. See our <a href="/site/legal.html#privacy">privacy policy</a>.</p>
+    </form>
+  </section>
   <section class="section">
-    <p class="eyebrow">BUSINESS AUDIT</p>
-    <h1 class="h1-sm">See your business the way customers do.</h1>
-    <p class="lead">A written report on your website, Google listing and reviews. Every finding has a screenshot and a plain-English note underneath explaining what it means and how to fix it.</p>
+    <p class="eyebrow">WANT EVERYTHING? BUSINESS AUDIT · $25</p>
+    <h2 class="h2-sm">See your business the way customers do.</h2>
+    <p>A written report on your website, Google listing and reviews. Every finding has a screenshot and a plain-English note underneath explaining what it means and how to fix it.</p>
     <div class="founding"><b>$25 introductory price</b> (regular $49). Buy any FlowHQ plan within 30 days and the $25 counts toward your setup fee.</div>
-    <h2 class="h2-sm">What's in the report</h2>
     <ol class="steps">
       <li><b>Your website on a phone and a laptop.</b> Screenshots of what customers see, with notes on what's broken, slow or confusing.</li>
       <li><b>Your Google listing.</b> Hours, photos, categories and reviews, and what's missing.</li>
@@ -31,7 +49,7 @@
       <li><b>Back to you within 2 business hours</b> as a branded PDF, by email. Order after 5 PM or on a weekend and it's ready by 10 AM the next business day.</li>
     </ol>
     <p class="note">We only review what's publicly visible. We never log in to or test the security of your systems without your written permission. Findings describe what we observed on the date checked.</p>
-    <div class="row"><a class="btn" href="https://square.link/u/KdDrM41t">Get my audit · $25</a><a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>
+    <div class="row"><a class="btn" href="https://square.link/u/KdDrM41t">Get my full audit · $25</a><a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>
   </section>
 </main>
 <footer class="foot">

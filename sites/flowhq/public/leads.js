@@ -7,7 +7,7 @@ const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'S
 const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowHQ website form', places_research: 'Business research', manual: 'Added by hand' };
 // Who each lead is for (set by the lead bot). The offer, starter step and pay links come from the live pricing sheet.
 const FIT_NAMES = { all: 'Everyone', website: 'Needs a website', software: 'Has a site · needs software', flowfix: 'Wants more jobs · FlowFix List', chillpros: 'Chill Pros service' };
-const FIT_HINT = { website: 'No real website. Offer Website Essentials ($299 + $99/mo) or Launch ($399 + $199/mo). Unsure? Start with the $25 Business Audit.', software: 'Has a website. Offer FlowHQ software ($59/mo): quotes, booking, invoices.', flowfix: 'Contractors. Offer FlowFix List: free lead, then $49 for 10 or $99/mo for up to 25.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
+const FIT_HINT = { website: 'No real website. Offer Website Essentials ($299 + $99/mo) or Launch ($399 + $199/mo). Unsure? Start with the free website scan, then the $25 Business Audit.', software: 'Has a website. Offer FlowHQ software ($59/mo): quotes, booking, invoices.', flowfix: 'Contractors. Offer FlowFix List: free lead, then $49 for 10 or $99/mo for up to 25.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
 const FIT_SHORT = { website: 'NEEDS WEBSITE', software: 'NEEDS SOFTWARE', flowfix: 'FLOWFIX BUYER', chillpros: 'CHILL PROS', job: 'REPAIR JOB' };
 const OFFERS = {
   website: { offer: 'Launch website', price: '$399 setup + $199/mo (or Website Essentials $299 + $99/mo: https://square.link/u/167ETOaG)', link: 'https://square.link/u/7xkJCwa5', starter: '$25 Business Audit (credited to setup)', starterLink: 'https://square.link/u/KdDrM41t' },
@@ -302,7 +302,7 @@ function callScript(l) {
   return [
     `PREP: Check the source, named decision-maker, contact basis and do-not-contact status. Missing evidence is a question, never a sales claim.`,
     l.finding && !/not checked|unknown|already works/i.test(l.finding)
-      ? `OPEN: "Hi, this is ${me} with FlowHQ. I help local businesses get more customers and improve their online presence. I was looking at ${l.name} and noticed: ${l.finding.replace(/\.$/, '')}. I have a few ideas that could help with that and bring in more business. We do a personalized business audit for $25, or if you'd rather we take care of everything, I can walk you through our packages. Are you the person who handles that?"`
+      ? `OPEN: "Hi, this is ${me} with FlowHQ. I help local businesses get more customers and improve their online presence. I was looking at ${l.name} and noticed: ${l.finding.replace(/\.$/, '')}. I have a few ideas that could help with that and bring in more business. I can send you a free scan with the 3 biggest problems I found, or if you'd rather we take care of everything, I can walk you through our packages. Are you the person who handles that?"`
       : `OPEN: "Hi, this is ${me} with FlowHQ. Is now a suitable time for a short question about how ${l.name} handles new work?"`,
     `IF THEY ARE ALREADY INTERESTED in a website or full service, skip the audit and go straight to the quote.`,
     `FRAME IT: FlowHQ does three things: get found (websites, Google), get customers (leads, opportunities), get paid (quotes, invoices, pay links). Pitch only the one this business needs.`,
@@ -470,7 +470,7 @@ function botTop() {
 // Game plan + mini audit for one vetted prospect: why them, what to offer, how to reach them, when to follow up.
 function gamePlan(l, d) {
   if (l.kind !== 'prospect' || !l.target) return null;
-  const T = d.targetNames?.[l.target] || [], offer = T[2] || 'Start with the $25 Business Audit.';
+  const T = d.targetNames?.[l.target] || [], offer = T[2] || 'Start with the free website scan, then the $25 Business Audit.';
   const why = [l.finding, l.target === 'new_business' ? 'New business: owners choose their website and tools in the first months.' : '', /tow|hvac|auto|mechanic|plumb|roof|electric/i.test(`${l.trade} ${l.category} ${l.name}`) ? 'Priority trade: calls are urgent, so a missed call is a lost job.' : ''].filter(Boolean);
   const audit = [
     ['Website', l.site_status === 'broken' ? 'Broken: ' + l.site_finding : l.site_status === 'outdated' ? 'Outdated: ' + l.site_finding : l.site_status === 'none' || !l.website ? 'No website found.' : l.site_status === 'ok' ? 'Works and looks current.' : 'Not checked yet.'],
@@ -481,7 +481,7 @@ function gamePlan(l, d) {
   return h('section', { class: 'game-plan' }, h('h3', { text: `Game plan · vet score ${l.vet_score ?? 0}/100${l.vetted ? ' · vetted' : ''}` }),
     h('ol', {}, h('li', {}, h('b', { text: 'Why them: ' }), why.join(' ') || 'Fits your target trades.'), h('li', {}, h('b', { text: 'Offer: ' }), offer),
       h('li', {}, h('b', { text: 'First contact: ' }), first), h('li', {}, h('b', { text: 'Follow up: ' }), 'Day 3 second touch, day 8 last touch. Mark Contacted after each.'),
-      h('li', {}, h('b', { text: 'Close: ' }), 'Send the quote with the pay link, or sell the $25 audit if they are unsure.')),
+      h('li', {}, h('b', { text: 'Close: ' }), 'Send the quote with the pay link. Unsure? Send the free scan, then offer the $25 audit.')),
     h('details', {}, h('summary', { text: 'Mini audit' }), h('table', { class: 'mini-audit' }, audit.map(([k, v]) => h('tr', {}, h('th', { text: k }), h('td', { text: v }))))),
     h('button', { type: 'button', class: 'ghost small', onclick: () => { try { localStorage.setItem('flowhq-deliver-audit', JSON.stringify({ business: l.name, website: l.website || 'none', text: { 0: l.finding || '', 1: audit[0][1], 4: audit[1][1] } })); } catch {} ownerGo('deliver'); } }, 'Start a full $25 audit for them'));
 }

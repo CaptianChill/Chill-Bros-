@@ -34,6 +34,31 @@ form.addEventListener('submit', async (e) => {
 });
 }
 
+// Free website scan form on /site/audit.html. Same endpoint, want=scan; the server checks the site right away.
+const scan = document.getElementById('scan-form');
+if (scan) {
+  const st = document.getElementById('scan-status');
+  scan.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(scan));
+    st.className = 'status';
+    const bad = m => { st.textContent = m; st.classList.add('bad'); };
+    if (!data.website.trim()) return bad('Add your website address, like yourbusiness.com.');
+    if (!data.name.trim() || !data.business.trim()) return bad('Add your name and business name.');
+    if (!data.phone.replace(/\D/g, '') && !data.email.includes('@')) return bad('Add a phone number or email so we can send your results.');
+    const button = scan.querySelector('button');
+    button.disabled = true; st.textContent = 'Checking your site…';
+    try {
+      const r = await fetch('/api/public/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email chillprostx@gmail.com.');
+      scan.reset();
+      st.textContent = `Got it, ${data.name.split(' ')[0]}! Your free scan results arrive within 1 business day.`;
+      st.classList.add('ok');
+    } catch (err) { bad(err.message); } finally { button.disabled = false; }
+  });
+}
+
 // Break-even calculator on the pricing page. Example inputs only; nothing is sent anywhere.
 const roiOut = document.getElementById('roi-out');
 if (roiOut) {
