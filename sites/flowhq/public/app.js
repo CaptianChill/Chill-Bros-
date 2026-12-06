@@ -1,10 +1,11 @@
-// FlowHQ web app: owner, salesperson and client screens. Builds the page with DOM calls only (no innerHTML with data).
+// FlowBuilt web app: owner, salesperson and client screens. Builds the page with DOM calls only (no innerHTML with data).
 const $ = id => document.getElementById(id);
 const main = $('main');
+const WORKING_EXAMPLE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance';
 const STAGES = ['prospect', 'intake', 'review', 'approved', 'onboarding', 'launch_ready'];
 const ROLE_NAMES = { owner: 'Owner', rep: 'Salesperson', client: 'Client' };
 const STAGE_NAMES = { prospect: 'Prospect', intake: 'Intake', review: 'Review', approved: 'Approved', onboarding: 'Onboarding', launch_ready: 'Ready to launch', cancelled: 'Cancelled' };
-const state = { practice: false, tour: null, dash: null, clientId: null, tab: 'overview', view: 'client', stageFilter: null, search: '', lastNotified: 0, forms: null, policy: undefined };
+const state = { practice: false, tour: null, dash: null, clientId: null, tab: 'overview', view: 'client', stageFilter: null, search: '', lastNotified: 0, forms: null, policy: undefined, clientInvites:{} };
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -19,8 +20,16 @@ function h(tag, attrs = {}, ...kids) {
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
   return el;
 }
+// Screens build their children with optional parts (cond ? el : null). Skip those empty slots
+// everywhere instead of printing the word "null" on the page.
+{ const rc = Element.prototype.replaceChildren; Element.prototype.replaceChildren = function (...k) { return rc.apply(this, k.flat().filter(x => x !== null && x !== undefined && x !== false)); }; }
 const field = (label, input) => { const id = input.id || ('f' + Math.random().toString(36).slice(2)); input.id = id; return [h('label', { for: id, text: label }), input]; };
-const when = t => t ? new Date(t.replace(' ', 'T') + (t.includes('Z') || t.includes('+') ? '' : 'Z')).toLocaleString() : '';
+const when = t => {
+  if(!t)return '';let value=String(t).replace(' ','T');
+  const zoned=/T.*(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(value);
+  if(zoned)value=value.replace(/([+-]\d{2})$/,'$1:00');else if(value.includes('T'))value+='Z';
+  const date=new Date(value);return Number.isFinite(date.getTime())?date.toLocaleString():'Date unavailable';
+};
 
 let toastTimer;
 function toast(text, bad = false) {
@@ -71,7 +80,7 @@ function showSetup(token) {
   });
 }
 function showJoin(token) {
-  authCard('Join FlowHQ', 'You were invited. Choose your name and password.', [
+  authCard('Join FlowBuilt', 'You were invited. Choose your name and password.', [
     ...field('Your name', inp('name', 'text', { autocomplete: 'name' })),
     ...field('Password (12 or more characters)', inp('password', 'password', { minlength: 12, autocomplete: 'new-password' })),
   ], 'Join', async f => {
@@ -80,7 +89,7 @@ function showJoin(token) {
   });
 }
 function showReset(token) {
-  authCard('Set a new password', 'This link works once. Choose a new password for your FlowHQ login.', [
+  authCard('Set a new password', 'This link works once. Choose a new password for your FlowBuilt login.', [
     ...field('New password (12 or more characters)', inp('password', 'password', { minlength: 12, autocomplete: 'new-password' })),
   ], 'Save and sign in', async f => {
     await api('/api/auth/reset', { token, password: val(f, 'password') });
@@ -115,30 +124,32 @@ async function loadApp() {
   render(); startPolling();
 }
 function render() {
+  if (state.dash?.user?.role === 'rep' && state.view === 'client' && !state.clientId && !(state.dash.clients || []).length) state.view = 'myleads';
   const { user } = state.dash;
   document.body.dataset.role = user.role; document.body.classList.add('studio');
   updateBell(); practiceBanner(); tourCard();
   // Clients always work inside their one account.
   if (user.role === 'client' && state.view === 'client') state.clientId = state.dash.clients[0]?.id ?? null;
   const v = state.view;
-  const right = v === 'leads' && user.role === 'owner' ? leadsPanel() : v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
+  const right = v === 'myleads' && user.role === 'rep' ? myLeadsPanel() : v === 'leads' && user.role === 'owner' ? leadsPanel() : v === 'builder' && user.role === 'owner' ? builderPanel() : v === 'payments' && user.role === 'owner' ? paymentsPanel() : v === 'campaigns' && user.role === 'owner' ? campaignsPanel() : v === 'deliver' && user.role === 'owner' ? deliverPanel() : v === 'team' && user.role === 'owner' ? teamPanel() : v === 'new' && user.role === 'owner' ? newAccountPanel()
     : v === 'updates' ? feedCard() : v === 'login' ? loginPanel() : state.clientId ? clientPanel()
-    : user.role === 'client' ? h('section', { class: 'card' }, h('h2', { text: 'Your account is being set up.' }), h('p', { class: 'muted', text: 'Your FlowHQ contact will link it shortly.' })) : workflowHome();
+    : user.role === 'client' ? h('section', { class: 'card' }, h('h2', { text: 'Your account is being set up.' }), h('p', { class: 'muted', text: 'Your FlowBuilt contact will link it shortly.' })) : workflowHome();
   main.replaceChildren(h('div',{class:'owner-layout'},ownerNavigation(),h('div',{class:'owner-canvas'},ownerHeader(),right)));
+  applyClientBrand();
 }
 const ROLE_COPY = {
-  owner: { eyebrow: 'FLOWHQ / OWNER WORKSPACE', lead: 'Control the ', pop: 'flow.', label: 'Owner workspace' },
-  rep: { eyebrow: 'FLOWHQ / SALES WORKSPACE', lead: 'Move the ', pop: 'work.', label: 'Sales workspace' },
-  client: { eyebrow: 'FLOWHQ / CLIENT PORTAL', lead: '', pop: '', label: 'Client portal' },
+  owner: { eyebrow: 'FLOWBUILT / OWNER WORKSPACE', lead: 'Your ', pop: 'clients.', label: 'Owner workspace' },
+  rep: { eyebrow: 'FLOWBUILT / SALES WORKSPACE', lead: 'Move the ', pop: 'work.', label: 'Sales workspace' },
+  client: { eyebrow: 'FLOWBUILT / CLIENT PORTAL', lead: '', pop: '', label: 'Client portal' },
 };
 function ownerHeader() {
   const {clients, notification_count, user} = state.dash;
   const copy = ROLE_COPY[user.role];
   const home=state.view==='client'&&!state.clientId;
-  const titles={leads:'Lead Hub.',team:'Team & access.',updates:user.role==='client'?'Your updates.':'Your attention.',new:'A new beginning.',login:'Your login.'};
+  const titles={builder:'Website Builder.',leads:'Lead Hub.',team:'Team & access.',updates:user.role==='client'?'Your updates.':'Needs your attention.',new:'Add a client.',login:'Your login.'};
   const aside = user.role === 'client'
     ? h('div',{class:'owner-header-aside'},h('span',{class:'system-label'},h('i',{'aria-hidden':'true'}),'YOUR PROJECT, IN VIEW'),
-        h('div',{class:'owner-metrics'},h('span',{},h('b',{text:STAGES.indexOf(clients[0]?.status)+1||'—'}),` of ${STAGES.length} steps`),
+        h('div',{class:'owner-metrics'},h('span',{},'Project stage ',h('b',{text:STAGES.indexOf(clients[0]?.status)+1||'—'}),` of ${STAGES.length}`),
           h('button',{class:'attention-link',type:'button',onclick:()=>ownerGo('updates')},h('b',{text:notification_count}),' new')))
     : null;
   if (aside) return h('header', {class:'owner-header compact', 'aria-label':copy.label},
@@ -155,12 +166,12 @@ function ownerGo(view='client',clientId=null,tab='overview'){state.view=view;sta
 function ownerNavigation(){
   const role=state.dash.user.role;
   const current=state.view==='client'?(state.clientId&&role!=='client'?'account':'client'):state.view;
-  const items=role==='owner'?[['client','01','Overview'],['leads','02','Lead Hub'],['updates','03','Activity'],['team','04','Team & access'],['login','05','My login']]
-    :role==='rep'?[['client','01','My accounts'],['updates','02','Activity'],['login','03','My login']]
+  const items=role==='owner'?[['client','01','Overview'],['leads','02','Lead Hub'],['campaigns','03','Campaigns'],['deliver','04','Delivery kit'],['payments','05','Payments & partners'],['builder','06','Website Builder'],['updates','07','Activity'],['team','08','Team & access'],['login','09','My login']]
+    :role==='rep'?((state.dash?.clients||[]).length?[['myleads','01','My leads'],['client','02','My accounts'],['updates','03','Activity'],['login','04','My login']]:[['myleads','01','My leads'],['login','02','My login']])
     :[['client','01','My project'],['updates','02','Updates'],['login','03','My login']];
   return h('aside',{class:'owner-navigation','aria-label':ROLE_COPY[role].label+' navigation'},
     h('div',{class:'nav-caption',text:'THE WORKSPACE'}),
-    h('nav',{'aria-label':'Workspace sections'},items.map(([id,number,label])=>h('button',{type:'button',class:'owner-nav-item','aria-current':current===id?'page':null,onclick:()=>ownerGo(id)},
+    h('nav',{'aria-label':'Workspace sections'},items.map(([id,number,label])=>h('button',{type:'button',class:'owner-nav-item','data-view':id,'aria-current':current===id?'page':null,onclick:()=>ownerGo(id)},
       h('span',{class:'nav-index',text:number}),label,id==='updates'&&state.dash.notification_count?h('span',{class:'nav-badge',text:state.dash.notification_count}):null))),
     role==='owner'?h('button',{type:'button',class:'new-account-button',onclick:()=>ownerGo('new')},h('span',{'aria-hidden':'true',text:'+'}),' New account'):null,
     h('div',{class:'nav-bottom'},h('span',{class:'nav-orbit','aria-hidden':'true',text:'✳'}),h('p',{},'Less noise.',h('br'),'More momentum.')));
@@ -170,7 +181,7 @@ function newAccountPanel(){
   const select=h('select',{name:'rep'},h('option',{value:'',text:'Assign later'}),reps.map(r=>h('option',{value:r.id,text:r.name})));
   const f=h('form',{class:'new-account-panel',onsubmit:action(async()=>{
     const {id}=await api('/api/clients',{name:val(f,'name'),rep_id:Number(select.value)||null});await refresh();ownerGo('client',id);toast('Account created.');
-  })},h('p',{class:'eyebrow',text:'01 / START THE WORKFLOW'}),h('h2',{text:'Who are we working with?'}),
+  })},h('p',{class:'eyebrow',text:'STEP 1 / ADD YOUR CLIENT'}),h('h2',{text:'Who are we working with?'}),
     ...field('Business name',inp('name','text',{maxlength:160,autocomplete:'organization'})),...field('Salesperson',select),
     h('div',{class:'row'},h('button',{type:'submit',text:'Create account ↗'}),h('button',{type:'button',class:'ghost',onclick:()=>ownerGo()},'Back to overview')));
   return f;
@@ -178,7 +189,7 @@ function newAccountPanel(){
 function welcome() {
   const owner = state.dash.user.role === 'owner';
   if(owner) return workflowHome();
-  return h('section', { class: 'card' }, h('h1', { text: 'Welcome to FlowHQ' }),
+  return h('section', { class: 'card' }, h('h1', { text: 'Welcome to FlowBuilt' }),
     h('p', { text: owner ? 'Pick an account on the left, or open Team & settings to invite salespeople and clients and set FlowBrain\'s approved claims and prices.' : 'Pick one of your accounts on the left.' }),
     h('p', { class: 'muted', text: 'Every account moves through: ' + STAGES.map(s => STAGE_NAMES[s]).join(' → ') }));
 }
@@ -196,17 +207,19 @@ function workflowHome() {
   const holder=h('div',{id:'account-results','aria-live':'polite'});
   const search=h('input',{type:'search',id:'account-search',placeholder:'Find an account…',value:state.search,'aria-label':'Search accounts',oninput:e=>{state.search=e.target.value;fillAccounts(holder);}});
   fillAccounts(holder);
-  return h('div',{class:'flow-workspace'},rail,h('section',{class:'work-ledger'},
-    h('div',{class:'ledger-heading'},h('div',{},h('p',{class:'eyebrow',text:'THE WORK / IN MOTION'}),h('h2',{text:state.stageFilter?STAGE_NAMES[state.stageFilter]:'Your next move.'})),h('span',{class:'ledger-mark','aria-hidden':'true',text:'↗'})),
+  const start=h('section',{class:'client-start'},h('div',{},h('p',{class:'eyebrow',text:'START HERE'}),h('h2',{text:'Bring your next client in.'}),h('p',{text:'Add their account. Make their invite link. We will show you the next step inside their account.'})),h('div',{class:'row'},h('button',{type:'button',onclick:()=>ownerGo('new'),text:'Start a new client ↗'})));
+  const route=h('div',{class:'client-route','aria-label':'Client process'},['Add client','Invite','Collect details','Review & set up'].map((text,i)=>h('span',{},h('b',{text:String(i+1).padStart(2,'0')}),text)));
+  return h('div',{class:'flow-workspace'},start,route,h('details',{class:'workflow-filter'},h('summary',{text:'Filter clients by step'}),rail),h('section',{class:'work-ledger'},
+    h('div',{class:'ledger-heading'},h('div',{},h('p',{class:'eyebrow',text:'CLIENT ACCOUNTS'}),h('h2',{text:state.stageFilter?STAGE_NAMES[state.stageFilter]:'Choose your client.'})),h('span',{class:'ledger-mark','aria-hidden':'true',text:'↗'})),
     h('label',{class:'search-line',for:'account-search'},h('span',{'aria-hidden':'true',text:'⌕'}),search,h('kbd',{text:'/'})),holder,
-    h('div',{class:'ledger-foot'},h('span',{text:'ONE WORKFLOW. EVERY DETAIL.'}),h('span',{text:'FLOWHQ / 001'}))));
+    h('div',{class:'ledger-foot'},h('span',{text:'ONE WORKFLOW. EVERY DETAIL.'}),h('span',{text:'FLOWBUILT / 001'}))));
 }
 function fillAccounts(holder){
   const clients=state.dash.clients;
   const matching=clients.filter(c=>(state.stageFilter?c.status===state.stageFilter:c.status!=='cancelled')&&c.name.toLowerCase().includes(state.search.trim().toLowerCase()));
-  const actions={prospect:'View prospect',intake:'Open intake',review:'Review account',approved:'Start onboarding',onboarding:'View onboarding',launch_ready:'Review readiness'};
+  const actions={prospect:'Invite client',intake:'Continue intake',review:'Review account',approved:'Start onboarding',onboarding:'View onboarding',launch_ready:'Review readiness'};
   holder.replaceChildren(h('div',{class:'ledger-columns','aria-hidden':'true'},h('span',{text:'ACCOUNT / STAGE'}),h('span',{text:'NEXT ACTION'})),
-    matching.length?h('div',{class:'ledger-rows'},matching.map(c=>h('button',{type:'button',class:'ledger-row',onclick:()=>ownerGo('client',c.id,c.status==='intake'?'forms':'overview')},
+    matching.length?h('div',{class:'ledger-rows'},matching.map(c=>h('button',{type:'button',class:'ledger-row',onclick:()=>ownerGo('client',c.id,'overview')},
       h('span',{class:'ledger-identity'},h('b',{text:c.name}),h('span',{class:'ledger-stage'},h('i',{'aria-hidden':'true'}),STAGE_NAMES[c.status]||c.status)),
       h('span',{class:'ledger-action'},actions[c.status]||'Open account',h('span',{'aria-hidden':'true',text:'↗'}))))):h('div',{class:'ledger-empty'},h('span',{'aria-hidden':'true',text:'∅'}),h('h3',{text:state.search?'Nothing by that name.':state.stageFilter?'This step is clear.':'Room for your first client.'}),h('p',{text:state.search?'Try a different search.':state.stageFilter?'Choose another step or view all accounts.':'Create an account to start the sequence.'}),!clients.length?h('button',{type:'button',onclick:()=>ownerGo('new'),text:'Create an account ↗'}):null),
     h('p',{class:'result-count',text:`${matching.length} ${matching.length===1?'account':'accounts'}${state.search?' matching your search':''}`}));
@@ -268,6 +281,8 @@ function clientPanel() {
     role !== 'client' ? h('button',{class:'ghost small back-to-workflow',type:'button',onclick:()=>{state.clientId=null;state.view='client';render();}},role === 'rep' ? '← My accounts' : '← Workflow') : null,
     h('h1', { text: client.name }),
     h('p', {}, h('span', { class: 'pill lime', text: STAGE_NAMES[client.status] || client.status })),
+    role === 'owner' ? brandEditor(client) : null,
+    referralCard(role),
     h('div', { class: 'tabs', role: 'tablist','aria-label':'Account sections' }, tabs.map(([id, label]) => h('button', { id:'client-tab-'+id,type: 'button', role: 'tab','aria-controls':'client-tab-panel',tabindex:state.tab===id?0:-1,'aria-selected': String(state.tab === id), onclick: () => selectTab(id),onkeydown:e=>tabKey(e,id) }, label))),
     body);
   loadClient(client, body).catch(err => { if (err.status === 401) return showLogin(); body.replaceChildren(h('p', { class: 'error', text: err.message })); });
@@ -282,20 +297,51 @@ async function loadClient(client, body) {
   if(body.isConnected&&state.clientId===client.id&&state.tab===tab)body.replaceChildren(...[].concat(contents));
 }
 
+function ownerNextStep({client,messages,intakes},approved){
+  const next=h('section',{class:'next-step-card'},h('p',{class:'eyebrow',text:'YOUR NEXT STEP'}));
+  const open=tab=>()=>ownerGo('client',client.id,tab);
+  const link=state.clientInvites[client.id];
+  if(link)next.append(h('p',{text:'Client invite ready. Copy it and send it directly to your client. Nothing was emailed or texted.'}),h('p',{class:'copy'},h('code',{text:link})),h('button',{type:'button',class:'ghost small',onclick:action(async()=>{await navigator.clipboard.writeText(link);toast('Client invite copied.');}),text:'Copy client invite'}));
+  if(client.status==='prospect'){
+    next.prepend(h('h2',{text:'Invite your client.'}));
+    const form=h('form',{onsubmit:action(async()=>{
+      const r=await api('/api/invites',{role:'client',email:val(form,'email'),client_id:client.id});state.clientInvites[client.id]=r.invitation;
+      await api('/api/client/status',{client_id:client.id,status:'intake',evidence:'Owner created a private client invitation to collect intake. Delivery is manual.'});
+      await refresh();render();toast('Invite ready. Copy the link and share it with your client.');
+    })},h('p',{text:'They will use this link to set their password and fill in their details.'}),...field('Client email',inp('email','email',{autocomplete:'email'})),h('button',{type:'submit',text:'Create client invite'}));next.append(form);
+  }else if(client.status==='intake'){
+    next.prepend(h('h2',{text:intakes.length?'Review their details.':'Collect their details.'}));
+    next.append(h('p',{text:intakes.length?'Their form is in. Open it, check the information, then continue to Review below.':'Your client opens Forms in their portal and submits New customer registration. You can help complete it here if needed.'}),h('button',{type:'button',onclick:open('forms'),text:intakes.length?'Review submitted forms':'Open customer registration'}));
+  }else if(client.status==='review'){
+    next.prepend(h('h2',{text:approved?'Client approval received.':'Get the client’s approval.'}));
+    if(approved)next.append(h('p',{text:'The latest request is approved. Record your review note below and continue to Approved.'}));
+    else if(messages.some(m=>m.approval&&m.decision==='pending'))next.append(h('p',{text:'The approval request is waiting in their portal. Ask your client to open Messages and approve or decline it.'}),h('button',{type:'button',onclick:open('messages'),text:'View approval request'}));
+    else{
+      const form=h('form',{onsubmit:action(async()=>{
+        await api('/api/messages',{client_id:client.id,target:'client',subject:'Please approve your project scope',body:val(form,'scope'),approval:true});await refresh();render();toast('Approval request posted in the client portal.');
+      })},h('p',{text:'Write the agreed scope and exact approved price. This request appears in the client’s portal.'}),...field('Scope and price for approval',h('textarea',{name:'scope',required:true,rows:5,maxlength:12000})),h('button',{type:'submit',text:'Request client approval'}));next.append(form);
+    }
+  }else if(['approved','onboarding'].includes(client.status)){
+    next.prepend(h('h2',{text:'Set up and check the work.'}));next.append(h('p',{text:'Confirm the agreed configuration, content, access and handoff checks with your client. Use forms and messages to record the evidence, then continue below.'}),h('button',{type:'button',onclick:open('forms'),text:'Open setup forms'}));
+  }else{next.prepend(h('h2',{text:client.status==='launch_ready'?'Ready for your final handoff.':'This account is closed.'}));next.append(h('p',{text:'Review the recorded details and messages before your next client conversation.'}));}
+  for(const p of next.querySelectorAll(':scope > p:not(.eyebrow):not(.copy), :scope > form > p')){p.classList.add('system-guidance');p.prepend(h('span',{class:'system-label-inline',text:'FLOWBUILT GUIDANCE'}));}
+  for(const f of next.querySelectorAll('form'))f.prepend(h('p',{class:'your-action-label',text:'YOUR ACTION'}));
+  return next;
+}
 function overviewTab({ client, messages, intakes }) {
   const role = state.dash.user.role;
   const at = STAGES.indexOf(client.status);
   const steps = h('ol', { class: 'stepper' }, STAGES.map((s, i) => h('li', { class: i < at ? 'done' : i === at ? 'now' : '', 'aria-current': i === at ? 'step' : null },
     h('span', { class: 'dot', text: i < at ? '✓' : String(i + 1) }), h('span', { text: STAGE_NAMES[s] }))));
   const pending = messages.filter(m => m.approval && m.decision === 'pending').length;
-  const approved = messages.some(m => m.approval && m.decision === 'approved');
+  const approved = [...messages].filter(m=>m.approval&&m.target==='client').sort((a,b)=>b.id-a.id)[0]?.decision==='approved';
   const go = tab => () => { state.tab = tab; render(); };
   const stats = h('div', { class: 'stats' },
     h('button', { type: 'button', class: 'stat', onclick: go('forms') }, h('b', { text: String(intakes.length) }), h('span', { text: 'Forms sent in' })),
     h('button', { type: 'button', class: 'stat', onclick: go('messages') }, h('b', { text: String(messages.length) }), h('span', { text: 'Messages' })),
     h('button', { type: 'button', class: 'stat', onclick: go('messages') }, h('b', { text: String(pending) }), h('span', { text: 'Approvals waiting' })));
   const hints = role === 'client' ? {
-    prospect: 'Welcome. Your FlowHQ contact is getting your project ready.',
+    prospect: 'Welcome. Your FlowBuilt contact is getting your project ready.',
     intake: intakes.length ? 'Thanks, your form is in. We are reviewing it now.' : 'Next: open Forms and fill in your intake so we can get started.',
     review: 'We are reviewing your details. Watch Messages for anything we need from you.',
     approved: 'Approved. Onboarding starts next.',
@@ -319,9 +365,10 @@ function overviewTab({ client, messages, intakes }) {
     launch_ready: 'This account is ready to launch.',
     cancelled: 'This account was cancelled.',
   };
-  const out = [h('div', { class: 'section-head' }, h('h2', { text: 'Progress' }), h('span', { class: 'muted', text: `Stage ${Math.max(at, 0) + 1} of ${STAGES.length}` })),
+  const progress = [h('div', { class: 'section-head' }, h('h2', { text: 'Progress' }), h('span', { class: 'muted', text: `Stage ${Math.max(at, 0) + 1} of ${STAGES.length}` })),
     client.status === 'cancelled' ? h('p', { class: 'muted', text: 'Cancelled' }) : steps,
-    h('p', { class: 'hint', text: hints[client.status] || '' }), stats];
+    h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWBUILT GUIDANCE'}),h('p',{text:hints[client.status] || ''})), stats];
+  const out=role==='owner'?[ownerNextStep({client,messages,intakes},approved),h('details',{class:'progress-details'},h('summary',{text:'View all progress and activity counts'}),progress)]:progress;
   if (role === 'owner' && client.status !== 'cancelled') {
     const next = STAGES[STAGES.indexOf(client.status) + 1];
     const evidence = h('textarea', { name: 'evidence', required: true, placeholder: 'What happened that supports this move? e.g. "Intake form received and checked."' });
@@ -333,7 +380,7 @@ function overviewTab({ client, messages, intakes }) {
     out.push(h('h3', { text: 'Move this account' }), ...field('Evidence for the change', evidence),
       h('div', { class: 'row' }, next ? h('button', { type: 'button', onclick: move(next) }, 'Move to ' + STAGE_NAMES[next]) : null,
         h('button', { type: 'button', class: 'ghost', onclick: move('cancelled') }, 'Cancel account')),
-      h('p', { class: 'muted', text: 'Review needs a customer intake. Approved needs a recipient to approve a request in Messages.' }));
+      h('p', { class: 'muted', text: 'Review needs a submitted intake. Approved needs the client to approve the latest request. Each step keeps a note of what you checked.' }));
   }
   if (role === 'owner') {
     const reps = state.dash.reps.filter(r => r.active || r.id === client.rep_id);
@@ -362,7 +409,7 @@ function messagesTab({ client, messages }) {
   const approval = h('input', { type: 'checkbox', name: 'approval' });
   const form = h('form', { onsubmit: action(async () => {
     await api('/api/messages', { client_id: client.id, target: targetSel.value, subject: val(form, 'subject'), body: val(form, 'body'), approval: approval.checked });
-    form.reset(); await refresh(); render(); toast('Message posted in FlowHQ. Nothing was emailed or texted.');
+    form.reset(); await refresh(); render(); toast('Message posted in FlowBuilt. Nothing was emailed or texted.');
   }) }, h('h3', { text: 'New message' }), ...field('To', targetSel), ...field('Subject', inp('subject', 'text', { maxlength: 160 })),
     ...field('Message', h('textarea', { name: 'body', required: true, maxlength: 12000 })),
     role !== 'client' ? h('label', {}, approval, 'Ask the recipient to approve or decline this') : null,
@@ -392,7 +439,7 @@ async function formsTab({ client, intakes }) {
   const show = () => holder.replaceChildren(intakeForm(forms.find(f => f.id === pick.value), client.id));
   pick.addEventListener('change', show);
   const start = h('button', { type: 'button', onclick: () => { start.hidden = true; show(); holder.scrollIntoView({ block: 'start' }); } }, role === 'client' ? 'Open this form' : 'Open this form for the client');
-  out.push(h('h2', { class: 'subhead', text: 'Fill in a form' }), h('p', { class: 'muted', text: role === 'client' ? 'Pick a form, open it, and send it in. Your answers go only to your FlowHQ team.' : 'Clients usually fill these in themselves. You can also fill one in for them here.' }),
+  out.push(h('h2', { class: 'subhead', text: 'Fill in a form' }), h('p', { class: 'muted', text: role === 'client' ? 'Pick a form, open it, and send it in. Your answers go only to your FlowBuilt team.' : 'Clients usually fill these in themselves. You can also fill one in for them here.' }),
     ...field('Form', pick), start, holder);
   pick.addEventListener('change', () => { start.hidden = true; });
   return out;
@@ -406,11 +453,22 @@ function intakeForm(form, clientId) {
     await api('/api/intake', { form_id: form.id, version: form.version, submission_key: key, client_id: clientId, answers });
     key = crypto.randomUUID(); await refresh(); render(); toast('Form sent in for review. This is not a signature or a payment.');
   }) },
-  h('p', { class: 'muted', text: `${form.purpose || ''} ${form.documentId || ''} · Revision ${form.version}. Required fields have *.` }),
+  h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWBUILT INSTRUCTIONS'}),h('p',{text:`${form.purpose || ''} Required questions have *. Complete one section, then choose Continue.`})),
   form.legalReview ? h('p', { class: 'error', text: 'Draft waiting for attorney review. Not an approved agreement.' }) : null,
-  form.sections.map(s => h('fieldset', {}, h('legend', { text: s.title }), s.fields.flatMap(f => field(f.label + (f.required ? ' *' : ''), h('textarea', { name: f.id, required: f.required, maxlength: f.maxLength, rows: 2 }))))),
-  h('p', { class: 'muted', text: 'Do not enter card numbers, passwords, Social Security or tax ID numbers.' }),
+  form.sections.map(s => h('fieldset', {}, h('legend', { tabindex:-1,text: s.title }), s.fields.flatMap(f => field(f.label + (f.required ? ' *' : ''), h('textarea', { name: f.id, required: f.required, maxlength: f.maxLength, rows: 2 }))))),
+  h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'BEFORE YOU SUBMIT'}),h('p',{text:'Do not enter card numbers, passwords, Social Security or tax ID numbers.'})),
   h('button', { type: 'submit', text: 'Send in for review' }));
+  const sections=[...el.querySelectorAll('fieldset')],submit=el.querySelector('button[type=submit]');let step=0;
+  const count=h('p',{class:'form-step-count',role:'status','aria-live':'polite'});
+  const back=h('button',{type:'button',class:'ghost',text:'Back',onclick:()=>showStep(step-1,true)});
+  const forward=h('button',{type:'button',text:'Continue',onclick:()=>{
+    const invalid=[...sections[step].querySelectorAll('textarea,input,select')].find(input=>!input.checkValidity());
+    if(invalid)return invalid.reportValidity();showStep(step+1,true);
+  }});
+  const showStep=(index,focus=false)=>{step=index;sections.forEach((section,i)=>{section.hidden=i!==step;});count.textContent=`Form section ${step+1} of ${sections.length} · ${form.sections[step].title}`;back.hidden=step===0;forward.hidden=step===sections.length-1;submit.hidden=step!==sections.length-1;if(focus){sections[step].querySelector('legend').focus();sections[step].scrollIntoView({block:'start',behavior:'instant'});}};
+  el.prepend(count);el.append(h('div',{class:'form-step-controls row'},back,forward));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&step<sections.length-1){e.preventDefault();forward.click();}});
+  showStep(0);
   return el;
 }
 
@@ -438,6 +496,7 @@ async function brainTab({ client }) {
     const r = await api('/api/brain/plan', { client_id: client.id, business_name: val(pf, 'business_name'), industry: val(pf, 'industry'), pain_point: val(pf, 'pain_point'), offer_id: offerSel.value });
     const sec = (t, x) => [h('h3', { text: t }), h('pre', { text: Array.isArray(x) ? x.map(v => '• ' + v).join('\n') : x })];
     planOut.replaceChildren(...sec('Discovery questions', r.discovery), ...sec('Pitch', r.pitch),
+      h('a',{class:'button ghost',href:WORKING_EXAMPLE,target:'_blank',rel:'noopener noreferrer',text:'See a working example — V Performance ↗'}),
       ...sec('Objections', Object.entries(r.objections).map(([k, v]) => `${k.replace('_', ' ')}: ${v}`)), ...sec('Close', r.close),
       ...sec('Follow-up draft', r.follow_up), ...sec('Onboarding steps', r.onboarding), ...sec('Rules', r.holds));
   }) }, h('h3', { text: `2. Pitch plan (approved list rev. ${p.revision})` }),
@@ -506,16 +565,26 @@ function policyCard() {
   const card = h('section', { class: 'card' }, h('h2', { text: 'FlowBrain approved claims and prices' }), h('p', { text: 'Loading...' }));
   api('/api/brain/policy').then(({ policy: p }) => {
     state.policy = p;
+    const packages=h('div',{class:'policy-packages'});
+    const addPackage=(offer={})=>{
+      if(packages.children.length>=12)return toast('You can approve up to 12 packages.',true);
+      const row=h('fieldset',{'data-offer-id':offer.id||'offer_'+crypto.randomUUID()},h('legend',{text:'Your package'}),
+        ...field('Package name',h('input',{'data-offer-field':'name',required:true,maxlength:100,value:offer.name||''})),
+        ...field('Exact approved price',h('input',{'data-offer-field':'price_text',required:true,maxlength:300,value:offer.price_text||'',placeholder:'Write the full setup and recurring price, if applicable'})),
+        ...field('What is included',h('textarea',{'data-offer-field':'scope',required:true,maxlength:1000,rows:3,text:offer.scope||''})),
+        h('button',{type:'button',class:'ghost small',text:'Remove package',onclick:()=>row.remove()}));packages.append(row);
+    };
+    (p?.offers?.length?p.offers:[{}]).forEach(addPackage);
     const f = h('form', { onsubmit: action(async () => {
-      const offers = f.elements.offers.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [id, name, price_text, scope = ''] = l.split('|').map(s => s.trim()); return { id, name, price_text, scope }; });
+      const offers=[...packages.children].map(row=>({id:row.dataset.offerId,...Object.fromEntries([...row.querySelectorAll('[data-offer-field]')].map(input=>[input.dataset.offerField,input.value.trim()]))}));
       const policy = { revision: val(f, 'revision'), terms_reference: val(f, 'terms'), claims: f.elements.claims.value.split('\n').map(s => s.trim()).filter(Boolean), offers, approved: f.elements.approved.checked };
       await api('/api/brain/policy', { policy }); state.policy = undefined; toast('Approved list saved. Salespeople see it right away.'); render();
     }) },
-    h('p', { class: 'muted', text: 'Salespeople cannot change this. FlowBrain only uses what is written here.' }),
-    ...field('Revision name', inp('revision', 'text', { value: p?.revision || '', placeholder: 'e.g. 2026-12 v1' })),
-    ...field('Agreement reference', inp('terms', 'text', { value: p?.terms_reference || '', placeholder: 'e.g. FlowHQ Service Agreement draft v1' })),
+    h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWBUILT GUIDANCE'}),h('p',{text:'First list the capabilities you can actually deliver. Then add your packages and exact prices. Only you can approve this list; salespeople cannot change it.'})),
+    ...field('Name this approved list', inp('revision', 'text', { value: p?.revision || 'Owner-approved list v1' })),
+    ...field('Your approved service agreement reference', inp('terms', 'text', { value: p?.terms_reference || '', placeholder: 'Name the approved agreement used with these packages' })),
     ...field('Approved claims, one per line', h('textarea', { name: 'claims', required: true, rows: 5, text: (p?.claims || []).join('\n') })),
-    ...field('Offers, one per line: id | name | exact price | what is included', h('textarea', { name: 'offers', required: true, rows: 4, text: (p?.offers || []).map(o => [o.id, o.name, o.price_text, o.scope].join(' | ')).join('\n'), placeholder: 'launch | Launch | $297/month + $599 setup | Website, lead page, booking' })),
+    packages,h('button',{type:'button',class:'ghost',text:'+ Add another package',onclick:()=>addPackage()}),
     h('label', {}, h('input', { type: 'checkbox', name: 'approved', required: true }), 'I approve these claims and prices for sales use'),
     h('button', { type: 'submit', text: 'Save approved list' }));
     card.replaceChildren(card.firstChild, f);
@@ -527,7 +596,9 @@ function policyCard() {
 function maxAttention() { return Math.max(0, ...state.dash.events.filter(e => e.attention).map(e => e.id)); }
 function updateBell() {
   const n = state.dash.notification_count; const c = $('bell-count');
-  c.textContent = String(n); c.hidden = !n; document.title = n ? `(${n}) FlowHQ` : 'FlowHQ';
+  c.textContent = String(n); c.hidden = !n; document.title = n ? `(${n}) FlowBuilt` : 'FlowBuilt';
+  const updates=main.querySelector('.owner-nav-item[data-view="updates"]');
+  if(updates){let badge=updates.querySelector('.nav-badge');if(n){if(!badge){badge=h('span',{class:'nav-badge'});updates.append(badge);}badge.textContent=String(n);}else badge?.remove();}
 }
 let poll;
 function startPolling() { stopPolling(); poll = setInterval(checkUpdates, 30000); }
@@ -538,9 +609,10 @@ async function checkUpdates() {
     const fresh = state.dash.events.filter(e => e.attention && e.id > state.lastNotified);
     state.lastNotified = Math.max(state.lastNotified, maxAttention());
     updateBell();
+    if(fresh.length&&!document.hidden)toast(`${fresh.length} new ${fresh.length===1?'update':'updates'}. Open ${state.dash.user.role==='client'?'Updates':'Activity'} to review. Drafts stay unchanged.`);
     // One grouped alert per check, only when the window is in the background, so it never floods.
     if (fresh.length && document.hidden && state.dash.preferences.notify_open && 'Notification' in window && Notification.permission === 'granted')
-      new Notification('FlowHQ', { body: fresh.length === 1 ? fresh[0].subject : `${fresh.length} updates need your attention`, tag: 'flowhq' });
+      new Notification('FlowBuilt', { body: fresh.length === 1 ? fresh[0].subject : `${fresh.length} updates need your attention`, tag: 'flowhq' });
     // Refresh only the Updates list so nothing half-typed elsewhere is lost.
     if (fresh.length) $('feed')?.replaceWith(feedCard());
   } catch (e) { if (e.status === 401) showLogin(); }
@@ -611,3 +683,35 @@ document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&
     await loadApp();
   } catch (e) { if (e.status === 401) showLogin(); else main.replaceChildren(h('p', { class: 'error', text: e.message })); }
 })();
+
+// Client portals wear the client's own brand (owner request 2026-12-05). FlowBuilt stays as a small "Powered by" mark.
+function applyClientBrand() {
+  const c = state.clientId ? state.dash.clients.find(x => x.id === state.clientId) : null;
+  const root = document.documentElement.style, logo = document.querySelector('.top .brand img');
+  if (logo && !logo.dataset.flow) logo.dataset.flow = logo.getAttribute('src');
+  if (!c || (!c.brand_color && !c.has_logo)) { ['--accent', '--accent-ink'].forEach(k => root.removeProperty(k)); if (logo) { logo.src = logo.dataset.flow; logo.alt = 'FlowBuilt'; } $('powered')?.remove(); return; }
+  if (c.brand_color) { const n = parseInt(c.brand_color.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; root.setProperty('--accent', c.brand_color); root.setProperty('--accent-ink', lum > 0.6 ? '#1c1c1c' : '#ffffff'); }
+  if (logo && c.has_logo) { logo.src = `/api/client/logo?id=${c.id}&v=${c.logo_v}`; logo.alt = c.name; }
+  if (!$('powered')) document.querySelector('.top .brand')?.append(h('small', { id: 'powered', class: 'powered', text: 'Powered by FlowBuilt' }));
+}
+function brandEditor(client) {
+  const color = h('input', { type: 'color', value: client.brand_color || '#c2d694', 'aria-label': 'Brand color' });
+  const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': 'Logo file' });
+  const save = action(async () => {
+    const body = { client_id: client.id, brand_color: color.value };
+    const f = file.files[0];
+    if (f) { if (f.size > 290000) throw new Error('Use a logo under 300 KB.'); body.brand_logo = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); }); }
+    await api('/api/client/brand', body); await refresh(); render(); toast('Brand saved. Their portal now uses it.');
+  });
+  return h('details', { class: 'brand-editor' }, h('summary', { text: 'Their brand: color and logo' }),
+    h('p', { class: 'muted', text: 'Their portal shows in these colors with their logo, plus a small "Powered by FlowBuilt".' }),
+    h('div', { class: 'row' }, h('label', {}, 'Main color ', color), h('label', {}, 'Logo ', file), h('button', { type: 'button', onclick: save }, 'Save brand')));
+}
+
+// Every client gets the referral deal from day one of onboarding.
+function referralCard(role) {
+  return h('aside', { class: 'referral-card' },
+    h('b', { text: role === 'client' ? 'Refer a business, get paid.' : 'Referral deal (shown to this client too)' }),
+    h('span', { text: 'Send us a business that needs a website or more work. When they sign up you get $50 (Essentials), $100 (Launch), $150 (Growth) or $200 (Dominate), paid after their first month clears, or take it as credit on your monthly bill.' }),
+    h('a', { href: '/site/partners.html', target: '_blank', rel: 'noopener', text: 'Referral details and sign-up ↗' }));
+}
