@@ -3,7 +3,7 @@ Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 202
 import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
 NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', 'Quick services'), ('/site/work.html', 'Our work'), ('/site/about.html', 'About'), ('/site/audit.html', 'Free scan'), ('/site/legal.html', 'Terms')]
-LAUNCH = 'https://square.link/u/7xkJCwa5'; ESSENTIALS = 'https://square.link/u/167ETOaG'; FIX_MO = 'https://square.link/u/E1m3YvmG'; FIX_PACK = 'https://square.link/u/VFHJnsj2'; AUDIT = 'https://square.link/u/KdDrM41t'
+LAUNCH = 'https://square.link/u/7xkJCwa5'; ESSENTIALS = 'https://square.link/u/167ETOaG'; FIX_MO = 'https://square.link/u/E1m3YvmG'; FIX_PACK = 'https://square.link/u/Uhv8ehxP'; AUDIT = 'https://square.link/u/KdDrM41t'
 SVC = {'starter': 'https://square.link/u/Jh0nGDio', 'gbp': 'https://square.link/u/opbnRexo', 'competitor': 'https://square.link/u/KZPJlgfd', 'prospects5': 'https://square.link/u/IgFlPO3F', 'fix': 'https://square.link/u/bPVcHct5', 'landing': 'https://square.link/u/bEDwhKY0', 'qr': 'https://square.link/u/gKs3Ew6A', 'brand': 'https://square.link/u/CN9qqADJ'}
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
 
@@ -56,7 +56,7 @@ page('index.html', 'FlowBuilt: websites, leads and business tools for service co
 
   <section class="section pillars" aria-label="What FlowBuilt does">
     <div class="pillar"><h2>Get found.</h2><p>Websites, Google profile and online visibility, so the people searching for you find you first.</p><a href="/site/pricing.html#essentials">Websites from $299 →</a></div>
-    <div class="pillar"><h2>Get customers.</h2><p>Researched job leads and local business opportunities in your trade and service area.</p><a href="/site/pricing.html#leads">Leads from $49 →</a></div>
+    <div class="pillar"><h2>Get customers.</h2><p>Researched job leads and local business opportunities in your trade and service area.</p><a href="/site/pricing.html#leads">Leads from $64 →</a></div>
     <div class="pillar"><h2>Get paid.</h2><p>Quotes, invoices and pay links from one owner screen, with a phone alert for every new request.</p><a href="/site/pricing.html#software">Software from $59/mo →</a></div>
   </section>
 
@@ -66,7 +66,7 @@ page('index.html', 'FlowBuilt: websites, leads and business tools for service co
     <div class="grid three">
       <a class="card pick link" href="/site/pricing.html#launch"><span class="num">NO WEBSITE YET</span><h3>"Customers can't find me or book me online."</h3><p>A real website with a quote form and online booking, plus an owner screen that alerts your phone for every request.</p><span class="go">Websites from $299 →</span></a>
       <a class="card pick link" href="/site/pricing.html#rescue"><span class="num">SITE BROKEN OR OUTDATED</span><h3>"My site is slow, broken or hacked."</h3><p>We clean it up, fix what's broken, secure it and get it working again.</p><span class="go">Site Rescue from $299 →</span></a>
-      <a class="card pick link" href="/site/pricing.html#leads"><span class="num">NEED MORE WORK</span><h3>"I have open days and need more jobs."</h3><p>Researched job opportunities from your service area. Each one goes to 3 businesses at most.</p><span class="go">Leads from $49 →</span></a>
+      <a class="card pick link" href="/site/pricing.html#leads"><span class="num">NEED MORE WORK</span><h3>"I have open days and need more jobs."</h3><p>Researched job opportunities from your service area. Each one goes to 3 businesses at most.</p><span class="go">Leads from $64 →</span></a>
     </div>
   </section>
 
@@ -132,9 +132,9 @@ plans = ''.join([
 small = ''.join([
  plan('software', 'Software only', 'FOUNDING PRICE', '$59/mo', 'no setup fee', '$79/mo', 'Already have a website you like? Keep it.',
   ['Owner screen: requests, quotes, jobs, invoices, pay links', 'A quote form you can add to your current site', 'Phone alerts for new requests'], 'Book a call to start', '/site/book.html?plan=software'),
- plan('leads', 'Job leads', 'FOUNDING PRICE', '$89/mo', 'or try 10 leads for $49', '$129/mo · 10 for $79', 'Researched job opportunities: homes and businesses near you with a recent sign they need your kind of work.',
+ plan('leads', 'Job leads', 'FOUNDING PRICE', '$89/mo', 'or try 10 leads for $64', '$129/mo', 'Researched job opportunities: homes and businesses near you with a recent sign they need your kind of work.',
   ['20 leads a month, 5 every Monday, for your trade and service area', 'Bad phone numbers or addresses replaced free', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call', '30-day money-back guarantee on your first month'],
-  'Start $89/mo', FIX_MO, '<p class="mini"><a href="' + FIX_PACK + '">Or buy a one-time 10-lead pack for $49</a> · Need more? Leads Pro: 40 a month for $149/mo (regular $199). <a href="/site/book.html?plan=leads_pro">Book a call</a></p>'),
+  'Start $89/mo', FIX_MO, '<p class="mini"><a href="' + FIX_PACK + '">Or buy a one-time 10-lead pack for $64</a> · Need more? Leads Pro: 40 a month for $149/mo (regular $199). <a href="/site/book.html?plan=leads_pro">Book a call</a></p>'),
  plan('rescue', 'Site Rescue', 'FOUNDING PRICE', '$299', 'one time', '$499', 'Your site is broken, slow or hacked, and you want it fixed, not rebuilt.',
   ['Malware and spam pages removed, logins locked down', 'Broken pages, images and forms fixed', 'Plugins and themes updated, backups set up', 'Before-and-after report with screenshots'], 'Book a call to start', '/site/book.html?plan=rescue'),
 ])
@@ -279,7 +279,7 @@ page('about.html', 'About FlowBuilt · Our story', 'FlowBuilt was built by a ser
       <tr><td>No website, or only a Facebook page</td><td>A professional website with a quote form and phone alerts</td><td>$299 + $99/mo</td></tr>
       <tr><td>Website is broken, slow, hacked or outdated</td><td>Fix it (small fix or Site Rescue) or rebuild it</td><td>$149 one time</td></tr>
       <tr><td>Quotes and invoices live on paper or in your head</td><td>Owner screen: quotes, booking, invoices and pay links</td><td>$59/mo</td></tr>
-      <tr><td>Phone isn't ringing enough</td><td>Researched job leads and commercial account prospects</td><td>$49 for 10</td></tr>
+      <tr><td>Phone isn't ringing enough</td><td>Researched job leads and commercial account prospects</td><td>$64 for 10</td></tr>
       <tr><td>Not showing up on Google</td><td>Google profile tune-up and a competitor report</td><td>$99 one time</td></tr>
       <tr><td>Ready for the whole system</td><td>Website, owner screen, leads, follow-up and ads, managed for you</td><td>$399 + $199/mo</td></tr>
     </table>
