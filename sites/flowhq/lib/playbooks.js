@@ -84,7 +84,7 @@ export function offerScope(offer) {
   return {
     gfound: 'Includes: the right categories, services, service area, hours, a written description, 10+ real photos uploaded, your first post, replies to your recent reviews, and a simple way to ask happy customers for reviews. Done in 3 business days after you add me as a manager.',
     package: 'Includes everything in Get Found on Google plus a one-page website built for phones (tap to call, quote form, services, service area, FAQ) linked to your Google profile. About 1 week.',
-    refresh: 'A rebuilt website up to 5 pages: new design, phone-first, quote form, service pages, linked to Google. About 2 weeks, one round of changes included.',
+    refresh: 'A rebuilt website up to 5 pages: new design, phone-first, quote form, service pages, linked to Google. About 2 weeks, two rounds of changes included.',
     fresh: 'Every month: 4 Google posts, new job photos uploaded, review replies within 2 business days, holiday hours, and a short monthly report.',
     care: 'Hosting watch, form test, small text edits (up to 30 minutes a month), domain renewal reminders.',
     gcheck: '',
@@ -198,7 +198,7 @@ export function buildJob(offer, info, today, answers) {
   if (offer === 'package') steps = [...GBP_CORE(d).slice(0, -2),
     S('auto', 'One-page website generated from the FlowBuilt template (opens in Website Builder)', 0),
     S('you', 'Fill the [placeholders] with their real info; never invent reviews or licenses', 30),
-    S('client', 'Client approves the page (one round of changes)', 0),
+    S('client', 'Client approves the page (two rounds of changes included)', 0),
     S('you', 'Put it live: client\'s domain or a free subdomain; connect the quote form to your alerts', 45, 'Hosting after launch: Site Care $49/mo, or hand them the file.'),
     S('you', 'Link the site on their Google profile; test call, text and form on a phone', 10),
     ...GBP_CORE(d).slice(-2)];
@@ -210,7 +210,7 @@ export function buildJob(offer, info, today, answers) {
     S('auto', 'Website Builder project opened with this client\'s info', 0),
     S('you', 'In Website Builder: "Make 3 options" (needs AI key) or start from the template page', 30),
     S('client', 'Client picks one option', 0),
-    S('you', 'Build out up to 5 pages, one round of changes', 240),
+    S('you', 'Build out up to 5 pages, two rounds of changes', 240),
     S('you', 'Launch: point the domain, keep old page addresses working (redirects), test forms', 45),
     S('you', 'Update the website link on their Google profile', 3),
     S('you', 'Send before/after and tap Mark delivered. Offer Site Care $49/mo + Keep It Fresh $99/mo', 10),
