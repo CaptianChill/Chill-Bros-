@@ -66,54 +66,74 @@ FOUNDING = '<div class="founding"><b>Founding price for the first 5 clients: $14
 # Layout: one featured $199 card (where everyone starts), then website upgrades and monthly add-ons as slim rows.
 def offers():
     return f'''<article class="card plan featured" id="gfog">
-      <div><div class="plan-top"><span class="tag">START HERE</span><span class="when">done in 48 hours</span></div><h3>Get Found on Google</h3><p class="amt">$199 <small>one time</small></p><p>Your Google Business Profile fixed the way Google rewards, so the people searching for your trade find you and call.</p><div class="buy">{buy('gfog', 'Pay $199 and start')}</div></div>
-      <ul class="checks"><li>Name, address or service area set by Google's rules</li><li>Categories, services, hours and description</li><li>10+ real photos and your first Google post</li><li>Review kit: QR card and a text for every customer</li><li>Before-and-after report</li></ul>
+      <div><div class="plan-top"><span class="tag">START HERE</span><span class="when">done in 2 to 3 business days</span></div><h3>Get Found on Google</h3><p class="amt">$199 <small>one time</small></p><p><b>For:</b> any shop that's hard to find on Google, or shows up with wrong info.</p><p><b>You get:</b> a complete, correct, active Google listing, a simple way to collect reviews every week, and a before-and-after report.</p><div class="buy">{buy('gfog', 'Pay $199 and start')}</div></div>
+      <ul class="checks"><li><b>The right category</b> for the job that pays you most, so you match what people search</li><li><b>Services, hours, area and phone</b> filled in, so you show up in "open now" and the call button works</li><li><b>10+ real photos</b> of your truck, crew and jobs, so a stranger trusts you enough to call</li><li><b>Review replies and a review kit</b> (QR card and a text to send after every job)</li><li><b>Your first Google post</b> and a before-and-after report</li></ul>
     </article>
     {FOUNDING}
     <h3 class="row-head">Need a website too?</h3>
-    <div class="slim" id="package"><div><b>Get Found Package · $499</b><span>Everything in the $199 fix, plus a one-page website built for phones: tap-to-call, services, area, photos, reviews and a contact form. 2 rounds of changes; you own the domain.</span></div>{buy('package', 'Pay $499')}</div>
-    <div class="slim" id="refresh"><div><b>Website Refresh · $799</b><span>Your site rebuilt or rebranded, up to 5 pages (Home, Services, About, Reviews, Contact). Old links forwarded. Extra pages $75 each.</span></div>{buy('refresh', 'Pay $799')}</div>
-    <h3 class="row-head">Keep it climbing (monthly, cancel any time)</h3>
-    <div class="slim" id="fresh"><div><b>Keep It Fresh · $99/mo</b><span>A Google post every week with a real photo, every review answered within 48 hours, 4+ new photos and a one-page report every month.</span></div>{buy('fresh', 'Start $99/mo')}</div>
-    <div class="slim" id="care"><div><b>Site Care · $49/mo</b><span>For websites we built: hosting, security updates and small edits.</span></div>{buy('care', 'Start $49/mo')}</div>'''
+    <div class="slim" id="package"><div><b>Get Found Package · $499 <em>about 1 week</em></b><span>Everything in the $199 fix, plus a one-page website built for phones: tap-to-call, services, area, real photos, reviews and a quote form. People tap "Website" before they call; now they find one. 2 rounds of changes, and you own the domain.</span></div>{buy('package', 'Pay $499')}</div>
+    <div class="slim" id="refresh"><div><b>Website Refresh · $799 <em>about 2 weeks</em></b><span>Your old site rebuilt, up to 5 pages, with a page for each main service, a call button and a quote form. Old links keep working, so you keep what you've earned on Google. Extra pages $75 each.</span></div>{buy('refresh', 'Pay $799')}</div>
+    <h3 class="row-head">Keep it working (monthly, cancel any time)</h3>
+    <div class="slim" id="fresh"><div><b>Keep It Fresh · $99/mo</b><span>A fixed listing goes stale if nobody touches it. We post weekly with your job photos, answer every review within 2 business days, set holiday hours, and send a one-page report of your calls each month.</span></div>{buy('fresh', 'Start $99/mo')}</div>
+    <div class="slim" id="care"><div><b>Site Care · $49/mo <em>for sites we built</em></b><span>We keep your site up, test your call button and quote form every month, watch your domain renewal, and make small edits when you text us.</span></div>{buy('care', 'Start $49/mo')}</div>'''
 
 # ---------- Home ----------
-page('index.html', 'FlowBuilt: Get Found on Google, for service businesses',
- 'FlowBuilt fixes and manages Google Business Profiles for HVAC, plumbing, roofing, auto, towing and other service businesses. Flat price, done in 48 hours, you keep every login. Free Google check.', f'''
-  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll text or call you within 1 business day to get started. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
+page('index.html', 'FlowBuilt: more calls from Google, for service businesses',
+ 'FlowBuilt fixes Google listings for HVAC, plumbing, roofing, auto, towing and other service businesses. $199 flat, done in 2 to 3 business days, you keep every login. Free Google check.', f'''
+  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll text or call you within 1 business day to get started. Questions? <a href="{TEL}">{PHONE}</a></div>
   <section class="hero">
     <p class="eyebrow">FOR HVAC, PLUMBING, ROOFING, AUTO, TOWING AND OTHER SERVICE BUSINESSES</p>
     <h1>Get found on Google.<br><span>Get the call.</span></h1>
-    <p class="lead">Most of your calls start with a Google search. We fix your Google listing in 48 hours for a flat $199, and you keep every login.</p>
-    <div class="row"><a href="/site/audit.html#check" class="btn">Get my free Google check</a><a href="/site/pricing.html" class="btn ghost">See pricing</a></div>
-    <p class="note">Run by a former trade-business owner in San Antonio. In person around Bexar County, by video call anywhere else.</p>
+    <p class="lead">When someone near you searches "plumber near me", Google shows 3 shops on a map, and those 3 get most of the calls. We fix your Google listing so you're in the running. <b>$199 flat, done in 2 to 3 business days, and you keep every login.</b></p>
+    <div class="row"><a href="/site/audit.html#check" class="btn">Get my free Google check</a><a href="{TEL}" class="btn ghost">Call {PHONE}</a></div>
     <ul class="trust"><li>San Antonio, TX</li><li>Texas LLC</li><li>15 years in the trades</li><li>Secure Square checkout</li><li>You keep every login</li></ul>
   </section>
 
-  <section class="section cream">
-    <p class="eyebrow">WHAT WE DO</p>
-    <h2>One job, done right: your Google listing.</h2>
-    {offers()}
+  <section class="section">
+    <p class="eyebrow">WHY YOUR PHONE ISN'T RINGING</p>
+    <h2>Customers find you on Google. Then they decide in seconds.</h2>
+    <div class="grid three">
+      <div class="card"><span class="num">1 · THEY SEARCH</span><h3>"AC repair near me"</h3><p>Most people looking for a trade grab their phone and search Google. They rarely scroll past the map.</p></div>
+      <div class="card"><span class="num">2 · GOOGLE PICKS 3</span><h3>The map shows 3 shops</h3><p>Google says it picks them by how well the listing matches the search, how close you are, and how well known you are.</p></div>
+      <div class="card"><span class="num">3 · THEY CALL ONE</span><h3>The best-looking listing wins</h3><p>Wrong category, missing hours, few photos, unanswered reviews: the call goes to the next guy, even when you show up.</p></div>
+    </div>
+    <p class="note">Google itself says complete, accurate listings are more likely to show up, and that nobody can pay for a better local ranking. So we fix the parts you control, by Google's rules.</p>
   </section>
 
   <section class="section cream">
     <p class="eyebrow">HOW IT WORKS</p>
-    <h2>From free check to more calls.</h2>
+    <h2>Four steps. You do about 10 minutes of it.</h2>
     <ol class="steps">
-      <li><b>Free Google check.</b> We pull up your listing and show you the 3 things costing you calls. Free, no obligation.</li>
-      <li><b>Pay a flat price.</b> One price, in writing, before any work starts. Secure checkout by Square.</li>
-      <li><b>Add us as a Manager.</b> You stay the owner of your Google profile. We never ask for your password.</li>
-      <li><b>Done in 48 hours.</b> You get a before-and-after report showing exactly what we changed.</li>
-      <li><b>Keep it fresh, if you want.</b> Weekly posts, review replies and a monthly report for $99 a month. Cancel any time.</li>
+      <li><b>Free Google check.</b> Send your business name and city. Within 1 business day you get the 3 things on your listing most likely costing you calls.</li>
+      <li><b>Pay one flat price.</b> $199, in writing, before any work starts. Secure checkout by Square.</li>
+      <li><b>Add us as a Manager.</b> Two taps in your Google profile. You stay the owner, and we never ask for your password.</li>
+      <li><b>We fix it, you see the proof.</b> Done in 2 to 3 business days, with a before-and-after report of every change.</li>
     </ol>
+    <p class="note">Want it to keep working? Keep It Fresh is $99 a month, cancel any time.</p>
+  </section>
+
+  <section class="section cream">
+    <p class="eyebrow">PRICES</p>
+    <h2>One flat price to start. Add more only if it helps.</h2>
+    {offers()}
+  </section>
+
+  <section class="section">
+    <p class="eyebrow">WHY FLOWBUILT</p>
+    <h2>Big agencies sell contracts. We sell a fix.</h2>
+    <div class="grid three">
+      <div class="card"><h3>Flat price, no contract</h3><p>$199 one time. Monthly plans are month to month. No setup fees, no surprises.</p></div>
+      <div class="card"><h3>You keep every login</h3><p>Your Google profile, website and domain stay in your name. We work as a Manager, never with your password.</p></div>
+      <div class="card"><h3>Run by a trade owner</h3><p>15 years in the trades, from the truck to running a San Antonio HVAC company. In person around Bexar County.</p></div>
+    </div>
   </section>
 
   <section class="section split">
     <div>
-      <p class="eyebrow">LIVE CLIENT EXAMPLE</p>
-      <h2>V Performance <span class="sub2">· a San Antonio auto shop</span></h2>
-      <p>Our founding client. A full shop website where customers request quotes by vehicle, approve estimates online and pay invoices.</p>
-      <div class="row"><a class="btn" href="{LIVE}" target="_blank" rel="noopener noreferrer">Visit the live site ↗</a><a class="btn ghost" href="/site/work.html">More examples</a></div>
+      <p class="eyebrow">WHAT CHANGES</p>
+      <h2>Proof, not promises.</h2>
+      <p>Every job ends with a before-and-after report, so you see exactly what we did. Nobody honest can promise #1 on Google, and we won't. We promise the work, in writing.</p>
+      <div class="row"><a class="btn ghost" href="/site/services.html">See everything we do</a></div>
     </div>
     <div class="panel ba">
       <p class="tag-inline">SAMPLE · what the $199 fix changes</p>
@@ -121,11 +141,23 @@ page('index.html', 'FlowBuilt: Get Found on Google, for service businesses',
     </div>
   </section>
 
+  <section class="section">
+    <p class="eyebrow">QUESTIONS OWNERS ASK</p>
+    <h2>Straight answers.</h2>
+    <div class="faq">
+      <details><summary>Can you get me to #1 on Google?</summary><p>Nobody honest can promise that. Google says there's no way to pay for a better local ranking, and distance is out of anyone's hands. We fix everything you control and show you the before and after.</p></details>
+      <details><summary>Do I have to give you my password?</summary><p>No. You add FlowBuilt as a Manager on your Google profile, which takes two taps. You stay the owner and can remove us any time.</p></details>
+      <details><summary>What do I need to do?</summary><p>About 10 minutes: add us as a Manager, and text us your services, hours, service area and 10+ photos of your truck, crew and jobs. We do the rest.</p></details>
+      <details><summary>I don't have a Google listing at all.</summary><p>We set one up with you. Google verifies the owner, so you'll do that step yourself, and we walk you through it.</p></details>
+      <details><summary>Do I need a website?</summary><p>Not to start. Many people tap "Website" before they call, though, so if you don't have one, the $499 package adds a one-page site you own.</p></details>
+      <details><summary>How fast will I see more calls?</summary><p>Changes show on Google within days. More calls usually build over weeks, and it depends on your market, your reviews and how close customers are.</p></details>
+    </div>
+  </section>
+
   <section class="section owner-note">
     <p class="eyebrow">FROM THE OWNER</p>
     <h2>I ran a trade business. Most of our calls came off Google.</h2>
     <p>I spent about 15 years in the service trades, from the truck to running my own HVAC company in San Antonio. The months the phone rang were the months our Google listing was right. Now I fix that for other owners: a flat price, done fast, and you keep every login.</p>
-    <p>No contracts, no jargon, no promises nobody can keep. Just the work, in writing.</p>
     <p class="sig">Brae, Founder · <a href="/site/about.html">Read the full story →</a></p>
   </section>
   {CTA}''', '/site/')
@@ -158,7 +190,7 @@ page('services.html', "What's included · FlowBuilt", 'Exactly what FlowBuilt do
     <h1 class="h1-sm">Exactly what we do, step by step.</h1>
     <p class="lead">No mystery and no long contracts. Here is the work behind each price.</p>
 
-    <h2 class="h2-sm" id="gfog">Get Found on Google · $199, done in 48 hours</h2>
+    <h2 class="h2-sm" id="gfog">Get Found on Google · $199, done in 2 to 3 business days</h2>
     <ol class="steps">
       <li><b>Before snapshot.</b> Your listing, star rating, review count and where you show up for "[your trade] near me".</li>
       <li><b>Name and location by Google's rules.</b> Your real business name, no stuffed keywords. A shop address if customers visit, or a hidden address with a service area if you drive to them.</li>
@@ -169,24 +201,32 @@ page('services.html', "What's included · FlowBuilt", 'Exactly what FlowBuilt do
       <li><b>First Google post,</b> and the next 3 weeks planned.</li>
       <li><b>Before-and-after report</b> showing what changed.</li>
     </ol>
-    <p class="note">What we need from you: add FlowBuilt as a Manager on your profile (you stay the owner), plus your services, service area, hours and 10+ photos. The 48 hours start when we have them.</p>
+    <p class="note">What we need from you: add FlowBuilt as a Manager on your profile (you stay the owner), plus your services, service area, hours and 10+ photos. The clock starts when we have them.</p>
     <div class="row">{buy('gfog', 'Pay $199 and start')}</div>
 
-    <h2 class="h2-sm" id="package">Get Found Package · $499</h2>
+    <h2 class="h2-sm" id="package">Get Found Package · $499, about 1 week</h2>
     <p>Everything in Get Found on Google, plus a one-page website built for phones: your trade and city up top, a tap-to-call button, services, service area, 3 to 6 real photos, reviews and a contact form that sends to your email. We connect it to your Google profile, test it on a phone, give you 2 rounds of changes, then hand over every login. You buy the domain in your own name.</p>
     <div class="row">{buy('package', 'Pay $499 and start')}</div>
 
-    <h2 class="h2-sm" id="refresh">Website Refresh or Rebrand · $799</h2>
+    <h2 class="h2-sm" id="refresh">Website Refresh or Rebrand · $799, about 2 weeks</h2>
     <p>Up to 5 pages (Home, Services, About, Reviews, Contact). We screenshot your old site, plan the new pages, colors and fonts with you, clean up your logo if needed, build it phone-first, and forward your old page addresses so no link breaks. 2 rounds of changes. Extra pages $75 each.</p>
     <div class="row">{buy('refresh', 'Pay $799 and start')}</div>
 
     <h2 class="h2-sm" id="fresh">Keep It Fresh · $99 a month</h2>
     <ul class="checks">
-      <li>Every week: one Google post with a real photo, and a polite reply to every new review within 48 hours, good or bad.</li>
+      <li>Every week: one Google post with a real photo, and a polite reply to every new review within 2 business days, good or bad. Holiday hours set before every holiday.</li>
       <li>Every month: hours and info checked, 4+ new photos, and a one-page report of views, calls, direction requests, website clicks and new reviews.</li>
       <li>Every quarter: a 10-minute call about which jobs you want more of.</li>
     </ul>
     <div class="row">{buy('fresh', 'Start $99/mo')}</div>
+
+    <h2 class="h2-sm" id="care">Site Care · $49 a month, for websites we built</h2>
+    <ul class="checks">
+      <li>Every month: we check your site is up and test the call button and quote form on a phone.</li>
+      <li>Up to 30 minutes of small edits: prices, hours, a new photo or a new service.</li>
+      <li>We watch your domain renewal and remind you 30 days ahead, so your site never goes dark.</li>
+    </ul>
+    <div class="row">{buy('care', 'Start $49/mo')}</div>
 
     <h2 class="h2-sm">What we never do</h2>
     <ul class="checks">
@@ -313,7 +353,7 @@ page('audit.html', 'Free Google check · FlowBuilt', 'Free Google check for serv
   </section>
   <section class="section">
     <p class="eyebrow">READY NOW?</p>
-    <h2 class="h2-sm">Get Found on Google · $199, done in 48 hours</h2>
+    <h2 class="h2-sm">Get Found on Google · $199, done in 2 to 3 business days</h2>
     <p>Skip the check and we fix everything Google looks at: name and location by Google's rules, categories, services, hours, 10+ real photos, a review kit and your first post, with a before-and-after report. <a href="/site/services.html#gfog">See exactly what's included</a>.</p>
     {FOUNDING}
     <div class="row">{buy('gfog', 'Pay $199 and start')}<a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>

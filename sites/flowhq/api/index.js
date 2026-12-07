@@ -83,7 +83,16 @@ const LANES = ['no_site', 'leads', 'hot', 'research'];
 const NEEDS = ['website', 'leads', 'both'];
 const LEAD_STAGES = ['new', 'contacted', 'interested', 'closed', 'lost', 'archived'];
 // Prices in whole dollars. Rep commission: 20% of setup or one-time, 15% of monthly (first 12 months).
-const PLANS = [
+const CURRENT_PLANS = [
+  { id: 'gfound', group: 'google', name: 'Get Found on Google', setup: 199, monthly: 0, note: 'Google listing fixed. Done in 2 to 3 business days.' },
+  { id: 'gfound_founding', group: 'google', name: 'Get Found on Google · founding', setup: 149, monthly: 0, founding: 5, note: 'First 5 clients, in exchange for case-study permission. Never for a review.' },
+  { id: 'package', group: 'site', name: 'Get Found Package', setup: 499, monthly: 0, note: 'Google fix + one-page website. About 1 week.' },
+  { id: 'refresh', group: 'site', name: 'Website Refresh', setup: 799, monthly: 0, note: 'Up to 5 pages. About 2 weeks.' },
+  { id: 'fresh', group: 'monthly', name: 'Keep It Fresh', setup: 0, monthly: 99, note: 'Weekly posts, review replies, monthly report. Cancel any time.' },
+  { id: 'care', group: 'monthly', name: 'Site Care', setup: 0, monthly: 49, note: 'For websites we built: hosting, checks, small edits.' },
+];
+// Older offers (before Dec 7, 2026). Kept so past sales still show their plan name; hidden from the sale picker.
+const OLD_PLANS = [
   { id: 'software', group: 'website', name: 'Software', setup: 0, monthly: 59, note: 'The FlowBuilt app only. For a business that already has a site. Regular $79/mo.' },
   { id: 'essentials', group: 'website', name: 'Website Essentials', setup: 299, monthly: 99, note: 'Website, quote form, phone alerts. No owner screen. Regular $499 + $129/mo.' },
   { id: 'launch', group: 'website', name: 'Launch', setup: 399, monthly: 199, note: 'Website plus owner screen: quotes, booking, invoices, pay links. Regular $699 + $249/mo.' },
@@ -105,6 +114,8 @@ const PLANS = [
   { id: 'leads_pro_founding', group: 'leads', name: 'Leads Pro · founding', setup: 0, monthly: 149, founding: 10, note: 'Regular $199/mo. 40 leads a month, 10 every Monday. First 10.' },
   { id: 'leads_pro', group: 'leads', name: 'Leads Pro', setup: 0, monthly: 199, note: '40 leads a month, 10 every Monday, max 3 buyers per lead.' },
   { id: 'fix_monthly', group: 'leads', name: 'Leads Monthly', setup: 0, monthly: 129, note: '20 leads a month, 5 every Monday, max 3 buyers per lead.' },
+];
+const PLANS = [...CURRENT_PLANS, ...OLD_PLANS.map(p => ({ ...p, group: 'retired' })),
   { id: 'custom', group: 'custom', name: 'Custom price', setup: null, monthly: null, note: 'Enter what they actually agreed to pay.' },
 ];
 const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -213,7 +224,7 @@ UPDATE leads l SET fit=y.f, fits=y.fs, benefit=y.b FROM y WHERE y.id=l.id AND (l
 // Industry bonus: very high = towing, HVAC, auto repair, mobile mechanics; high = plumbing, roofing, electrical, detailing, landscaping, cleaning.
 const INDUSTRY_BONUS = `CASE WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(tow|wrecker|roadside|hvac|air cond|heating|cooling|refrigerat|auto|car.repair|mechanic|tyre|tire)' THEN 5
   WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(plumb|roof|electric|detail|landscap|lawn|garden|clean)' THEN 2 ELSE 0 END`;
-export const TARGETS = { broken_site: ['Broken website', 95, 'Site Rescue ($299) or a small fix ($149). If the site is beyond saving: Launch ($399 + $199/mo).'], no_site: ['No website', 92, 'Website Essentials ($299 + $99/mo). Wants quotes and invoices too: Launch.'], outdated_site: ['Outdated website', 87, 'Launch ($399 + $199/mo), or the $25 audit to show them what is costing calls.'], seeking: ['Looking for customers', 84, 'Launch + Leads ($399 + $288/mo), or the $99 Growth Starter Pack.'], new_business: ['Newly opened', 78, 'Website Essentials ($299 + $99/mo) plus a $49 digital business card.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the $25 Business Audit.'], good_site: ['Good website already', 15, 'Software ($59/mo), FlowFix leads or 5 commercial prospects ($75).'] };
+export const TARGETS = { broken_site: ['Broken website', 95, 'Get Found Package ($499): Google fix + a one-page site that works. Bigger site: Website Refresh ($799).'], no_site: ['No website', 92, 'Get Found on Google ($199), or the Get Found Package ($499) with a one-page site.'], outdated_site: ['Outdated website', 87, 'Website Refresh ($799), or start with the $199 Google fix. Free Google check first if unsure.'], seeking: ['Looking for customers', 84, 'Get Found on Google ($199), then Keep It Fresh ($99/mo).'], new_business: ['Newly opened', 78, 'Get Found on Google ($199) to set the listing up right from day one.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the free Google check.'], good_site: ['Good website already', 15, 'Get Found on Google ($199) if the listing is weak, then Keep It Fresh ($99/mo).'] };
 export const TARGET_SQL = `
 WITH t AS (SELECT id, CASE
     WHEN kind<>'prospect' OR fit IN ('chillpros','job') THEN ''
@@ -815,7 +826,7 @@ export default async function handler(req, res) {
     if (path === '/api/my-leads' && req.method === 'GET') {
       if (!user || !['rep', 'owner'].includes(user.role)) fail(403, 'Salespeople only.');
       const rows = await q(`SELECT ${LEAD_COLS},stage,notes FROM leads WHERE rep_id=$1 AND stage IN('new','contacted','interested') ORDER BY (stage='interested') DESC, vet_score DESC LIMIT 100`, user.id);
-      return json(200, { rows: rows.map(r => ({ ...r, offer: TARGETS[r.target]?.[2] || 'Not sure what they need? Offer the $25 Business Audit (back in 2 hours).', notes: String(r.notes || '').slice(-600) })) });
+      return json(200, { rows: rows.map(r => ({ ...r, offer: TARGETS[r.target]?.[2] || 'Not sure what they need? Offer the free Google check.', notes: String(r.notes || '').slice(-600) })) });
     }
     if (path === '/api/my-leads/update' && req.method === 'POST') {
       if (!user || !['rep', 'owner'].includes(user.role)) fail(403, 'Salespeople only.');
@@ -955,7 +966,7 @@ export default async function handler(req, res) {
       let client = l.client_id;
       if (b.create_account && !client) { client = (await one('INSERT INTO clients(name) VALUES($1) RETURNING id', l.name)).id; await event(client, 'client_created', `New account: ${l.name}`); }
       await q("UPDATE leads SET stage='closed',plan=$1,setup_cents=$2,monthly_cents=$3,client_id=$4,closed_at=now()::text,updated_at=now()::text WHERE id=$5", plan.id, setup, monthly, client, l.id);
-      const price = [setup ? money(setup / 100) + (plan.id === 'fix_pack' ? ' one-time' : ' setup') : '', monthly ? money(monthly / 100) + '/mo' : ''].filter(Boolean).join(' + ') || 'free';
+      const price = [setup ? money(setup / 100) + (monthly ? ' setup' : ' one-time') : '', monthly ? money(monthly / 100) + '/mo' : ''].filter(Boolean).join(' + ') || 'free';
       await event(client, 'lead_closed', `Closed: ${l.name} on ${plan.name} (${price})`, 1, 'owner');
       await runGrader('edit', false); return json(200, { client_id: client });
     }
