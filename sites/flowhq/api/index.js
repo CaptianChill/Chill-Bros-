@@ -275,7 +275,7 @@ n AS (
       WHEN l.complete=1 AND g.grade >= 60 THEN 'solid' WHEN g.grade >= 35 THEN 'hold' ELSE 'weak' END AS tier,
     CASE WHEN l.kind<>'prospect' OR l.stage<>'new' THEN l.lane WHEN g.wrong_buyer THEN 'research' WHEN g.active THEN 'hot'
       WHEN g.site='real' THEN 'leads' ELSE 'no_site' END AS lane,
-    CASE WHEN l.kind<>'prospect' OR l.stage<>'new' THEN l.need WHEN g.site='real' THEN 'leads'
+    CASE WHEN l.kind<>'prospect' OR l.stage<>'new' OR l.need IN ('google','fresh','unsure') THEN l.need WHEN g.site='real' THEN 'leads'
       WHEN g.active AND g.site='weak' THEN 'both' ELSE 'website' END AS need
   FROM g JOIN leads l ON l.id=g.id)
 UPDATE leads l SET grade=n.grade, tier=n.tier, lane=n.lane, need=n.need, graded_at=now()::text
