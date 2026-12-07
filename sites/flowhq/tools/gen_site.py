@@ -135,7 +135,7 @@ page('pricing.html', 'Pricing · FlowBuilt', 'FlowBuilt pricing: Get Found on Go
     <div class="card check"><div><h3>Site Care · $49 a month</h3><p>Hosting, security updates and small edits for a website we built for you. Cancel any time.</p></div></div>
     <h2 class="h2-sm">The fine print, in plain English</h2>
     <ul class="checks">
-      <li>Payment comes before work starts. Secure checkout by Square: card, Apple Pay, Google Pay or bank transfer.</li>
+      <li>Payment comes before work starts. Secure checkout by Square: card, Apple Pay or Google Pay.</li>
       <li>You stay the owner of your Google profile. You add FlowBuilt as a Manager; we never ask for your password.</li>
       <li>Websites: you buy your domain in your own name (about $12 to $20 a year). You send photos, logo and services before we start.</li>
       <li>Monthly plans are month to month. Cancel any time before your next billing date.</li>
