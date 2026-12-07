@@ -10,11 +10,11 @@ LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
 
 # Square checkout links, one per offer. A blank link turns that offer's button into "Book it" (the booking form).
 PAY = {
-    'gfog': '',       # Get Found on Google, $199
-    'founding': '',   # Get Found on Google, founding $149 (first 5)
-    'package': '',    # Get Found Package, $499
-    'refresh': '',    # Website Refresh, $799
-    'fresh': '',      # Keep It Fresh, $99/mo
+    'gfog': 'https://square.link/u/NrCxCaHA',       # Get Found on Google, $199
+    'founding': 'https://square.link/u/md4dA0QF',   # Get Found on Google, founding $149 (first 5)
+    'package': 'https://square.link/u/N8fPohnU',    # Get Found Package, $499
+    'refresh': 'https://square.link/u/XhMO7K3z',    # Website Refresh, $799
+    'fresh': 'https://square.link/u/tB2vYhfZ',      # Keep It Fresh, $99/mo
 }
 def buy(key, label):
     """Pay button for an offer: Square when the link exists, otherwise the booking form with the offer picked."""
