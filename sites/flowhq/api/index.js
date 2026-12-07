@@ -47,9 +47,11 @@ async function visibleMessage(user, m) {
   if (user.role === 'owner') return true;
   return (await canClient(user, m.client_id)) && (m.sender_id === user.id || m.target === user.role || (user.role === 'rep' && m.target === 'client'));
 }
-// Booking alert: a push to the owner's phone (ntfy app). No customer details leave FlowBuilt. Never blocks the booking.
-const ALERT_TOPIC = process.env.FLOWHQ_ALERT_TOPIC || 'flowhq-bookings-9b3f5e0066';
+// Booking and sale alerts: a push to the owner's phone (ntfy app). The message names the business and sometimes the buyer's email,
+// so the topic name is a secret: it lives only in the FLOWHQ_ALERT_TOPIC env var, never in this (public) code. Never blocks the booking.
+const ALERT_TOPIC = process.env.FLOWHQ_ALERT_TOPIC || '';
 async function alertOwner(message, title = 'New FlowBuilt booking') {
+  if (!ALERT_TOPIC) { console.error('[booking-alert] FLOWHQ_ALERT_TOPIC is not set; phone alert skipped'); return; }
   try {
     await fetch('https://ntfy.sh/' + ALERT_TOPIC, { method: 'POST', body: message,
       headers: { Title: title, Tags: 'bell', Priority: 'high', Click: 'https://flowhq-orpin.vercel.app/' },

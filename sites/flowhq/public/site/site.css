@@ -129,3 +129,8 @@ h1,h2,h3,.h1-sm{overflow-wrap:anywhere}
 /* Free scan sample report */
 .sample summary{cursor:pointer;color:var(--accent,#C2D694);font-weight:600;margin-top:8px}
 .sample-img{width:100%;height:auto;border-radius:12px;margin-top:10px;display:block}
+/* Offer ladder cards (free scan, $25 audit, $99 pack): delivery time sits where plans show the regular price */
+.plan .when{font-size:12px;color:var(--sub)}
+.ladder-cards{margin-bottom:12px}
+/* Phones: the main button comes first in the header strip so it is always on screen */
+@media(max-width:760px){header.bar nav .btn{order:-1;flex-shrink:0}}

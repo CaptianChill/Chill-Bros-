@@ -2,7 +2,7 @@
 Run: python3 tools/gen_site.py   (owner-approved copy and pricing live here, 2026-12-05)"""
 import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
-NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', 'Quick services'), ('/site/work.html', 'Our work'), ('/site/about.html', 'About'), ('/site/audit.html', 'Free scan'), ('/site/legal.html', 'Terms')]
+NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', 'Quick services'), ('/site/work.html', 'Our work'), ('/site/about.html', 'About')]
 LAUNCH = 'https://square.link/u/7xkJCwa5'; ESSENTIALS = 'https://square.link/u/167ETOaG'; FIX_MO = 'https://square.link/u/E1m3YvmG'; FIX_PACK = 'https://square.link/u/Uhv8ehxP'; AUDIT = 'https://square.link/u/KdDrM41t'
 SVC = {'starter': 'https://square.link/u/Jh0nGDio', 'gbp': 'https://square.link/u/opbnRexo', 'competitor': 'https://square.link/u/KZPJlgfd', 'prospects5': 'https://square.link/u/IgFlPO3F', 'fix': 'https://square.link/u/bPVcHct5', 'landing': 'https://square.link/u/bEDwhKY0', 'qr': 'https://square.link/u/gKs3Ew6A', 'brand': 'https://square.link/u/CN9qqADJ'}
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
@@ -19,12 +19,13 @@ def page(file, title, desc, body, active):
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/site/site.css">
 <script src="/site/site.js" defer></script>
+<script>function loadScript(a){{var b=document.getElementsByTagName("head")[0],c=document.createElement("script");c.type="text/javascript",c.src="https://tracker.metricool.com/resources/be.js",c.onreadystatechange=a,c.onload=a,b.appendChild(c)}}loadScript(function(){{beTracker.t({{hash:"e4f690cb1940e59e9834d63671133a4d"}})}});</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
   <a href="/site/" class="logo" aria-label="FlowBuilt home"><img src="/brand/flowbuilt-lockup.png" alt="FlowBuilt" width="200" height="32"></a>
-  <nav aria-label="Main">{nav}<a href="/site/book.html" class="btn small">Book a free call</a></nav>
+  <nav aria-label="Main">{nav}<a href="/site/audit.html#scan" class="btn small">Get a free scan</a></nav>
 </header>
 <main id="main">
 {body}
@@ -39,35 +40,32 @@ def page(file, title, desc, body, active):
 </html>'''
     open(os.path.join(D, file), 'w').write(html)
 
-CTA = '<section class="section cta-band"><h2>Not sure where to start?</h2><p>Book a free 15-minute call. We look at what you have and tell you honestly what would help, even if that\'s nothing.</p><div class="row"><a class="btn" href="/site/book.html">Book a free call</a><a class="btn ghost" href="/site/pricing.html">See pricing</a></div></section>'
+CTA = '<section class="section cta-band"><h2>Not sure where to start?</h2><p>Send us your website. We send back the 3 biggest problems costing you calls, free, within 1 business day. Rather talk? Book a free 15-minute call.</p><div class="row"><a class="btn" href="/site/audit.html#scan">Get my free scan</a><a class="btn ghost" href="/site/book.html">Book a free call</a></div></section>'
+
+# The offer ladder (free scan -> $25 audit -> $99 Starter Pack). Shared by Home and Pricing: edit here to change both.
+LADDER = f'''<div class="grid three plans ladder-cards">
+      <article class="card plan" id="scan-step"><div class="plan-top"><span class="tag">STEP 1 · FREE</span><span class="when">1 business day</span></div><h3>Free website scan</h3><p class="amt">$0</p><p>Send your website. We send back the 3 biggest problems costing you calls, in plain English.</p><ul class="checks"><li>Website, phone number and forms checked</li><li>Google listing checked</li><li>No cost, no obligation</li></ul><div class="buy"><a class="btn" href="/site/audit.html#scan">Get my free scan</a></div></article>
+      <article class="card plan" id="audit-step"><div class="plan-top"><span class="tag">STEP 2 · MOST POPULAR</span><span class="when">2 business hours</span></div><h3>Business Audit</h3><p class="amt">$25</p><p>A written report on your website, Google listing and reviews, with screenshots and your top 5 fixes in order.</p><ul class="checks"><li>What customers see on a phone and a laptop</li><li>What is missing from your Google profile</li><li>Many fixes you can do yourself, free</li></ul><div class="buy"><a class="btn" href="{AUDIT}">Pay $25 and start</a></div></article>
+      <article class="card plan" id="starter-step"><div class="plan-top"><span class="tag">STEP 3 · BEST VALUE</span><span class="when">3 business days</span></div><h3>Growth Starter Pack</h3><p class="amt">$99</p><p>The audit plus a plan to grow: everything you need to see where your business stands.</p><ul class="checks"><li>Business Audit included</li><li>Your top 3 local competitors compared</li><li>5 researched commercial account prospects</li><li>A written growth plan with costs</li></ul><div class="buy"><a class="btn" href="{SVC['starter']}">Pay $99 and start</a></div></article>
+    </div>
+    <p class="note">The $25 counts toward any FlowBuilt setup within 30 days. Need one thing done? See <a href="/site/services.html">quick services</a> ($49 to $299). Ready for a full website? See <a href="/site/pricing.html#plans">website plans</a>.</p>'''
 
 # ---------- Home ----------
-page('index.html', 'FlowBuilt: websites, leads and business tools for service companies',
- 'FlowBuilt builds websites with online booking and quotes, runs your jobs from one owner screen, and finds local job leads. Nationwide, targeted to your exact service area.', f'''
+page('index.html', 'FlowBuilt: find what is costing your service business calls',
+ 'Free website scan for HVAC, plumbing, roofing, auto, towing and other service businesses. Then a $25 Business Audit back in 2 business hours, or the $99 Growth Starter Pack. Nationwide.', f'''
   <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to set up your kickoff call. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
   <section class="hero">
-    <p class="eyebrow">THE BUSINESS-BUILDING PLATFORM FOR SERVICE COMPANIES</p>
+    <p class="eyebrow">FOR HVAC, PLUMBING, ROOFING, AUTO, TOWING AND OTHER SERVICE BUSINESSES</p>
     <h1>More booked jobs.<br><span>Less phone tag.</span></h1>
-    <p class="lead">A website customers can book from, an owner screen that runs your jobs, and job leads from your exact service area. Built for HVAC, auto, plumbing, electrical, towing, cleaning and other service businesses, anywhere in the U.S.</p>
-    <div class="row"><a href="/site/audit.html#scan" class="btn">Start here: free website scan</a><a href="/site/pricing.html" class="btn ghost">See plans and pricing</a></div>
-    <p class="note">Not sure what you need? Send us your website and we'll send back the 3 biggest problems we find, free, within 1 business day. Want everything? The full audit is $25, and the $25 comes off your setup if you sign up within 30 days.</p>
-    <p class="note">Nationwide service, local focus: we target the city, ZIP codes and service area you actually work in.</p>
+    <p class="lead">Find out what is costing you calls. Start with a free website scan, get the full $25 Business Audit back in 2 business hours, then grow with the $99 Growth Starter Pack.</p>
+    <div class="row"><a href="/site/audit.html#scan" class="btn">Get my free scan</a><a href="{AUDIT}" class="btn ghost">Get the $25 audit</a></div>
+    <p class="note">Built by a service-business owner, for service-business owners. Nationwide, focused on the city and service area you actually work in.</p>
   </section>
 
-  <section class="section pillars" aria-label="What FlowBuilt does">
-    <div class="pillar"><h2>Get found.</h2><p>Websites, Google profile and online visibility, so the people searching for you find you first.</p><a href="/site/pricing.html#essentials">Websites from $299 →</a></div>
-    <div class="pillar"><h2>Get customers.</h2><p>Researched job leads and local business opportunities in your trade and service area.</p><a href="/site/pricing.html#leads">Leads from $64 →</a></div>
-    <div class="pillar"><h2>Get paid.</h2><p>Quotes, invoices and pay links from one owner screen, with a phone alert for every new request.</p><a href="/site/pricing.html#software">Software from $59/mo →</a></div>
-  </section>
-
-  <section class="section">
-    <p class="eyebrow">WHICH ONE IS FOR YOU?</p>
-    <h2>Pick the line that sounds like your business.</h2>
-    <div class="grid three">
-      <a class="card pick link" href="/site/pricing.html#launch"><span class="num">NO WEBSITE YET</span><h3>"Customers can't find me or book me online."</h3><p>A real website with a quote form and online booking, plus an owner screen that alerts your phone for every request.</p><span class="go">Websites from $299 →</span></a>
-      <a class="card pick link" href="/site/pricing.html#rescue"><span class="num">SITE BROKEN OR OUTDATED</span><h3>"My site is slow, broken or hacked."</h3><p>We clean it up, fix what's broken, secure it and get it working again.</p><span class="go">Site Rescue from $299 →</span></a>
-      <a class="card pick link" href="/site/pricing.html#leads"><span class="num">NEED MORE WORK</span><h3>"I have open days and need more jobs."</h3><p>Researched job opportunities from your service area. Each one goes to 3 businesses at most.</p><span class="go">Leads from $64 →</span></a>
-    </div>
+  <section class="section" id="start">
+    <p class="eyebrow">START HERE</p>
+    <h2>Three steps. Stop at any one.</h2>
+    {LADDER}
   </section>
 
   <section class="section split">
@@ -89,13 +87,12 @@ page('index.html', 'FlowBuilt: websites, leads and business tools for service co
 
   <section class="section">
     <p class="eyebrow">HOW IT WORKS</p>
-    <h2>From first call to live site.</h2>
+    <h2>From free scan to more booked jobs.</h2>
     <ol class="steps">
-      <li><b>Free 15-minute call.</b> We look at how customers find and contact you today.</li>
-      <li><b>Plan and price in writing.</b> You see the pages, features and full price before anything starts.</li>
-      <li><b>Pick your look.</b> We show you design options in your colors, in light and dark versions.</li>
-      <li><b>Preview, then launch.</b> You review it on your phone and laptop, ask for changes, then approve it to go live.</li>
-      <li><b>Keep the schedule full.</b> Add job leads anytime and track everything from your owner screen.</li>
+      <li><b>Send your website.</b> Takes a minute. We check your site and Google listing.</li>
+      <li><b>Get your problems in writing.</b> The 3 biggest free, or the full audit with screenshots for $25.</li>
+      <li><b>Fix it yourself, or have us do it.</b> Every fix has a fixed price before we start.</li>
+      <li><b>Grow when it pays.</b> Google profile, commercial prospects, job leads or a full website, only when the numbers make sense.</li>
     </ol>
     <p class="note">Built by people who have run a service business: dispatch, quotes, invoices and missed calls included.</p>
   </section>
@@ -133,21 +130,23 @@ small = ''.join([
  plan('software', 'Software only', 'FOUNDING PRICE', '$59/mo', 'no setup fee', '$79/mo', 'Already have a website you like? Keep it.',
   ['Owner screen: requests, quotes, jobs, invoices, pay links', 'A quote form you can add to your current site', 'Phone alerts for new requests'], 'Book a call to start', '/site/book.html?plan=software'),
  plan('leads', 'Job leads', 'FOUNDING PRICE', '$89/mo', 'or try 10 leads for $64', '$129/mo', 'Researched job opportunities: homes and businesses near you with a recent sign they need your kind of work.',
-  ['20 leads a month, 5 every Monday, for your trade and service area', 'Bad phone numbers or addresses replaced free', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call', '30-day money-back guarantee on your first month'],
+  ['20 leads a month, 5 every Monday, for your trade and service area', 'Bad phone numbers or addresses replaced free', 'Each lead goes to 3 businesses at most', 'Name, contact, what they need and a line to open the call'],
   'Start $89/mo', FIX_MO, '<p class="mini"><a href="' + FIX_PACK + '">Or buy a one-time 10-lead pack for $64</a> · Need more? Leads Pro: 40 a month for $149/mo (regular $199). <a href="/site/book.html?plan=leads_pro">Book a call</a></p>'),
  plan('rescue', 'Site Rescue', 'FOUNDING PRICE', '$299', 'one time', '$499', 'Your site is broken, slow or hacked, and you want it fixed, not rebuilt.',
   ['Malware and spam pages removed, logins locked down', 'Broken pages, images and forms fixed', 'Plugins and themes updated, backups set up', 'Before-and-after report with screenshots'], 'Book a call to start', '/site/book.html?plan=rescue'),
 ])
-page('pricing.html', 'Pricing · FlowBuilt', 'FlowBuilt plans: Launch, Growth, Dominate, software, job leads, Site Rescue and the Business Audit. Founding prices for the first 10 businesses.', f'''
+page('pricing.html', 'Pricing · FlowBuilt', 'FlowBuilt pricing: free website scan, $25 Business Audit, $99 Growth Starter Pack, then website plans, job leads and Site Rescue when you are ready.', f'''
+  <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll reach out within 1 business day to confirm your trade and service area, then your leads start arriving. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
   <section class="section">
     <p class="eyebrow">PRICING</p>
-    <h1 class="h1-sm">Simple plans. Full price in writing.</h1>
+    <h1 class="h1-sm">Start small. Grow when it pays.</h1>
+    <p class="lead">Most owners start with the free scan or the $25 audit. Full price in writing before anything starts.</p>
+    {LADDER}
+    <h2 class="h2-sm" id="plans">Full website plans</h2>
     <div class="founding"><b>Founding prices:</b> the first 10 businesses on each plan get the prices below and keep them for as long as their plan stays active (grandfathered). After the first 10, new customers pay the regular price shown in each card's corner.</div>
-    <h2 class="h2-sm">Website plans</h2>
     <div class="grid three plans plans-four">{plans}</div>
     <h2 class="h2-sm">Add-ons and smaller jobs</h2>
     <div class="grid three plans">{small}</div>
-    <div class="card check"><div><span class="tag-inline">START FREE</span><h3>Free website scan, then the Business Audit · $25 introductory (regular $49)</h3><p><b>Free scan:</b> send your website and we send back the 3 biggest problems we find, within 1 business day. No cost, no obligation. <b>Full audit ($25):</b> A written report on your website, Google listing and reviews, with screenshots and plain-English notes, plus your top fixes in order. Back to you within 2 business hours (order after 5 PM, it's ready the next morning). Buy a plan within 30 days and the $25 counts toward your setup.</p><p class="mini">Want a deeper plan? The <b>Strategy Audit</b> ($149 introductory, regular $199) adds competitor research, a call and a 90-day action plan. <a href="/site/book.html?plan=strategy">Book it</a>.</p></div><div class="buy"><a class="btn" href="/site/audit.html#scan">Get my free scan</a><a class="mini" href="{AUDIT}">Or the full audit · $25</a></div></div>
     <section class="card roi" id="roi" aria-labelledby="roi-h">
       <h2 class="h2-sm" id="roi-h">Will it pay for itself? Do the math.</h2>
       <div class="roi-grid">
