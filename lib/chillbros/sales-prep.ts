@@ -7,7 +7,7 @@ import { pickBusinessEmail } from "@/lib/chillbros/autopilot/email-extract";
 import { searchPlacesTransient } from "@/lib/chillbros/google-places";
 import { AI_BATTLE_CARD_PROMPT_VERSION, writeAiBattleCard, type AiBattleCard } from "@/lib/chillbros/revenue-ai";
 import { BATTLE_CARD_PROMPT_VERSION, buildSafeBattleCard, type BattleCardInput } from "@/lib/chillbros/revenue-sales";
-import { nextSalesStatus, placesQuery, sameBusiness, wantsAiCard, PREP_CLOSED_STATUSES } from "@/lib/chillbros/sales-prep-logic";
+import { needsPrep, nextSalesStatus, placesQuery, sameBusiness, wantsAiCard, PREP_CLOSED_STATUSES, type CurrentCard } from "@/lib/chillbros/sales-prep-logic";
 
 // Sales Prep: works through every open Revenue Radar lead and makes it ready to sell.
 //  1. Contact: leads with no phone and no email get a transient Google Places lookup (when
@@ -97,12 +97,12 @@ async function saveCard(client: Client, lead: Lead, content: unknown, version: s
 async function prepQueue(client: Client, limits: { ai: number; standard: number }, googleKey: boolean) {
   // Read every current card: the API caps a request at 1,000 rows, and a missed card
   // made the job redo (and overwrite) leads that were already prepped.
-  const cardVersion = new Map<string, string>();
+  const cardVersion = new Map<string, CurrentCard>();
   for (let from = 0; ; from += 1000) {
-    const { data: cards, error: cardError } = await client.from("chillbros_revenue_battle_cards").select("lead_id,prompt_version")
+    const { data: cards, error: cardError } = await client.from("chillbros_revenue_battle_cards").select("lead_id,prompt_version,created_at")
       .eq("is_current", true).order("id", { ascending: true }).range(from, from + 999);
     if (cardError) throw new Error(cardError.message);
-    for (const c of cards ?? []) cardVersion.set(c.lead_id as string, c.prompt_version as string);
+    for (const c of cards ?? []) cardVersion.set(c.lead_id as string, { version: c.prompt_version as string, createdAt: (c.created_at as string | null) ?? null });
     if (!cards || cards.length < 1000) break;
   }
   const leads: Lead[] = [];
@@ -114,15 +114,9 @@ async function prepQueue(client: Client, limits: { ai: number; standard: number 
     leads.push(...((data ?? []) as Lead[]));
     if (!data || data.length < 1000) break;
   }
-  const pending = leads.filter((l) => {
-    const v = cardVersion.get(l.id);
-    if (!v) return true;
-    if (v !== AI_BATTLE_CARD_PROMPT_VERSION && wantsAiCard(l)) return true;
-    // An older standard card is rebuilt with the current template.
-    if (v !== AI_BATTLE_CARD_PROMPT_VERSION && v !== BATTLE_CARD_PROMPT_VERSION) return true;
-    // Unreachable leads come back once for a Places lookup when a key is available.
-    return googleKey && !l.places_checked_at && !wantsAiCard(l);
-  });
+  const nowMs = Date.now();
+  const versions = { ai: AI_BATTLE_CARD_PROMPT_VERSION, standard: BATTLE_CARD_PROMPT_VERSION };
+  const pending = leads.filter((l) => needsPrep(l, cardVersion.get(l.id), versions, googleKey, nowMs));
   // Leads with no card at all go first (stable sort keeps score order): when AI cards fail
   // (e.g. the AI account is out of credits) the same top leads were retried every run and
   // new leads never got even a standard card.

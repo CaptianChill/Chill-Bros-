@@ -29,6 +29,33 @@ export function wantsAiCard(lead: PrepLead) {
   return hasContact(lead) && !lead.do_not_contact;
 }
 
+// A reachable lead whose AI card failed keeps its standard card and waits this long
+// before the AI is tried again. Without it the job rewrote the same 60 leads every
+// 10 minutes while the AI was unavailable (148,508 superseded cards, ~538 MB).
+export const AI_RETRY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+export type CurrentCard = { version: string; createdAt: string | null };
+
+// Whether a lead goes into this run's prep batch.
+export function needsPrep(
+  lead: PrepLead & { places_checked_at?: string | null },
+  card: CurrentCard | undefined,
+  versions: { ai: string; standard: string },
+  googleKey: boolean,
+  nowMs: number,
+) {
+  if (!card) return true;
+  if (card.version === versions.ai) return false;
+  // An older standard template is rebuilt with the current one.
+  if (card.version !== versions.standard) return true;
+  if (wantsAiCard(lead)) {
+    const made = card.createdAt ? Date.parse(card.createdAt) : NaN;
+    return !Number.isFinite(made) || nowMs - made >= AI_RETRY_COOLDOWN_MS;
+  }
+  // Unreachable leads come back once for a Places lookup when a key is available.
+  return googleKey && !lead.places_checked_at;
+}
+
 // Search text for a Places lookup: name plus the most specific location known.
 export function placesQuery(name: string, address: string | null | undefined, city: string | null | undefined) {
   const where = String(address || "").trim() || `${String(city || "San Antonio").trim()}, TX`;
