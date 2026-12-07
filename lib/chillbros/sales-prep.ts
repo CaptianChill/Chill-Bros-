@@ -7,14 +7,14 @@ import { pickBusinessEmail } from "@/lib/chillbros/autopilot/email-extract";
 import { searchPlacesTransient } from "@/lib/chillbros/google-places";
 import { AI_BATTLE_CARD_PROMPT_VERSION, writeAiBattleCard, type AiBattleCard } from "@/lib/chillbros/revenue-ai";
 import { BATTLE_CARD_PROMPT_VERSION, buildSafeBattleCard, type BattleCardInput } from "@/lib/chillbros/revenue-sales";
-import { needsPrep, nextSalesStatus, placesQuery, sameBusiness, wantsAiCard, PREP_CLOSED_STATUSES, type CurrentCard } from "@/lib/chillbros/sales-prep-logic";
+import { hasContact, needsPrep, nextSalesStatus, placesQuery, sameBusiness, wantsAiCard, PREP_CLOSED_STATUSES, type CurrentCard } from "@/lib/chillbros/sales-prep-logic";
 
 // Sales Prep: works through every open Revenue Radar lead and makes it ready to sell.
 //  1. Contact: leads with no phone and no email get a transient Google Places lookup (when
 //     GOOGLE_PLACES_API_KEY is set) to find the business's own website; the phone and email
 //     saved come only from that website, never from Google.
 //  2. Battle card: reachable leads get the AI card (call opener, questions, objections,
-//     plan tier, intro email draft); unreachable leads get the free standard card.
+//     plan tier, intro email draft); leads with no phone or email get no card.
 //  3. Status: fresh leads with a way to reach them move to ready_to_call.
 // Nothing here sends anything. The email is a draft saved on the lead.
 
@@ -166,7 +166,7 @@ export async function runSalesPrep(client: Client, opts: { aiLimit?: number; sta
             const email = (card as AiBattleCard).introEmail;
             await client.from("chillbros_revenue_prospects").update({ email_subject: email.subject, email_draft: email.body }).eq("id", lead.id);
           } else run.standardCards++;
-        } else {
+        } else if (hasContact(lead)) {
           if (standardBudget <= 0) continue;
           standardBudget--;
           await saveCard(client, lead, buildSafeBattleCard(cardInput(lead)), BATTLE_CARD_PROMPT_VERSION);

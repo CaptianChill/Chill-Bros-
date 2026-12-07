@@ -23,8 +23,8 @@ export function nextSalesStatus(lead: PrepLead): string | null {
   return hasContact(lead) ? "ready_to_call" : null;
 }
 
-// Reachable leads get the AI-written card; leads with no phone or email get the free
-// standard card now and are re-prepped with AI once contact info turns up.
+// Reachable leads get the AI-written card (a standard card while the AI is unavailable);
+// leads with no phone or email get no card until contact info turns up.
 export function wantsAiCard(lead: PrepLead) {
   return hasContact(lead) && !lead.do_not_contact;
 }
@@ -44,16 +44,15 @@ export function needsPrep(
   googleKey: boolean,
   nowMs: number,
 ) {
+  // No phone or email: no card at all (a template card for a lead nobody can call
+  // is noise). The lead only comes back for a Places lookup when a key is available.
+  if (!wantsAiCard(lead)) return googleKey && !lead.places_checked_at;
   if (!card) return true;
   if (card.version === versions.ai) return false;
   // An older standard template is rebuilt with the current one.
   if (card.version !== versions.standard) return true;
-  if (wantsAiCard(lead)) {
-    const made = card.createdAt ? Date.parse(card.createdAt) : NaN;
-    return !Number.isFinite(made) || nowMs - made >= AI_RETRY_COOLDOWN_MS;
-  }
-  // Unreachable leads come back once for a Places lookup when a key is available.
-  return googleKey && !lead.places_checked_at;
+  const made = card.createdAt ? Date.parse(card.createdAt) : NaN;
+  return !Number.isFinite(made) || nowMs - made >= AI_RETRY_COOLDOWN_MS;
 }
 
 // Search text for a Places lookup: name plus the most specific location known.

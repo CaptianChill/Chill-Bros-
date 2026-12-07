@@ -98,7 +98,13 @@ test('a failed AI card is not retried for a day (no rewrite loop)', () => {
   assert.equal(p.needsPrep(reachable, { version: 'std-v2', createdAt: '2026-12-07T11:50:00Z' }, v, false, now), false);
   assert.equal(p.needsPrep(reachable, { version: 'std-v2', createdAt: '2026-12-06T11:00:00Z' }, v, false, now), true);
   assert.equal(p.needsPrep(reachable, { version: 'std-v1', createdAt: '2026-12-07T11:50:00Z' }, v, false, now), true);
-  assert.equal(p.needsPrep({}, { version: 'std-v2', createdAt: null }, v, true, now), true);
-  assert.equal(p.needsPrep({ places_checked_at: '2026-12-01' }, { version: 'std-v2', createdAt: null }, v, true, now), false);
-  assert.equal(p.needsPrep({}, { version: 'std-v2', createdAt: null }, v, false, now), false);
+});
+
+test('leads with no phone or email get no card; only a Places lookup when a key exists', () => {
+  const v = { ai: 'ai-v1', standard: 'std-v2' };
+  const now = Date.parse('2026-12-07T12:00:00Z');
+  assert.equal(p.needsPrep({}, undefined, v, false, now), false);
+  assert.equal(p.needsPrep({}, { version: 'std-v1', createdAt: null }, v, false, now), false);
+  assert.equal(p.needsPrep({}, undefined, v, true, now), true);
+  assert.equal(p.needsPrep({ places_checked_at: '2026-12-01' }, undefined, v, true, now), false);
 });
