@@ -9,7 +9,11 @@ if (form) {
 const status = document.getElementById('book-status');
 const day = form.elements.day;
 const plan = new URLSearchParams(location.search).get('plan');
-if (plan) { if (plan === 'leads') form.elements.want.value = 'leads'; form.elements.about.value = 'Interested in: ' + plan.replace(/[^a-z]/g, '') + '\n'; }
+if (plan && form.elements.about) {
+  const pick = { gfog: 'google', founding: 'google', package: 'website', refresh: 'website', fresh: 'fresh' }[plan];
+  if (pick && form.elements.want?.tagName === 'SELECT') form.elements.want.value = pick;
+  form.elements.about.value = 'Interested in: ' + plan.replace(/[^a-z_]/g, '') + '\n';
+}
 const tomorrow = new Date(Date.now() + 86400000);
 if (day) day.min = tomorrow.toISOString().slice(0, 10);
 
@@ -26,7 +30,7 @@ form.addEventListener('submit', async (e) => {
     const out = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email chillprostx@gmail.com.');
     form.reset();
-    status.textContent = data.want === 'partner' ? `Thanks, ${data.name.split(' ')[0]}! You're signed up. We'll reach out within 1 business day with your partner details.` : `You're booked. We'll reach out${data.day ? ' on ' + data.day : ''} to confirm. Thanks, ${data.name.split(' ')[0]}!`;
+    status.textContent = data.want === 'partner' ? `Thanks, ${data.name.split(' ')[0]}! You're signed up. We'll reach out within 1 business day with your partner details.` : `Got it. We'll text or email you to confirm a time${data.day ? ' on ' + data.day : ''}. Thanks, ${data.name.split(' ')[0]}!`;
     status.classList.add('ok');
   } catch (err) {
     status.textContent = err.message; status.classList.add('bad');
@@ -43,17 +47,18 @@ if (scan) {
     const data = Object.fromEntries(new FormData(scan));
     st.className = 'status';
     const bad = m => { st.textContent = m; st.classList.add('bad'); };
-    if (!data.website.trim()) return bad('Add your website address, like yourbusiness.com.');
+    if (data.want === 'scan' && !data.website.trim()) return bad('Add your website address, like yourbusiness.com.');
+    if (data.want === 'gcheck' && !String(data.city || '').trim()) return bad('Add the city your business is in.');
     if (!data.name.trim() || !data.business.trim()) return bad('Add your name and business name.');
     if (!data.phone.replace(/\D/g, '') && !data.email.includes('@')) return bad('Add a phone number or email so we can send your results.');
     const button = scan.querySelector('button');
-    button.disabled = true; st.textContent = 'Checking your site…';
+    button.disabled = true; st.textContent = 'Sending…';
     try {
       const r = await fetch('/api/public/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       const out = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(out.error || 'Something went wrong. Please email chillprostx@gmail.com.');
       scan.reset();
-      st.textContent = `Got it, ${data.name.split(' ')[0]}! Your free scan results arrive within 1 business day.`;
+      st.textContent = `Got it, ${data.name.split(' ')[0]}! Your free ${data.want === 'gcheck' ? 'Google check' : 'scan'} results arrive within 1 business day.`;
       st.classList.add('ok');
     } catch (err) { bad(err.message); } finally { button.disabled = false; }
   });

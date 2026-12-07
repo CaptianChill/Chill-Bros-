@@ -10,6 +10,12 @@ assert.equal(productFor('FlowHQ Growth Starter Pack $99'), 'Growth Starter Pack'
 assert.equal(productFor('FlowHQ Website Essentials setup $299'), 'Website Essentials setup');
 assert.equal(productFor('FlowHQ Google profile optimization $99'), 'Google profile tune-up');
 assert.equal(productFor('FlowHQ Launch setup $399'), 'Launch setup');
+assert.equal(productFor('FlowBuilt Get Found on Google $199'), 'Get Found on Google');
+assert.equal(productFor('FlowBuilt Get Found on Google founding $149'), 'Get Found on Google');
+assert.equal(productFor('FlowBuilt Get Found Package (Google fix + one-page website) $499'), 'Get Found Package');
+assert.equal(productFor('FlowBuilt Website Refresh $799'), 'Website Refresh');
+assert.equal(productFor('FlowBuilt Keep It Fresh $99/mo'), 'Keep It Fresh');
+assert.equal(productFor('Get Found on Google $199'), null); // must name FlowBuilt, so Chill Pros sales on the same Square account are ignored
 assert.equal(productFor('I-016 · Shiro Japanese Bistro'), null);
 assert.equal(productFor(''), null);
 // Square signature = base64 HMAC-SHA256(key, notification URL + raw body)
@@ -19,4 +25,4 @@ assert.ok(squareSigOk(key, url, body, sig));
 assert.ok(!squareSigOk(key, url, body + ' ', sig));
 assert.ok(!squareSigOk('', url, body, sig));
 assert.ok(!squareSigOk(key, url, body, undefined));
-console.log('payments webhook tests: 14 passed');
+console.log('payments webhook tests: 20 passed');
