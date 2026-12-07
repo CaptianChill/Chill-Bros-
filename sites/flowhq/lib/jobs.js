@@ -74,7 +74,7 @@ export async function route(path, method, b, url, { event }) {
       jobs: jobs.map(j => {
         const s = [...JSON.parse(j.steps), ...JSON.parse(j.schedule)];
         const next = JSON.parse(j.schedule).find(x => !x.done) || JSON.parse(j.steps).find(x => !x.done);
-        return { id: j.id, offer: j.offer, status: j.status, business: j.business, due: j.due, done: s.filter(x => x.done).length, total: s.length, next: next ? `${next.who === 'client' ? 'Waiting on client: ' : ''}${next.t}` : 'All steps done', late: j.status === 'active' && j.due && j.due < t };
+        return { id: j.id, offer: j.offer, status: j.status, business: j.business, due: j.due, done: s.filter(x => x.done).length, total: s.length, next: j.status === 'delivered' ? 'delivered' : next ? `${next.who === 'client' ? 'Waiting on client: ' : ''}${next.t}` : 'All steps done', late: j.status === 'active' && j.due && j.due < t };
       }),
     };
   }
