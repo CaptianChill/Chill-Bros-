@@ -7,6 +7,7 @@ import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
 NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', "What's included"), ('/site/work.html', 'Our work'), ('/site/about.html', 'About')]
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
+PHONE, TEL = '(210) 904-9306', 'tel:+12109049306'
 
 # Square checkout links, one per offer. A blank link turns that offer's button into "Book it" (the booking form).
 PAY = {
@@ -15,6 +16,7 @@ PAY = {
     'package': 'https://square.link/u/N8fPohnU',    # Get Found Package, $499
     'refresh': 'https://square.link/u/XhMO7K3z',    # Website Refresh, $799
     'fresh': 'https://square.link/u/tB2vYhfZ',      # Keep It Fresh, $99/mo
+    'care': 'https://square.link/u/5VFjzxTu',       # Site Care, $49/mo (website clients)
 }
 def buy(key, label):
     """Pay button for an offer: Square when the link exists, otherwise the booking form with the offer picked."""
@@ -38,14 +40,17 @@ def page(file, title, desc, body, active):
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
   <a href="/site/" class="logo" aria-label="FlowBuilt home"><img src="/brand/flowbuilt-lockup.png" alt="FlowBuilt" width="200" height="32"></a>
-  <nav aria-label="Main">{nav}<a href="/site/audit.html#check" class="btn small">Free Google check</a></nav>
+  <nav aria-label="Main" class="desk">{nav}</nav>
+  <div class="hdr-cta"><a href="{TEL}" class="call">{PHONE}</a><a href="/site/audit.html#check" class="btn small">Free Google check</a></div>
+  <details class="menu"><summary aria-label="Menu">Menu</summary><nav aria-label="Mobile">{nav}<a href="{TEL}">Call {PHONE}</a></nav></details>
 </header>
 <main id="main">
 {body}
 </main>
+<div class="callbar" aria-label="Quick contact"><a href="{TEL}" class="btn ghost">Call</a><a href="/site/audit.html#check" class="btn">Free Google check</a></div>
 <footer class="foot">
   <p><b>FlowBuilt</b> · Get Found on Google, for service businesses · Based in San Antonio, Texas</p>
-  <p>FlowBuilt is a dba of Chill Professionals LLC, a Texas limited liability company · <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
+  <p>FlowBuilt is a dba of Chill Professionals LLC, a Texas limited liability company · <a href="{TEL}">{PHONE}</a> · <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
   <p><a href="/site/partners.html">Referral partners</a> · <a href="/site/legal.html">Terms of service</a> · <a href="/site/legal.html#privacy">Privacy</a> · <a href="/site/legal.html#disclaimers">Disclaimers</a> · <a href="/">Team sign-in</a></p>
   <p class="fine">Results vary by business, market and effort. FlowBuilt does not guarantee rankings, calls, reviews, sales or revenue. See <a href="/site/legal.html#disclaimers">disclaimers</a>.</p>
 </footer>
@@ -57,14 +62,20 @@ CTA = '<section class="section cta-band"><h2>Not sure where you stand on Google?
 
 FOUNDING = '<div class="founding"><b>Founding price for the first 5 clients: $149 instead of $199.</b> In exchange, you let us use your before-and-after as a case study. Reviews are never part of the deal.' + (f' <a href="{PAY["founding"]}">Claim a founding spot</a>' if PAY['founding'] else ' <a href="/site/book.html?plan=founding">Ask for a founding spot</a>') + '</div>'
 
-# The four offers. Shared by Home and Pricing: edit here to change both.
+# The offers. Shared by Home and Pricing: edit here to change both.
+# Layout: one featured $199 card (where everyone starts), then website upgrades and monthly add-ons as slim rows.
 def offers():
-    return f'''<div class="grid three plans plans-four offers">
-      <article class="card plan" id="gfog"><div class="plan-top"><span class="tag">START HERE</span><span class="when">done in 48 hours</span></div><h3>Get Found on Google</h3><p class="amt">$199</p><p class="amt2">one time</p><p>Your Google Business Profile fixed the way Google rewards, so the people searching for your trade find you and call.</p><ul class="checks"><li>Name, address or service area set by Google's rules</li><li>Categories, services, hours and description</li><li>10+ real photos and your first Google post</li><li>Review kit: QR card and a text for every customer</li><li>Before-and-after report</li></ul><div class="buy">{buy('gfog', 'Pay $199 and start')}</div></article>
-      <article class="card plan" id="package"><div class="plan-top"><span class="tag">MOST COMPLETE</span><span class="when">one-time</span></div><h3>Get Found Package</h3><p class="amt">$499</p><p class="amt2">Google fix + one-page website</p><p>For shops with no website, or one that doesn't make people call.</p><ul class="checks"><li>Everything in Get Found on Google</li><li>A one-page website built for phones</li><li>Tap-to-call button, services, area, photos, reviews</li><li>Contact form that sends to your email</li><li>2 rounds of changes; you own the domain</li></ul><div class="buy">{buy('package', 'Pay $499 and start')}</div></article>
-      <article class="card plan" id="refresh"><div class="plan-top"><span class="tag">BIGGER SITE</span><span class="when">one-time</span></div><h3>Website Refresh</h3><p class="amt">$799</p><p class="amt2">up to 5 pages</p><p>Your website rebuilt or rebranded: faster, clearer and built to get calls.</p><ul class="checks"><li>Home, Services, About, Reviews and Contact</li><li>New colors and fonts, logo cleanup if needed</li><li>Old page addresses forwarded, so links keep working</li><li>2 rounds of changes; extra pages $75 each</li></ul><div class="buy">{buy('refresh', 'Pay $799 and start')}</div></article>
-      <article class="card plan" id="fresh"><div class="plan-top"><span class="tag">MONTHLY</span><span class="when">cancel any time</span></div><h3>Keep It Fresh</h3><p class="amt">$99<small>/mo</small></p><p class="amt2">after your Google fix</p><p>The listings that keep climbing post every week and answer every review. We do that for you.</p><ul class="checks"><li>A Google post every week with a real photo</li><li>Every review answered within 48 hours</li><li>Hours and info checked, 4+ new photos a month</li><li>A one-page report every month</li></ul><div class="buy">{buy('fresh', 'Start $99/mo')}</div></article>
-    </div>'''
+    return f'''<article class="card plan featured" id="gfog">
+      <div><div class="plan-top"><span class="tag">START HERE</span><span class="when">done in 48 hours</span></div><h3>Get Found on Google</h3><p class="amt">$199 <small>one time</small></p><p>Your Google Business Profile fixed the way Google rewards, so the people searching for your trade find you and call.</p><div class="buy">{buy('gfog', 'Pay $199 and start')}</div></div>
+      <ul class="checks"><li>Name, address or service area set by Google's rules</li><li>Categories, services, hours and description</li><li>10+ real photos and your first Google post</li><li>Review kit: QR card and a text for every customer</li><li>Before-and-after report</li></ul>
+    </article>
+    {FOUNDING}
+    <h3 class="row-head">Need a website too?</h3>
+    <div class="slim" id="package"><div><b>Get Found Package · $499</b><span>Everything in the $199 fix, plus a one-page website built for phones: tap-to-call, services, area, photos, reviews and a contact form. 2 rounds of changes; you own the domain.</span></div>{buy('package', 'Pay $499')}</div>
+    <div class="slim" id="refresh"><div><b>Website Refresh · $799</b><span>Your site rebuilt or rebranded, up to 5 pages (Home, Services, About, Reviews, Contact). Old links forwarded. Extra pages $75 each.</span></div>{buy('refresh', 'Pay $799')}</div>
+    <h3 class="row-head">Keep it climbing (monthly, cancel any time)</h3>
+    <div class="slim" id="fresh"><div><b>Keep It Fresh · $99/mo</b><span>A Google post every week with a real photo, every review answered within 48 hours, 4+ new photos and a one-page report every month.</span></div>{buy('fresh', 'Start $99/mo')}</div>
+    <div class="slim" id="care"><div><b>Site Care · $49/mo</b><span>For websites we built: hosting, security updates and small edits.</span></div>{buy('care', 'Start $49/mo')}</div>'''
 
 # ---------- Home ----------
 page('index.html', 'FlowBuilt: Get Found on Google, for service businesses',
@@ -76,16 +87,16 @@ page('index.html', 'FlowBuilt: Get Found on Google, for service businesses',
     <p class="lead">Most of your calls start with a Google search. We fix your Google listing in 48 hours for a flat $199, and you keep every login.</p>
     <div class="row"><a href="/site/audit.html#check" class="btn">Get my free Google check</a><a href="/site/pricing.html" class="btn ghost">See pricing</a></div>
     <p class="note">Run by a former trade-business owner in San Antonio. In person around Bexar County, by video call anywhere else.</p>
+    <ul class="trust"><li>San Antonio, TX</li><li>Texas LLC</li><li>15 years in the trades</li><li>Secure Square checkout</li><li>You keep every login</li></ul>
   </section>
 
-  <section class="section">
+  <section class="section cream">
     <p class="eyebrow">WHAT WE DO</p>
     <h2>One job, done right: your Google listing.</h2>
     {offers()}
-    {FOUNDING}
   </section>
 
-  <section class="section">
+  <section class="section cream">
     <p class="eyebrow">HOW IT WORKS</p>
     <h2>From free check to more calls.</h2>
     <ol class="steps">
@@ -104,12 +115,9 @@ page('index.html', 'FlowBuilt: Get Found on Google, for service businesses',
       <p>Our founding client. A full shop website where customers request quotes by vehicle, approve estimates online and pay invoices.</p>
       <div class="row"><a class="btn" href="{LIVE}" target="_blank" rel="noopener noreferrer">Visit the live site ↗</a><a class="btn ghost" href="/site/work.html">More examples</a></div>
     </div>
-    <div class="panel" aria-hidden="true">
-      <div class="mock-top"><i></i><i></i><i></i></div>
-      <div class="mock-line w60"></div><div class="mock-line w90"></div><div class="mock-line w40"></div>
-      <div class="mock-box"><b>Call now</b><span>Tap to call</span></div>
-      <div class="mock-box"><b>Reviews</b><span>★★★★★</span></div>
-      <div class="mock-box"><b>Open today</b><span>8 AM to 6 PM</span></div>
+    <div class="panel ba">
+      <p class="tag-inline">SAMPLE · what the $199 fix changes</p>
+      <div class="ba-grid"><div><b>Before</b><ul><li>1 generic category</li><li>No hours or services listed</li><li>2 old photos</li><li>Reviews never answered</li></ul></div><div><b>After</b><ul><li>Right main + extra categories</li><li>Hours, services and area filled in</li><li>10+ real job photos</li><li>Review kit and first post live</li></ul></div></div>
     </div>
   </section>
 
@@ -118,21 +126,18 @@ page('index.html', 'FlowBuilt: Get Found on Google, for service businesses',
     <h2>I ran a trade business. Most of our calls came off Google.</h2>
     <p>I spent about 15 years in the service trades, from the truck to running my own HVAC company in San Antonio. The months the phone rang were the months our Google listing was right. Now I fix that for other owners: a flat price, done fast, and you keep every login.</p>
     <p>No contracts, no jargon, no promises nobody can keep. Just the work, in writing.</p>
-    <p class="sig">B.M., Founder · <a href="/site/about.html">Read the full story →</a></p>
+    <p class="sig">Brae, Founder · <a href="/site/about.html">Read the full story →</a></p>
   </section>
   {CTA}''', '/site/')
 
 # ---------- Pricing ----------
 page('pricing.html', 'Pricing · FlowBuilt', 'FlowBuilt pricing: Get Found on Google $199, Get Found Package $499, Website Refresh $799, Keep It Fresh $99 a month. Free Google check first.', f'''
   <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll text or call you within 1 business day to get started. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
-  <section class="section">
+  <section class="section cream">
     <p class="eyebrow">PRICING</p>
     <h1 class="h1-sm">Flat prices. Full scope in writing.</h1>
     <p class="lead">Start with a free Google check. Most owners start with the $199 fix, then add Keep It Fresh or a website when it makes sense.</p>
     {offers()}
-    {FOUNDING}
-    <h2 class="h2-sm">Add-on for website clients</h2>
-    <div class="card check"><div><h3>Site Care · $49 a month</h3><p>Hosting, security updates and small edits for a website we built for you. Cancel any time.</p></div></div>
     <h2 class="h2-sm">The fine print, in plain English</h2>
     <ul class="checks">
       <li>Payment comes before work starts. Secure checkout by Square: card, Apple Pay or Google Pay.</li>
@@ -232,7 +237,7 @@ page('about.html', 'About FlowBuilt · Our story', 'FlowBuilt is run by a former
       <li><b>Google's rules, every time.</b> No fake reviews, no stuffed names, no fake addresses. A suspended listing helps nobody.</li>
       <li><b>A real person.</b> You talk to the owner. In person around San Antonio, by video call anywhere else.</li>
     </ul>
-    <p class="sig">B.M., Founder, FlowBuilt</p>
+    <p class="sig">Brae, Founder, FlowBuilt</p>
     <h2 class="h2-sm">The fine print</h2>
     <ul class="facts">
       <li>FlowBuilt is a dba of Chill Professionals LLC, a Texas limited liability company.</li>

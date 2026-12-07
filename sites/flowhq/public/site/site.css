@@ -134,3 +134,63 @@ h1,h2,h3,.h1-sm{overflow-wrap:anywhere}
 .ladder-cards{margin-bottom:12px}
 /* Phones: the main button comes first in the header strip so it is always on screen */
 @media(max-width:760px){header.bar nav .btn{order:-1;flex-shrink:0}}
+
+/* 2026-12-07 trust pass (design review): phone in header, mobile menu, sticky call bar, trust strip,
+   featured $199 card, cream sections, sturdier headline font. */
+h1,h2,h3,.h1-sm,.plan .amt,.price .amt{font-family:Manrope,'Segoe UI',system-ui,sans-serif;font-weight:800;letter-spacing:-.01em}
+.hdr-cta{display:flex;align-items:center;gap:14px}
+.call{color:var(--text);font-weight:800;text-decoration:none;white-space:nowrap}
+.call::before{content:"☎ ";color:var(--accent)}
+.menu{display:none;position:relative}
+.menu summary{list-style:none;cursor:pointer;border:1px solid var(--line2);border-radius:8px;padding:7px 12px;font-weight:700;font-size:14px;color:var(--text)}
+.menu summary::-webkit-details-marker{display:none}
+.menu nav{position:absolute;right:0;top:calc(100% + 8px);background:var(--raise);border:1px solid var(--line2);border-radius:12px;padding:8px;display:grid;min-width:220px;z-index:6}
+.menu nav a{padding:10px 12px;color:var(--text);text-decoration:none;font-weight:600;border-radius:8px}
+.menu nav a:hover,.menu nav a[aria-current=page]{background:var(--line);color:var(--pop)}
+.callbar{display:none}
+.trust{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;gap:8px 10px}
+.trust li{border:1px solid var(--line2);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--sub);font-weight:600}
+.featured{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;border:2px solid var(--accent);margin-top:24px}
+.featured .amt{font-size:44px!important}.featured .amt small{font-size:16px;color:var(--sub);font-weight:600}
+.featured .checks{margin:0}.featured .buy{padding-top:16px}
+.row-head{font-size:20px;margin:32px 0 12px}
+.slim{display:flex;justify-content:space-between;align-items:center;gap:20px;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;margin-top:10px}
+.slim b{display:block;color:var(--text);font-size:17px}.slim span{display:block;color:var(--sub);font-size:15px;margin-top:2px}
+.slim .btn{flex-shrink:0;padding:11px 18px;font-size:15px}
+.ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+.ba-grid b{display:block;margin-bottom:6px}.ba-grid ul{margin:0;padding-left:18px;color:var(--sub);font-size:15px;line-height:1.6}
+.ba-grid div:last-child b{color:var(--accent)}
+/* Cream sections: easier reading for long lists and prices, brand colors kept */
+.cream{background:#f1e8d6;color:#1c1713;border:0;border-radius:18px;padding:48px clamp(18px,4vw,44px);margin:28px 0}
+.cream h1,.cream h2,.cream h3,.cream b,.cream .slim b,.cream .steps li b{color:#1c1713}
+.cream .eyebrow{color:#2f6b7d}
+.cream .lead,.cream p,.cream .checks li,.cream .slim span,.cream .steps li,.cream .card p,.cream .plan .when,.cream .featured .amt small{color:#4a3f33}
+.cream .card,.cream .slim,.cream .steps li{background:#fffaf0;border-color:#d9cbb2}
+.cream .featured{border-color:#233022}
+.cream .checks li::before{color:#3d6b2a}
+.cream .btn{background:#233022;color:#f1e8d6}
+.cream .btn.ghost{background:transparent;color:#1c1713;border-color:#8a7556}
+.cream .steps li::before{background:#233022;color:#f1e8d6}
+.cream .plan .tag{background:#233022;color:#f1e8d6}
+.cream .founding{background:#e6f1f4;border-color:#2f6b7d;color:#1c1713}.cream .founding b{color:#1c1713}.cream a{color:#2f6b7d}
+.cream .btn,.cream a.btn{color:#f1e8d6}.cream .btn.ghost{color:#1c1713}
+@media(max-width:860px){
+  .featured,.ba-grid{grid-template-columns:1fr}
+  .slim{flex-direction:column;align-items:flex-start}
+}
+/* Phones: logo + Call + Menu up top, no sideways-scrolling links; sticky Call / Free check bar at the bottom */
+@media(max-width:860px){
+  header.bar{flex-wrap:nowrap!important}
+  header.bar nav.desk{display:none!important}
+  .hdr-cta .btn{display:none}
+  .call{font-size:15px}
+  .menu{display:block}
+  header.bar .menu nav{display:grid!important;width:auto;overflow:visible;white-space:normal;gap:0;padding:8px}
+  header.bar .menu:not([open]) nav{display:none!important}
+  header.bar .menu nav a{display:block!important;font-size:16px}
+  .logo img{width:150px}
+  .callbar{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(23,18,15,.96);border-top:1px solid var(--line2);z-index:8}
+  .callbar .btn{text-align:center;padding:12px}
+  body{padding-bottom:76px}
+}
+@media(max-width:380px){.call{font-size:0}.call::before{font-size:20px}}
