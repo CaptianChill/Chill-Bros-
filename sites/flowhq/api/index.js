@@ -3,6 +3,7 @@
 import { licenseBot, mapBot, permitsBot, MARKETS } from '../lib/lead-bots.js';
 import { checkSites, findWebsites } from '../lib/site-check.js';
 import * as builder from '../lib/builder.js';
+import * as jobs from '../lib/jobs.js';
 import { productFor, squareSigOk } from '../lib/square.js';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { q, one } from '../lib/db.js';
@@ -874,6 +875,7 @@ export default async function handler(req, res) {
       }
       return json(200, { sent, failed, capped: (Array.isArray(b.items) ? b.items.length : 0) > items.length });
     }
+    if (path === '/api/jobs' || path.startsWith('/api/jobs/')) { owner(user); return json(200, await jobs.route(path, req.method, b || {}, url, { event })); }
     if (path === '/api/deliver/done' && req.method === 'POST') {
       owner(user); const service = clean(b.service, 80) || fail(400, 'Service missing.'), business = clean(b.business, 160) || fail(400, 'Add the business name first.');
       const lead = b.lead_id ? await one('SELECT id,client_id FROM leads WHERE id=$1', Number(b.lead_id)) : await one("SELECT id,client_id FROM leads WHERE lower(name)=lower($1) ORDER BY id DESC LIMIT 1", business);

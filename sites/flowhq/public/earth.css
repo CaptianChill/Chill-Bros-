@@ -183,3 +183,24 @@ details.hub-guide[open]>summary{margin-bottom:18px}
   .find-bar .bot-btn{width:100%}
   .display-title{font-size:clamp(30px,9vw,44px);line-height:1.05}
 }
+/* Delivery: one button per offer (deliver.js) */
+.jobs .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.job-offers{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:16px 0}
+.job-offer{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#241c15;border:1px solid #58412d;border-radius:10px;padding:16px;color:var(--text);min-height:120px}
+.job-offer:hover,.job-offer:focus-visible{border-color:#9ad9ea}.job-offer b{font-size:18px}.job-price{color:#c6e86b;font-weight:700}
+.job-h{margin:28px 0 8px}.job-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.job-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#241c15;border:1px solid #58412d;border-radius:10px;padding:12px 14px}
+.job-list li div{display:flex;flex-direction:column;gap:2px}.job-list li.late{border-color:#d9776b}.job-list li.quiet{opacity:.6}
+.job-start{background:#241c15;border:1px solid #58412d;border-radius:10px;padding:18px;margin:16px 0}
+.job-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 14px;margin:10px 0}.job-grid label{margin-top:8px}
+.job-check{display:block;margin:10px 0}
+.job-sec{background:#241c15;border:1px solid #58412d;border-radius:10px;padding:16px 18px;margin:14px 0}.job-sec h2{margin:0 0 10px;font-size:20px}
+.job-steps{padding-left:22px;margin:0}.job-steps li{margin:8px 0}.job-steps li.done>label>span:not(.job-who){text-decoration:line-through;opacity:.65}
+.job-how{margin:2px 0 0 26px;font-size:13px}
+.job-who{font:700 10px var(--mono);letter-spacing:.08em;padding:2px 6px;border-radius:4px;border:1px solid}
+.job-who.auto{color:#9ad9ea}.job-who.you{color:#c6e86b}.job-who.client{color:#f0b46a}
+.job-draft{border:1px solid #493928;border-radius:8px;padding:10px 12px;margin:10px 0;background:#1c1611}
+.job-draft .row{justify-content:space-between}.job-draft pre{white-space:pre-wrap;font:14px/1.5 var(--body,inherit);margin:8px 0 0}
+.job-checks{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.job-q{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #3a2d20;padding:6px 0}
+.job-q [aria-pressed=true]{background:#293523;border-color:#c6e86b}
