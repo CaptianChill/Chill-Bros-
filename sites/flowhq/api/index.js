@@ -607,12 +607,15 @@ export default async function handler(req, res) {
       await q('DELETE FROM password_resets WHERE expires_at<$1', Date.now() - 7 * 86400000);
       const { n } = await one('SELECT count(*)::int n FROM login_attempts WHERE key=$1', attemptKey);
       if (n >= 10) fail(429, 'Too many sign-in attempts. Try again in 10 minutes.');
-      await q('INSERT INTO login_attempts VALUES($1,$2)', attemptKey, Date.now());
+      // Also cap tries per account from all IPs, so rotating IPs can't brute-force one login.
+      const acct = 'acct:' + key, { n: na } = await one('SELECT count(*)::int n FROM login_attempts WHERE key=$1', acct);
+      if (na >= 30) fail(429, 'Too many sign-in attempts. Try again in 10 minutes.');
+      await q('INSERT INTO login_attempts VALUES($1,$2),($3,$2)', attemptKey, Date.now(), acct);
       if (typeof b.password !== 'string' || b.password.length > 128) fail(401, 'Email or password is incorrect.');
       const u = await one('SELECT * FROM users WHERE email=$1 AND active=1', key);
       const digest = scryptSync(b.password, u?.salt || 'invalid-user-salt', 64);
       if (!u || !timingSafeEqual(digest, Buffer.from(u.password_hash, 'hex'))) fail(401, 'Email or password is incorrect.');
-      await q('DELETE FROM login_attempts WHERE key=$1', attemptKey);
+      await q('DELETE FROM login_attempts WHERE key=$1 OR key=$2', attemptKey, acct);
       await session(res, u.id); return json(200, { ok: true });
     }
     const cookie = String(req.headers.cookie || '').match(/(?:^|;\s*)flowhq_session=([A-Za-z0-9_-]+)/)?.[1];
