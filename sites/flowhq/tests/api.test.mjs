@@ -226,5 +226,21 @@ await test('Salespeople: owner sends leads, rep works them, others cannot', asyn
   ok(m2.rows.find(r => r.id === m.rows[0].id).stage === 'interested', 'stage not saved');
   await call('rep', '/api/my-leads/update', { id: 999999, result: 'called' }, 404);
 });
+await test('sales system: next-step dates, due list, referred by, scorecard', async () => {
+  await call('rep', '/api/leads/due', null, 403);
+  const { id } = await call('owner', '/api/leads', { name: 'Due Test Plumbing', phone: '210-555-0199', address: '1 Main St' });
+  await call('owner', '/api/lead/update', { lead_id: id, stage: 'checked', referred_by: 'Supply house Joe' });
+  const { lead } = await call('owner', '/api/leads?kind=prospect&stage=checked&view=all&id=' + id);
+  ok(/^\d{4}-\d{2}-\d{2}$/.test(lead.next_at || ''), 'stage change did not set a default next-step date');
+  ok(lead.referred_by === 'Supply house Joe', 'referred_by not saved');
+  await call('owner', '/api/lead/update', { lead_id: id, next_at: '2020-01-01' });
+  const due = await call('owner', '/api/leads/due');
+  ok(due.rows.some(r => r.id === id), 'overdue lead missing from due list');
+  await call('owner', '/api/lead/update', { lead_id: id, stage: 'lost', lost_reason: 'Has someone' });
+  const l2 = (await call('owner', '/api/leads?kind=prospect&stage=lost&view=all&id=' + id)).lead;
+  ok(l2.lost_reason === 'Has someone' && l2.next_at > due.today, 'not-now reason or come-back date missing');
+  const c = await call('owner', '/api/scorecard');
+  ok(c.week.checks >= 1 && c.week.not_now >= 1 && c.referred >= 1, 'scorecard did not count moves: ' + JSON.stringify(c.week));
+});
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

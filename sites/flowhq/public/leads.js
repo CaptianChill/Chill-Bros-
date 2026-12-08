@@ -2,7 +2,10 @@
 const LANE_NAMES = { all: 'Everyone', hot: 'Actively looking', no_site: 'Needs a website', leads: 'Has a site, needs jobs', research:'Not a fit yet' };
 const LANE_HINT = { hot: 'Start here. They are asking for work or help right now.', no_site: 'No website or a free one. Offer the $199 Google fix, or the $499 package with a one-page site.', leads: 'Real website already. Offer the $199 Google fix, then Keep It Fresh.', research:'Restaurants, clinics and unclear fits. Skip for now.' };
 const NEED_NAMES = { google: 'Get Found on Google', website: 'Website', fresh: 'Keep It Fresh', unsure: 'Not sure yet', leads: 'More jobs', both: 'Website + more jobs' };
-const LEAD_STAGE_NAMES = { new: 'To call', contacted: 'Contacted', interested: 'Interested', closed: 'Closed', lost: 'Lost', archived:'Archived' };
+const LEAD_STAGE_NAMES = { new: 'Target', contacted: 'Met', checked: 'Check sent', interested: 'Offer made', closed: 'Won', lost: 'Not now', archived:'Archived' };
+const NEXT_DAYS = { contacted: 1, checked: 2, interested: 2, lost: 60 };
+const ctToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+const plusDays = n => { const d = new Date(ctToday() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'Sent', won: 'Won', dead: 'Dead' };
 const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowBuilt website form', places_research: 'Business research', manual: 'Added by hand' };
 // Who each lead is for (set by the lead bot). The offer, starter step and pay links come from the live pricing sheet.
@@ -36,7 +39,8 @@ async function loadLeads(offset = 0) {
   if (leadUI.section !== 'customers') { if (leadUI.section === 'prospect' && leadUI.fit !== 'all') p.set('fit', leadUI.fit); if (leadUI.section === 'prospect' && leadUI.target) p.set('target', leadUI.target); p.set('stage', leadUI.stage); if (leadUI.source) p.set('source', leadUI.source); if (leadUI.category) p.set('category', leadUI.category); p.set('view',leadUI.view); if (leadUI.q) p.set('q', leadUI.q); }
   else { p.set('stage', 'closed'); p.set('view', 'all'); }
   if (leadUI.id) p.set('id', leadUI.id);
-  const d = await api('/api/leads?' + p);
+  const [d, due, card] = await Promise.all([api('/api/leads?' + p), leadUI.section === 'prospect' && !offset ? api('/api/leads/due').catch(() => null) : null, leadUI.section === 'prospect' && !offset ? api('/api/scorecard').catch(() => null) : null]);
+  if (due) leadUI.due = due; if (card) leadUI.card = card;
   if (offset) { leadUI.data.rows.push(...d.rows); leadUI.data.offset = d.offset; } else leadUI.data = d;
   leadUI.lead = d.lead; leadUI.version = d.version;
   const root = $('leads-root'); if (root) drawLeads(root, leadUI.dirty);
@@ -135,7 +139,7 @@ function drawLeads(root, keepDetail = false) {
   const advanced = null;
   const help = h('details', { class:'hub-tools' }, h('summary', { text:'How to work a prospect — step by step' }), guide);
   const share = kind === 'prospect' ? h('details', { class:'hub-tools' }, h('summary', { text:'Show customers an example — copy link or email' }), exampleShare()) : null;
-  root.replaceChildren(...[botTop(), guide, sections, targetBar, filters, viewBar, tabs, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, tools, reporting].filter(Boolean));
+  root.replaceChildren(...[botTop(), kind === 'prospect' ? salesToday() : null, guide, sections, targetBar, filters, viewBar, tabs, catBar, h('h3', { text:`${d.total} ${kind === 'prospect' ? 'business prospects' : 'work opportunities'} in this list` }), h('div', { class: 'lead-board' }, list, old || leadDetail(lead, d)), share, tools, reporting].filter(Boolean));
 }
 
 function customersView(d) {
@@ -183,8 +187,11 @@ function leadDetail(l, d) {
   const notes = h('textarea', { rows: 3, maxlength: 4000, oninput: markDirty, placeholder: 'What they said, best time to call back, owner name…' }); notes.value = l.notes || '';
   const laneSel = job ? null : h('select', { onchange: markDirty }, Object.entries(LANE_NAMES).filter(([k]) => k !== 'all').map(([k, t]) => h('option', { value: k, text: t, selected: k === l.lane })));
   const needSel = job ? null : h('select', { onchange: markDirty }, Object.entries(NEED_NAMES).map(([k, t]) => h('option', { value: k, text: t, selected: k === l.need })));
+  const nextIn = h('input', { type: 'date', value: l.next_at || '', oninput: e => { e.target.dataset.touched = '1'; markDirty(); } });
+  const refIn = h('input', { type: 'text', maxlength: 120, value: l.referred_by || '', placeholder: 'Who sent them (for the $25/$50 thank-you)', oninput: markDirty });
+  const whyIn = h('input', { type: 'text', maxlength: 200, value: l.lost_reason || '', placeholder: 'Price, has someone, bad timing…', oninput: markDirty });
   const save = async (extra = {}, msg = 'Saved.') => {
-    await api('/api/lead/update', { lead_id: l.id, notes: notes.value, ...(job ? {} : { lane: laneSel.value, need: needSel.value }), ...extra });
+    await api('/api/lead/update', { lead_id: l.id, notes: notes.value, ...(job ? {} : { lane: laneSel.value, need: needSel.value, next_at: nextIn.value, referred_by: refIn.value, lost_reason: whyIn.value }), ...extra });
     leadUI.dirty = false; if (extra.stage) leadUI.stage = extra.stage; await loadLeads(); toast(msg);
   };
   const tel = (l.phone || '').replace(/[^\d+]/g, '');
@@ -243,7 +250,12 @@ function leadDetail(l, d) {
       h('button', { type: 'button', class: 'ghost small', onclick: action(async () => { if (confirm('Reopen this sale? It moves back to Interested.')) await save({ stage: 'interested' }, 'Sale reopened.'); }) }, 'Reopen sale'));
   } else {
     const script = callScript(l);
-    out.push(h('div', { class: 'stage-buttons', role: 'group', 'aria-label': 'Move this lead' }, ['new', 'contacted', 'interested', 'lost'].map(s => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(l.stage === s), onclick: action(async () => save({ stage: s }, 'Moved to ' + LEAD_STAGE_NAMES[s] + '.')) }, LEAD_STAGE_NAMES[s]))),
+    out.push(h('div', { class: 'stage-buttons', role: 'group', 'aria-label': 'Move this lead' }, ['new', 'contacted', 'checked', 'interested', 'lost'].map(s => h('button', { type: 'button', class: 'ghost small', 'aria-pressed': String(l.stage === s), onclick: action(async () => {
+        const next = nextIn.dataset.touched ? nextIn.value : (NEXT_DAYS[s] ? plusDays(NEXT_DAYS[s]) : '');
+        if (s === 'lost' && !whyIn.value) whyIn.value = prompt('Why not now? (optional)') || '';
+        await save({ stage: s, next_at: next }, 'Moved to ' + LEAD_STAGE_NAMES[s] + (next ? ', next step ' + next : '') + '.'); }) }, LEAD_STAGE_NAMES[s]))),
+      h('div', { class: 'lead-grid' }, h('div', {}, ...field(l.stage === 'lost' ? 'Come back on' : 'Next step date', nextIn)), h('div', {}, ...field('Referred by', refIn))),
+      l.stage === 'lost' ? field('Why not now', whyIn) : null,
       prospectCloseGuide(l),
       pricing(l, plans, commission));
   }
@@ -485,4 +497,24 @@ function gamePlan(l, d) {
       h('li', {}, h('b', { text: 'Close: ' }), 'Send the quote with the pay link. Unsure? Send the free scan, then offer the $25 audit.')),
     h('details', {}, h('summary', { text: 'Mini audit' }), h('table', { class: 'mini-audit' }, audit.map(([k, v]) => h('tr', {}, h('th', { text: k }), h('td', { text: v }))))),
     h('button', { type: 'button', class: 'ghost small', onclick: () => { try { localStorage.setItem('flowhq-deliver-audit', JSON.stringify({ business: l.name, website: l.website || 'none', text: { 0: l.finding || '', 1: audit[0][1], 4: audit[1][1] } })); } catch {} ownerGo('deliver'); } }, 'Start a full $25 audit for them'));
+}
+
+// Sales system: who to follow up with today, and the weekly scorecard.
+function salesToday() {
+  const due = leadUI.due, c = leadUI.card; if (!due && !c) return null;
+  const open = r => { leadUI.id = r.id; go({ stage: r.stage, id: r.id, q: '' }); };
+  const late = r => r.next_at < due.today;
+  const dueList = due ? h('div', { class: 'due-today' }, h('h3', { text: due.rows.length ? `Due today: ${due.rows.length}` : 'Nothing due today' }),
+    due.no_date ? h('p', { class: 'hint', text: `${due.no_date} open lead${due.no_date === 1 ? ' has' : 's have'} no next-step date. Open each one and set a date.` }) : null,
+    due.rows.length ? h('ol', { class: 'due-list' }, due.rows.map(r => h('li', {}, h('button', { type: 'button', class: 'ghost small', onclick: () => open(r) },
+      h('b', { text: r.name }), h('span', { text: ` · ${LEAD_STAGE_NAMES[r.stage] || r.stage} · ${late(r) ? 'overdue since ' + r.next_at : 'today'}${r.contact_name ? ' · ' + r.contact_name : ''}` }))))) : null) : null;
+  const k = (label, v, t, good) => h('div', { class: 'lead-stat' + (good ? ' ok' : '') }, h('b', { text: String(v) }), h('span', { text: t === undefined ? label : `${label} (goal ${t})` }));
+  const card = c ? h('details', { class: 'hub-tools scorecard' }, h('summary', { text: `This week: ${c.week.won} won · ${c.week.offers} offers · ${c.week.checks} checks · ${c.week.met} met` }),
+    h('div', { class: 'lead-stats' },
+      k('No next-step date', c.no_date, 0, c.no_date === 0), k('Overdue follow-ups', c.overdue, 0, c.overdue === 0),
+      k('Met', c.week.met, c.targets.met, c.week.met >= c.targets.met), k('Checks sent', c.week.checks, c.targets.checks, c.week.checks >= c.targets.checks),
+      k('Offers made', c.week.offers, c.targets.offers, c.week.offers >= c.targets.offers), k('Won', c.week.won, c.targets.won, c.week.won >= c.targets.won),
+      k('Cash (Square)', usd(c.cash_cents), usd(c.targets.cash_cents), c.cash_cents >= c.targets.cash_cents), k('Referred leads (won)', `${c.referred} (${c.referred_won})`)),
+    h('p', { class: 'muted small-print', text: 'Counts are the last 7 days. Few checks: fix the opener or route. Checks but few offers: walk them through it. Offers but few wins: follow up on schedule.' })) : null;
+  return h('section', { class: 'sales-today card' }, h('p', { class: 'eyebrow', text: 'FOLLOW-UPS FIRST' }), dueList, card);
 }

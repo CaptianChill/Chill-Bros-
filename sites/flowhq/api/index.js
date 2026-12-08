@@ -81,7 +81,15 @@ async function session(res, id) {
 // ---------- Lead finder (owner only) ----------
 const LANES = ['no_site', 'leads', 'hot', 'research'];
 const NEEDS = ['website', 'leads', 'both'];
-const LEAD_STAGES = ['new', 'contacted', 'interested', 'closed', 'lost', 'archived'];
+const LEAD_STAGES = ['new', 'contacted', 'checked', 'interested', 'closed', 'lost', 'archived'];
+// Sales system (Dec 2026): every open lead carries a next-step date. Defaults when a stage changes without one.
+const OPEN_STAGES = ['contacted', 'checked', 'interested'];
+const NEXT_DAYS = { contacted: 1, checked: 2, interested: 2, lost: 60 };
+const ctToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+const plusDays = n => { const d = new Date(ctToday() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const cleanDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null;
+const nextFor = (stage, given) => cleanDate(given) || (NEXT_DAYS[stage] ? plusDays(NEXT_DAYS[stage]) : null);
+const logMove = (id, from, to) => from === to ? null : q('INSERT INTO lead_moves(lead_id,from_stage,to_stage) VALUES($1,$2,$3)', id, from || '', to);
 // Prices in whole dollars. Rep commission: 20% of setup or one-time, 15% of monthly (first 12 months).
 const CURRENT_PLANS = [
   { id: 'gfound', group: 'google', name: 'Get Found on Google', setup: 199, monthly: 0, note: 'Google listing fixed. Done in 2 to 3 business days.' },
@@ -822,8 +830,8 @@ export default async function handler(req, res) {
       owner(user); const rep = await one("SELECT id,name FROM users WHERE id=$1 AND role='rep' AND active=1", Number(b.rep_id)) || fail(400, 'Choose an active salesperson.');
       const n = Math.min(Math.max(Number(b.count) || 10, 1), 50);
       const rows = await q(`UPDATE leads SET rep_id=$1, updated_at=now()::text WHERE id IN (SELECT id FROM leads WHERE kind='prospect' AND dnc=0 AND tier NOT IN('blocked','dupe')
-        AND stage='new' AND rep_id IS NULL AND (coalesce(phone,'')<>'' OR coalesce(email,'')<>'') AND id NOT IN (SELECT lead_id FROM outreach_log)
-        ORDER BY vetted DESC, vet_score DESC, target_score DESC, id DESC LIMIT ${n}) RETURNING id`, rep.id);
+        AND stage='new' AND rep_id IS NULL AND id NOT IN (SELECT lead_id FROM outreach_log)
+        ORDER BY (coalesce(address,'')<>'') DESC, vetted DESC, vet_score DESC, target_score DESC, address, id DESC LIMIT ${n}) RETURNING id`, rep.id);
       return json(200, { sent: rows.length, to: rep.name });
     }
     if (path === '/api/my-leads' && req.method === 'GET') {
@@ -835,6 +843,9 @@ export default async function handler(req, res) {
       if (!user || !['rep', 'owner'].includes(user.role)) fail(403, 'Salespeople only.');
       const stage = { called: 'contacted', emailed: 'contacted', interested: 'interested', no: 'lost', sold: 'interested' }[b.result] || fail(400, 'Pick a result.');
       const note = clean(b.note || '', 400);
+      const before = await one('SELECT stage FROM leads WHERE id=$1 AND rep_id=$2', Number(b.id), user.id) || fail(404, 'Lead not found.');
+      await q('UPDATE leads SET next_at=$1 WHERE id=$2 AND rep_id=$3', stage === 'lost' ? plusDays(60) : nextFor(stage, b.next_at), Number(b.id), user.id);
+      await logMove(Number(b.id), before.stage, stage);
       const r = await one(`UPDATE leads SET stage=$1, notes=left(coalesce(notes,'') || $2, 4000), updated_at=now()::text WHERE id=$3 AND rep_id=$4 RETURNING id`,
         stage, `\n${new Date().toISOString().slice(0, 10)} ${user.name}: ${b.result}${note ? ' - ' + note : ''}`, Number(b.id), user.id) || fail(404, 'Lead not found.');
       if (['called', 'emailed'].includes(b.result)) await q("INSERT INTO outreach_log(lead_id,campaign,channel,step) VALUES($1,'rep',$2,1)", r.id, b.result === 'called' ? 'call' : 'email');
@@ -953,10 +964,36 @@ export default async function handler(req, res) {
         if (l.kind === 'job' && assigned && stage === 'available') stage = 'assigned';
       }
       if (l.stage === 'closed' && b.setup !== undefined) { setup = dollarsToCents(b.setup); monthly = dollarsToCents(b.monthly); }
+      if (l.kind === 'prospect') {
+        let nextAt = l.next_at;
+        if (b.next_at !== undefined) nextAt = cleanDate(b.next_at);
+        if (stage !== l.stage) nextAt = [...OPEN_STAGES, 'lost'].includes(stage) ? nextFor(stage, b.next_at) : null;
+        else if ([...OPEN_STAGES, 'lost'].includes(stage) && !nextAt) nextAt = nextFor(stage);
+        const ref = b.referred_by !== undefined ? clean(b.referred_by, 120) : l.referred_by || '';
+        const why = b.lost_reason !== undefined ? clean(b.lost_reason, 200) : l.lost_reason || '';
+        await q('UPDATE leads SET next_at=$1,referred_by=$2,lost_reason=$3 WHERE id=$4', nextAt, ref, why, l.id);
+        await logMove(l.id, l.stage, stage);
+      }
       await q(`UPDATE leads SET ${COLS.split(',').map((c, i) => `${c}=$${i + 1}`).join(',')},stage=$18,closed_at=$19,assigned_client=$20,setup_cents=$21,monthly_cents=$22,updated_at=now()::text WHERE id=$23`,
         ...colVals(f), stage, closed, assigned, setup, monthly, l.id);
       if (l.stage === 'closed' && stage !== 'closed') await event(l.client_id, 'lead_reopened', `Sale reopened: ${l.name}`, 0, 'owner');
       await runGrader('edit', false); return json(200, { ok: true });
+    }
+    if (path === '/api/leads/due' && req.method === 'GET') {
+      owner(user); const today = ctToday();
+      const rows = await q(`SELECT id,name,stage,next_at,phone,address,contact_name,referred_by,lost_reason FROM leads WHERE kind='prospect' AND dnc=0 AND stage IN ('contacted','checked','interested','lost') AND next_at IS NOT NULL AND next_at<=$1 ORDER BY next_at,id LIMIT 60`, today);
+      const { n } = await one("SELECT count(*)::int n FROM leads WHERE kind='prospect' AND dnc=0 AND stage IN ('contacted','checked','interested') AND next_at IS NULL");
+      return json(200, { today, rows, no_date: n });
+    }
+    if (path === '/api/scorecard' && req.method === 'GET') {
+      owner(user);
+      const moves = await q("SELECT to_stage,count(DISTINCT lead_id)::int n FROM lead_moves WHERE at > now()-interval '7 days' GROUP BY 1");
+      const m = k => moves.find(x => x.to_stage === k)?.n || 0;
+      const cash = await one("SELECT coalesce(sum(amount_cents),0)::int c FROM payments WHERE created_at::timestamptz > now()-interval '7 days' AND status NOT IN ('FAILED','CANCELED','failed','canceled','refunded')");
+      const open = await one("SELECT count(*) FILTER (WHERE next_at IS NULL)::int no_date, count(*) FILTER (WHERE next_at < $1)::int overdue, count(*)::int open FROM leads WHERE kind='prospect' AND dnc=0 AND stage IN ('contacted','checked','interested')", ctToday());
+      const refs = await one("SELECT count(*)::int n, count(*) FILTER (WHERE stage='closed')::int won FROM leads WHERE kind='prospect' AND referred_by<>''");
+      return json(200, { week: { met: m('contacted'), checks: m('checked'), offers: m('interested'), won: m('closed'), not_now: m('lost') }, cash_cents: cash.c, ...open, referred: refs.n, referred_won: refs.won,
+        targets: { met: 45, checks: 13, offers: 11, won: 3, cash_cents: 45000, no_date: 0 } });
     }
     if (path === '/api/lead/close' && req.method === 'POST') {
       owner(user); const l = await one("SELECT * FROM leads WHERE id=$1 AND kind='prospect'", Number(b.lead_id)) || fail(404, 'Lead not found.');
@@ -968,7 +1005,8 @@ export default async function handler(req, res) {
       if (plan.founding) { const { n } = await one("SELECT count(*)::int n FROM leads WHERE stage='closed' AND plan=$1", plan.id); if (n >= plan.founding) fail(409, 'All founding spots for this plan are taken. Pick the standard price.'); }
       let client = l.client_id;
       if (b.create_account && !client) { client = (await one('INSERT INTO clients(name) VALUES($1) RETURNING id', l.name)).id; await event(client, 'client_created', `New account: ${l.name}`); }
-      await q("UPDATE leads SET stage='closed',plan=$1,setup_cents=$2,monthly_cents=$3,client_id=$4,closed_at=now()::text,updated_at=now()::text WHERE id=$5", plan.id, setup, monthly, client, l.id);
+      await q("UPDATE leads SET stage='closed',plan=$1,setup_cents=$2,monthly_cents=$3,client_id=$4,closed_at=now()::text,next_at=NULL,updated_at=now()::text WHERE id=$5", plan.id, setup, monthly, client, l.id);
+      await logMove(l.id, l.stage, 'closed');
       const price = [setup ? money(setup / 100) + (monthly ? ' setup' : ' one-time') : '', monthly ? money(monthly / 100) + '/mo' : ''].filter(Boolean).join(' + ') || 'free';
       await event(client, 'lead_closed', `Closed: ${l.name} on ${plan.name} (${price})`, 1, 'owner');
       await runGrader('edit', false); return json(200, { client_id: client });

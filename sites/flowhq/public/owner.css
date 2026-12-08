@@ -159,3 +159,4 @@ a.button:hover{background:#c3c9ab}a.button.ghost{background:transparent;color:va
 .view-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.view-bar button{margin:0}.view-bar button[aria-pressed=true]{color:#c2d694;border-color:#3f5134;background:#233022}.view-bar .muted{font-size:11px;margin-left:6px}
 .lead-side .grade{font:600 11px var(--mono);color:#c2d694;border:1px solid #3f5134;border-radius:3px;padding:3px 6px;min-width:30px;text-align:center}
 @media(max-width:660px){.bot-bar{flex-wrap:wrap}.bot-bar button{margin-left:0}}
+.sales-today{margin:0 0 18px}.sales-today h3{margin:6px 0 8px}.due-list{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}.due-list button{width:100%;justify-content:flex-start;text-align:left;min-height:44px}.due-list span{color:#c8baa3;font-size:12px}.lead-stat.ok b{color:#c2d694}
