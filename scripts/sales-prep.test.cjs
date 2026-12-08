@@ -88,3 +88,23 @@ test('when the own site lists no phone, Google\'s phone is still not saved', asy
     assert.deepEqual(Object.keys(update), ['places_checked_at'], 'Google business status is not saved either');
   });
 });
+
+test('a failed AI card is not retried for a day (no rewrite loop)', () => {
+  const v = { ai: 'ai-v1', standard: 'std-v2' };
+  const now = Date.parse('2026-12-07T12:00:00Z');
+  const reachable = { contact_phone: '210-555-0100' };
+  assert.equal(p.needsPrep(reachable, undefined, v, false, now), true);
+  assert.equal(p.needsPrep(reachable, { version: 'ai-v1', createdAt: '2026-12-01T00:00:00Z' }, v, false, now), false);
+  assert.equal(p.needsPrep(reachable, { version: 'std-v2', createdAt: '2026-12-07T11:50:00Z' }, v, false, now), false);
+  assert.equal(p.needsPrep(reachable, { version: 'std-v2', createdAt: '2026-12-06T11:00:00Z' }, v, false, now), true);
+  assert.equal(p.needsPrep(reachable, { version: 'std-v1', createdAt: '2026-12-07T11:50:00Z' }, v, false, now), true);
+});
+
+test('leads with no phone or email get no card; only a Places lookup when a key exists', () => {
+  const v = { ai: 'ai-v1', standard: 'std-v2' };
+  const now = Date.parse('2026-12-07T12:00:00Z');
+  assert.equal(p.needsPrep({}, undefined, v, false, now), false);
+  assert.equal(p.needsPrep({}, { version: 'std-v1', createdAt: null }, v, false, now), false);
+  assert.equal(p.needsPrep({}, undefined, v, true, now), true);
+  assert.equal(p.needsPrep({ places_checked_at: '2026-12-01' }, undefined, v, true, now), false);
+});

@@ -23,10 +23,36 @@ export function nextSalesStatus(lead: PrepLead): string | null {
   return hasContact(lead) ? "ready_to_call" : null;
 }
 
-// Reachable leads get the AI-written card; leads with no phone or email get the free
-// standard card now and are re-prepped with AI once contact info turns up.
+// Reachable leads get the AI-written card (a standard card while the AI is unavailable);
+// leads with no phone or email get no card until contact info turns up.
 export function wantsAiCard(lead: PrepLead) {
   return hasContact(lead) && !lead.do_not_contact;
+}
+
+// A reachable lead whose AI card failed keeps its standard card and waits this long
+// before the AI is tried again. Without it the job rewrote the same 60 leads every
+// 10 minutes while the AI was unavailable (148,508 superseded cards, ~538 MB).
+export const AI_RETRY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+export type CurrentCard = { version: string; createdAt: string | null };
+
+// Whether a lead goes into this run's prep batch.
+export function needsPrep(
+  lead: PrepLead & { places_checked_at?: string | null },
+  card: CurrentCard | undefined,
+  versions: { ai: string; standard: string },
+  googleKey: boolean,
+  nowMs: number,
+) {
+  // No phone or email: no card at all (a template card for a lead nobody can call
+  // is noise). The lead only comes back for a Places lookup when a key is available.
+  if (!wantsAiCard(lead)) return googleKey && !lead.places_checked_at;
+  if (!card) return true;
+  if (card.version === versions.ai) return false;
+  // An older standard template is rebuilt with the current one.
+  if (card.version !== versions.standard) return true;
+  const made = card.createdAt ? Date.parse(card.createdAt) : NaN;
+  return !Number.isFinite(made) || nowMs - made >= AI_RETRY_COOLDOWN_MS;
 }
 
 // Search text for a Places lookup: name plus the most specific location known.
