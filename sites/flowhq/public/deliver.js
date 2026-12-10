@@ -26,7 +26,7 @@ function drawJobs() {
   const { offers, queue, jobs, founding_left } = delUI.list;
   const startCards = h('div', { class: 'job-offers' }, Object.entries(offers).map(([k, o]) =>
     h('button', { type: 'button', class: 'job-offer', onclick: () => { delUI.start = { offer: k }; drawJobs(); } },
-      h('b', { text: o.name }), h('span', { class: 'job-price', text: k === 'gfound' ? `$199 · ${founding_left} founding spot${founding_left === 1 ? '' : 's'} at $149` : o.label }), h('span', { class: 'muted', text: OFFER_BLURB[k] }))));
+      h('b', { text: o.name }), h('span', { class: 'job-price', text: k === 'gfound' ? `$249 · ${founding_left} founding spot${founding_left === 1 ? '' : 's'} at $149` : o.label }), h('span', { class: 'muted', text: OFFER_BLURB[k] }))));
   root.replaceChildren(
     h('p', { class: 'eyebrow', text: 'DELIVERY' }), h('h1', { class: 'display-title', text: 'One button per offer' }),
     h('p', { class: 'muted', text: 'Press an offer to start a job. The app writes the steps, the Google drafts, the site and the monthly tasks. Steps marked YOU or CLIENT are still done by a person. Nothing is sent for you.' }),

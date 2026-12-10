@@ -105,7 +105,7 @@ page('index.html', 'FlowBuilt: more calls from Google, for service businesses',
     <h2>Four steps. You do about 10 minutes of it.</h2>
     <ol class="steps">
       <li><b>Free Google check.</b> Send your business name and city. Within 1 business day you get the 3 things on your listing most likely costing you calls.</li>
-      <li><b>Pay one flat price.</b> $199, in writing, before any work starts. Secure checkout by Square.</li>
+      <li><b>Pay one flat price.</b> $249, in writing, before any work starts. Secure checkout by Square.</li>
       <li><b>Add us as a Manager.</b> Two taps in your Google profile. You stay the owner, and we never ask for your password.</li>
       <li><b>We fix it, you see the proof.</b> Done in 2 to 3 business days, with a before-and-after report of every change.</li>
     </ol>
@@ -163,7 +163,7 @@ page('index.html', 'FlowBuilt: more calls from Google, for service businesses',
   {CTA}''', '/site/')
 
 # ---------- Pricing ----------
-page('pricing.html', 'Pricing · FlowBuilt', 'FlowBuilt pricing: Get Found on Google $199, Get Found Package $499, Website Refresh $799, Keep It Fresh $149 a month. Free Google check first.', f'''
+page('pricing.html', 'Pricing · FlowBuilt', 'FlowBuilt pricing: Get Found on Google $249, Get Found Package $750, Website Refresh $1,200, Keep It Fresh $149 a month. Free Google check first.', f'''
   <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll text or call you within 1 business day to get started. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
   <section class="section cream">
     <p class="eyebrow">PRICING</p>
@@ -190,7 +190,7 @@ page('services.html', "What's included · FlowBuilt", 'Exactly what FlowBuilt do
     <h1 class="h1-sm">Exactly what we do, step by step.</h1>
     <p class="lead">No mystery and no long contracts. Here is the work behind each price.</p>
 
-    <h2 class="h2-sm" id="gfog">Get Found on Google · $199, done in 2 to 3 business days</h2>
+    <h2 class="h2-sm" id="gfog">Get Found on Google · $249, done in 2 to 3 business days</h2>
     <ol class="steps">
       <li><b>Before snapshot.</b> Your listing, star rating, review count and where you show up for "[your trade] near me".</li>
       <li><b>Name and location by Google's rules.</b> Your real business name, no stuffed keywords. A shop address if customers visit, or a hidden address with a service area if you drive to them.</li>
@@ -204,11 +204,11 @@ page('services.html', "What's included · FlowBuilt", 'Exactly what FlowBuilt do
     <p class="note">What we need from you: add FlowBuilt as a Manager on your profile (you stay the owner), plus your services, service area, hours and 10+ photos. The clock starts when we have them.</p>
     <div class="row">{buy('gfog', 'Pay $249 and start')}</div>
 
-    <h2 class="h2-sm" id="package">Get Found Package · $499, about 1 week</h2>
+    <h2 class="h2-sm" id="package">Get Found Package · $750, about 1 week</h2>
     <p>Everything in Get Found on Google, plus a one-page website built for phones: your trade and city up top, a tap-to-call button, services, service area, 3 to 6 real photos, reviews and a contact form that sends to your email. We connect it to your Google profile, test it on a phone, give you 2 rounds of changes, then hand over every login. You buy the domain in your own name.</p>
     <div class="row">{buy('package', 'Pay $750 and start')}</div>
 
-    <h2 class="h2-sm" id="refresh">Website Refresh or Rebrand · $799, about 2 weeks</h2>
+    <h2 class="h2-sm" id="refresh">Website Refresh or Rebrand · $1,200, about 2 weeks</h2>
     <p>Up to 5 pages (Home, Services, About, Reviews, Contact). We screenshot your old site, plan the new pages, colors and fonts with you, clean up your logo if needed, build it phone-first, and forward your old page addresses so no link breaks. 2 rounds of changes. Extra pages $75 each.</p>
     <div class="row">{buy('refresh', 'Pay $1,200 and start')}</div>
 
@@ -353,7 +353,7 @@ page('audit.html', 'Free Google check · FlowBuilt', 'Free Google check for serv
   </section>
   <section class="section">
     <p class="eyebrow">READY NOW?</p>
-    <h2 class="h2-sm">Get Found on Google · $199, done in 2 to 3 business days</h2>
+    <h2 class="h2-sm">Get Found on Google · $249, done in 2 to 3 business days</h2>
     <p>Skip the check and we fix everything Google looks at: name and location by Google's rules, categories, services, hours, 10+ real photos, a review kit and your first post, with a before-and-after report. <a href="/site/services.html#gfog">See exactly what's included</a>.</p>
     {FOUNDING}
     <div class="row">{buy('gfog', 'Pay $249 and start')}<a class="btn ghost" href="/site/pricing.html">See all pricing</a></div>

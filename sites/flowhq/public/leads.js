@@ -1,6 +1,6 @@
 // FlowBuilt Lead finder (owner only). Uses h, api, action, toast, field, state, refresh, render, ownerGo from app.js.
 const LANE_NAMES = { all: 'Everyone', hot: 'Actively looking', no_site: 'Needs a website', leads: 'Has a site, needs jobs', research:'Not a fit yet' };
-const LANE_HINT = { hot: 'Start here. They are asking for work or help right now.', no_site: 'No website or a free one. Offer the $199 Google fix, or the $499 package with a one-page site.', leads: 'Real website already. Offer the $199 Google fix, then Keep It Fresh.', research:'Restaurants, clinics and unclear fits. Skip for now.' };
+const LANE_HINT = { hot: 'Start here. They are asking for work or help right now.', no_site: 'No website or a free one. Offer the $249 Google fix, or the $750 package with a one-page site.', leads: 'Real website already. Offer the $249 Google fix, then Keep It Fresh.', research:'Restaurants, clinics and unclear fits. Skip for now.' };
 const NEED_NAMES = { google: 'Get Found on Google', website: 'Website', fresh: 'Keep It Fresh', unsure: 'Not sure yet', leads: 'More jobs', both: 'Website + more jobs' };
 const LEAD_STAGE_NAMES = { new: 'Target', contacted: 'Met', checked: 'Check sent', interested: 'Offer made', closed: 'Won', lost: 'Not now', archived:'Archived' };
 const NEXT_DAYS = { contacted: 1, checked: 2, interested: 2, lost: 60 };
@@ -10,12 +10,12 @@ const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'S
 const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowBuilt website form', places_research: 'Business research', manual: 'Added by hand' };
 // Who each lead is for (set by the lead bot). The offer, starter step and pay links come from the live pricing sheet.
 const FIT_NAMES = { all: 'Everyone', website: 'Needs a website', software: 'Has a website', flowfix: 'Contractors', chillpros: 'Chill Pros service' };
-const FIT_HINT = { website: 'No real website. Offer the Get Found Package ($499), or the $199 Google fix first. Unsure? Do the free Google check with them.', software: 'Has a website. Offer Get Found on Google ($199), then Keep It Fresh ($99/mo).', flowfix: 'Contractors. Offer Get Found on Google ($199). Lead sales are paused.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
+const FIT_HINT = { website: 'No real website. Offer the Get Found Package ($750), or the $249 Google fix first. Unsure? Do the free Google check with them.', software: 'Has a website. Offer Get Found on Google ($249), then Keep It Fresh ($149/mo).', flowfix: 'Contractors. Offer Get Found on Google ($249). Lead sales are paused.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
 const FIT_SHORT = { website: 'NEEDS WEBSITE', software: 'HAS A SITE', flowfix: 'CONTRACTOR', chillpros: 'CHILL PROS', job: 'REPAIR JOB' };
 const OFFERS = {
-  website: { offer: 'Get Found Package', price: '$499 (Google fix + one-page site)', link: 'https://square.link/u/N8fPohnU', starter: 'Get Found on Google, $199', starterLink: 'https://square.link/u/NrCxCaHA' },
-  software: { offer: 'Get Found on Google', price: '$199 ($149 for the first 5)', link: 'https://square.link/u/NrCxCaHA', starter: 'Free Google check', starterLink: '' },
-  flowfix: { offer: 'Get Found on Google', price: '$199 ($149 for the first 5)', link: 'https://square.link/u/NrCxCaHA', starter: 'Free Google check', starterLink: '' },
+  website: { offer: 'Get Found Package', price: '$750 (Google fix + one-page site)', link: 'https://square.link/u/v8pNn2ds', starter: 'Get Found on Google, $249', starterLink: 'https://square.link/u/p7UBTpgC' },
+  software: { offer: 'Get Found on Google', price: '$249 ($149 for the first 5)', link: 'https://square.link/u/p7UBTpgC', starter: 'Free Google check', starterLink: '' },
+  flowfix: { offer: 'Get Found on Google', price: '$249 ($149 for the first 5)', link: 'https://square.link/u/p7UBTpgC', starter: 'Free Google check', starterLink: '' },
   chillpros: { offer: 'Chill Pros service call or maintenance plan', price: 'Quoted after a site visit', link: '', starter: '', starterLink: '' },
   job: { offer: 'Sell on FlowFix List', price: 'Up to 3 buyers per lead', link: '', starter: '', starterLink: '' } };
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
@@ -83,10 +83,10 @@ function drawLeads(root, keepDetail = false) {
     h('summary', {}, h('span', { class: 'eyebrow', text: 'SALES IN 5 STEPS' }), ' Check, offer, get paid, deliver, keep.'),
     h('ol', {},
       h('li', {}, h('b', { text: '1. Free Google check' }), h('span', { text: 'Walk in or open a lead, pull up their Google listing with them, and go to Delivery > Free Google check. Tap through the 12 questions; the report names the 3 things costing them calls.' })),
-      h('li', {}, h('b', { text: '2. Offer one price' }), h('span', { text: 'Get Found on Google, $199 ($149 for the first 5, for case-study permission). No website? The $499 package. Old website? The $799 refresh.' })),
+      h('li', {}, h('b', { text: '2. Offer one price' }), h('span', { text: 'Get Found on Google, $249 ($149 for the first 5, for case-study permission). No website? The $750 package. Old website? The $1,200 refresh.' })),
       h('li', {}, h('b', { text: '3. Get paid first' }), h('span', { text: 'Text the Square link for that package while you are there. Never start work before payment. Then press Close sale here and pick the plan.' })),
       h('li', {}, h('b', { text: '4. Deliver' }), h('span', { text: 'Delivery builds the job: steps, texts to paste and, for websites, a starter site. They add FlowBuilt as a Manager; never take their password.' })),
-      h('li', {}, h('b', { text: '5. Keep it working' }), h('span', { text: 'On delivery day, show the before-and-after and offer Keep It Fresh ($99/mo). Ask who else you should talk to.' }))));
+      h('li', {}, h('b', { text: '5. Keep it working' }), h('span', { text: 'On delivery day, show the before-and-after and offer Keep It Fresh ($149/mo). Ask who else you should talk to.' }))));
   const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Lead bots: run now, schedule, markets' }),
     h('p', { class: 'muted', text: 'Imported leads stay in the backend. The grader selects the posted list; it does not contact anyone or verify demand on its own.' }), botBar);
   const reporting = h('details', { class: 'hub-tools' }, h('summary', { text: 'Totals & sales summary' }), stats);
@@ -483,7 +483,7 @@ function botTop() {
 // Game plan + mini audit for one vetted prospect: why them, what to offer, how to reach them, when to follow up.
 function gamePlan(l, d) {
   if (l.kind !== 'prospect' || !l.target) return null;
-  const T = d.targetNames?.[l.target] || [], offer = T[2] || 'Start with the free Google check, then Get Found on Google ($199).';
+  const T = d.targetNames?.[l.target] || [], offer = T[2] || 'Start with the free Google check, then Get Found on Google ($249).';
   const why = [l.finding, l.target === 'new_business' ? 'New business: owners choose their website and tools in the first months.' : '', /tow|hvac|auto|mechanic|plumb|roof|electric/i.test(`${l.trade} ${l.category} ${l.name}`) ? 'Priority trade: calls are urgent, so a missed call is a lost job.' : ''].filter(Boolean);
   const audit = [
     ['Website', l.site_status === 'broken' ? 'Broken: ' + l.site_finding : l.site_status === 'outdated' ? 'Outdated: ' + l.site_finding : l.site_status === 'none' || !l.website ? 'No website found.' : l.site_status === 'ok' ? 'Works and looks current.' : 'Not checked yet.'],

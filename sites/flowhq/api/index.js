@@ -92,12 +92,12 @@ const nextFor = (stage, given) => cleanDate(given) || (NEXT_DAYS[stage] ? plusDa
 const logMove = (id, from, to) => from === to ? null : q('INSERT INTO lead_moves(lead_id,from_stage,to_stage) VALUES($1,$2,$3)', id, from || '', to);
 // Prices in whole dollars. Rep commission: 20% of setup or one-time, 15% of monthly (first 12 months).
 const CURRENT_PLANS = [
-  { id: 'gfound', group: 'google', name: 'Get Found on Google', setup: 199, monthly: 0, note: 'Google listing fixed. Done in 2 to 3 business days.' },
+  { id: 'gfound', group: 'google', name: 'Get Found on Google', setup: 249, monthly: 0, note: 'Google listing fixed. Done in 2 to 3 business days.' },
   { id: 'gfound_founding', group: 'google', name: 'Get Found on Google · founding', setup: 149, monthly: 0, founding: 5, note: 'First 5 clients, in exchange for case-study permission. Never for a review.' },
-  { id: 'package', group: 'site', name: 'Get Found Package', setup: 499, monthly: 0, note: 'Google fix + one-page website. About 1 week.' },
-  { id: 'refresh', group: 'site', name: 'Website Refresh', setup: 799, monthly: 0, note: 'Up to 5 pages. About 2 weeks.' },
-  { id: 'fresh', group: 'monthly', name: 'Keep It Fresh', setup: 0, monthly: 99, note: 'Weekly posts, review replies, monthly report. Cancel any time.' },
-  { id: 'care', group: 'monthly', name: 'Site Care', setup: 0, monthly: 49, note: 'For websites we built: hosting, checks, small edits.' },
+  { id: 'package', group: 'site', name: 'Get Found Package', setup: 750, monthly: 0, note: 'Google fix + one-page website. About 1 week.' },
+  { id: 'refresh', group: 'site', name: 'Website Refresh', setup: 1200, monthly: 0, note: 'Up to 5 pages. About 2 weeks.' },
+  { id: 'fresh', group: 'monthly', name: 'Keep It Fresh', setup: 0, monthly: 149, note: 'Weekly posts, review replies, monthly report. Cancel any time.' },
+  { id: 'care', group: 'monthly', name: 'Site Care', setup: 0, monthly: 59, note: 'For websites we built: hosting, checks, small edits.' },
 ];
 // Older offers (before Dec 7, 2026). Kept so past sales still show their plan name; hidden from the sale picker.
 const OLD_PLANS = [
@@ -232,7 +232,7 @@ UPDATE leads l SET fit=y.f, fits=y.fs, benefit=y.b FROM y WHERE y.id=l.id AND (l
 // Industry bonus: very high = towing, HVAC, auto repair, mobile mechanics; high = plumbing, roofing, electrical, detailing, landscaping, cleaning.
 const INDUSTRY_BONUS = `CASE WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(tow|wrecker|roadside|hvac|air cond|heating|cooling|refrigerat|auto|car.repair|mechanic|tyre|tire)' THEN 5
   WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(plumb|roof|electric|detail|landscap|lawn|garden|clean)' THEN 2 ELSE 0 END`;
-export const TARGETS = { broken_site: ['Broken website', 95, 'Get Found Package ($499): Google fix + a one-page site that works. Bigger site: Website Refresh ($799).'], no_site: ['No website', 92, 'Get Found on Google ($199), or the Get Found Package ($499) with a one-page site.'], outdated_site: ['Outdated website', 87, 'Website Refresh ($799), or start with the $199 Google fix. Free Google check first if unsure.'], seeking: ['Looking for customers', 84, 'Get Found on Google ($199), then Keep It Fresh ($99/mo).'], new_business: ['Newly opened', 78, 'Get Found on Google ($199) to set the listing up right from day one.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the free Google check.'], good_site: ['Good website already', 15, 'Get Found on Google ($199) if the listing is weak, then Keep It Fresh ($99/mo).'] };
+export const TARGETS = { broken_site: ['Broken website', 95, 'Get Found Package ($750): Google fix + a one-page site that works. Bigger site: Website Refresh ($1,200).'], no_site: ['No website', 92, 'Get Found on Google ($249), or the Get Found Package ($750) with a one-page site.'], outdated_site: ['Outdated website', 87, 'Website Refresh ($1,200), or start with the $249 Google fix. Free Google check first if unsure.'], seeking: ['Looking for customers', 84, 'Get Found on Google ($249), then Keep It Fresh ($149/mo).'], new_business: ['Newly opened', 78, 'Get Found on Google ($249) to set the listing up right from day one.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the free Google check.'], good_site: ['Good website already', 15, 'Get Found on Google ($249) if the listing is weak, then Keep It Fresh ($149/mo).'] };
 export const TARGET_SQL = `
 WITH t AS (SELECT id, CASE
     WHEN kind<>'prospect' OR fit IN ('chillpros','job') THEN ''
@@ -565,7 +565,7 @@ export default async function handler(req, res) {
         const lead = await one(`INSERT INTO leads(kind,name,contact_name,phone,email,website,address,lane,need,stage,source_system,source_ref,summary,notes,created_at,updated_at)
           VALUES('prospect',$1,$2,$3,$4,$5,$6,'hot','google','new','website_form',$7,$8,$9,now()::text,now()::text) RETURNING id`,
           business, name, phone, email, site, city, 'gcheck-' + randomBytes(6).toString('hex'),
-          `Asked for a FREE Google check (${city}). Send the 3 things costing them calls within 1 business day, then offer Get Found on Google ($199, founding $149).`, about);
+          `Asked for a FREE Google check (${city}). Send the 3 things costing them calls within 1 business day, then offer Get Found on Google ($249, founding $149).`, about);
         await event(null, 'lead_request', `Free Google check request: ${business} (${name}), ${city}`, 1, 'owner');
         await alertOwner(`New FREE Google check request: ${business} in ${city}. Open your FlowBuilt Lead Hub.`, 'FlowBuilt free Google check');
         await runGrader('booking', false);

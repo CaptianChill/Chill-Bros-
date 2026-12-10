@@ -10,11 +10,11 @@
 
 export const OFFERS = {
   gcheck: { name: 'Free Google check', price: 0, label: 'Free', due: 1, mins: 15, monthly: false },
-  gfound: { name: 'Get Found on Google', price: 199, founding: 149, foundingSpots: 5, label: '$199 ($149 founding)', due: 3, mins: 120, monthly: false },
-  package: { name: 'Get Found Package', price: 499, label: '$499', due: 7, mins: 300, monthly: false },
-  refresh: { name: 'Website Refresh', price: 799, label: '$799', due: 10, mins: 600, monthly: false },
-  fresh: { name: 'Keep It Fresh', price: 99, label: '$99/mo', due: 30, mins: 60, monthly: true },
-  care: { name: 'Site Care', price: 49, label: '$49/mo', due: 30, mins: 30, monthly: true },
+  gfound: { name: 'Get Found on Google', price: 249, founding: 149, foundingSpots: 5, label: '$249 ($149 founding)', due: 3, mins: 120, monthly: false },
+  package: { name: 'Get Found Package', price: 750, label: '$750', due: 7, mins: 300, monthly: false },
+  refresh: { name: 'Website Refresh', price: 1200, label: '$1,200', due: 10, mins: 600, monthly: false },
+  fresh: { name: 'Keep It Fresh', price: 149, label: '$149/mo', due: 30, mins: 60, monthly: true },
+  care: { name: 'Site Care', price: 59, label: '$59/mo', due: 30, mins: 30, monthly: true },
 };
 
 // Square product names (lib/square.js) -> offer key.
@@ -199,7 +199,7 @@ export function buildJob(offer, info, today, answers) {
     S('auto', 'One-page website generated from the FlowBuilt template (opens in Website Builder)', 0),
     S('you', 'Fill the [placeholders] with their real info; never invent reviews or licenses', 30),
     S('client', 'Client approves the page (two rounds of changes included)', 0),
-    S('you', 'Put it live: client\'s domain or a free subdomain; connect the quote form to your alerts', 45, 'Hosting after launch: Site Care $49/mo, or hand them the file.'),
+    S('you', 'Put it live: client\'s domain or a free subdomain; connect the quote form to your alerts', 45, 'Hosting after launch: Site Care $59/mo, or hand them the file.'),
     S('you', 'Link the site on their Google profile; test call, text and form on a phone', 10),
     ...GBP_CORE(d).slice(-2)];
   if (offer === 'refresh') steps = [
@@ -213,7 +213,7 @@ export function buildJob(offer, info, today, answers) {
     S('you', 'Build out up to 5 pages, two rounds of changes', 240),
     S('you', 'Launch: point the domain, keep old page addresses working (redirects), test forms', 45),
     S('you', 'Update the website link on their Google profile', 3),
-    S('you', 'Send before/after and tap Mark delivered. Offer Site Care $49/mo + Keep It Fresh $99/mo', 10),
+    S('you', 'Send before/after and tap Mark delivered. Offer Site Care $59/mo + Keep It Fresh $149/mo', 10),
   ];
   if (offer === 'fresh' || offer === 'care') steps = [
     S('you', 'Monthly payment set up (Square subscription link) before the first month', 2),

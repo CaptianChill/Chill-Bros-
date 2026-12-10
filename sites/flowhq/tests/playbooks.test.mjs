@@ -11,7 +11,7 @@ assert.equal(checkReport(info, { profile: 'yes', found: 'no' }, 0).offer, 'gfoun
 assert.equal(checkReport(info, { profile: 'yes', site: 'yes', siteok: 'no' }, 0).offer, 'refresh');
 assert.equal(checkReport(info, {}, 5).offer, 'gfound');
 assert.match(checkReport(info, { found: 'no' }, 2).price, /\$149/);
-assert.match(checkReport(info, { found: 'no' }, 0).price, /^\$199$/);
+assert.match(checkReport(info, { found: 'no' }, 0).price, /^\$249$/);
 assert.ok(!onePageSite({ ...info, business: '<script>x</script>' }).includes('<script>x'), 'site escapes input');
 assert.equal(addBizDays('2026-12-11', 1), '2026-12-14');
 assert.ok(monthTasks('fresh', info, '2026-12-07', 2).length >= 12);

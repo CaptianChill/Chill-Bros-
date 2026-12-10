@@ -95,7 +95,7 @@ export async function route(path, method, b, url, { event }) {
     info = cleanInfo(info);
     if (!info.business) bad(400, 'Add the business name.');
     const founding = offer === 'gfound' && Boolean(b.founding);
-    if (founding && (await foundingLeft()) < 1) bad(409, 'All 5 founding spots are used. Use the $199 price.');
+    if (founding && (await foundingLeft()) < 1) bad(409, 'All 5 founding spots are used. Use the $249 price.');
     const site = await siteStatus(info.website);
     const answers = offer === 'gcheck' ? prefill(lead, site) : {};
     const t = today(), built = buildJob(offer, info, t, answers);
