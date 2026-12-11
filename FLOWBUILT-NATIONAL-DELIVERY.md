@@ -54,7 +54,9 @@ To finish: securely connect the intended merchant and location with the required
 - Service-selection flow and a simulated form submission pass. Campaign attribution reaches the submitted inquiry payload. The form request was intercepted, so no real customer request was submitted in this browser test.
 - Isolated FlowBuilt API check: owner/rep permissions, actual returned catalog/delivery prices, signature rejection and simultaneous webhook replays pass. Synthetic payment events are database fixtures, not Square transactions.
 - Call Desk type checking and production build pass; focused four-page PDF test passes, including deposit arithmetic and AcroForm fields.
-- Isolated Call Desk owner UI and database persistence checks pass. Final referral concurrency, payout locking and suppression results are recorded in release notes after the final run.
+- Isolated Call Desk owner UI and database persistence checks pass. Final run (Dec 11, isolated QA branches): representative denied owner finances, concurrent duplicate referral/payment references blocked, recorded payout locked, suppression follows duplicate business phones, suppressed call start rejected.
+- Proposal downloads (`scripts/check-national-downloads.cjs`): archive and PDFs owner-only, cross-site creation refused, valid PDF served with no-store, no owner name/phone/address in the PDF, unpurchased delivery version withheld, invalid versions rejected.
+- Production databases checked after QA: no QA users, payments or events present.
 - Existing live audio, actual merchant checkout, real notification delivery, cross-state legal clearance and sales fulfillment were not established by a build or synthetic fixture.
 
 ## Remaining operational work
@@ -67,4 +69,8 @@ To finish: securely connect the intended merchant and location with the required
 
 ## Release links
 
-Pending final deployment verification. See the accompanying chat for the verified release URLs and any remaining release gate.
+Preview deployments (not production; Vercel-protected, team access required):
+
+- FlowBuilt public site + owner app: branch `codex/flowbuilt-national-overhaul` @ `7fc8754`, deployment `dpl_4xCrRsPkNiccXStEtijNEAJM2VXq` — READY. About and pricing pages fetched: 200, CSP hash matches the inline tracker, no owner name.
+- Call Desk: branch `codex/flowbuilt-national-sales` @ `aac656c`, deployment `dpl_C6CX5P2T6wN6KNsSfq1UU2MbYfQz` — READY. Anonymous `/api/national-sales` returns 403.
+- PRs: Chill-Bros- #376 and flowbuilt-calldesk #2, both draft and stacked on earlier codex branches. Not merged and not promoted to production; production FlowBuilt still serves `7f3124b`. Promotion is an owner decision.
