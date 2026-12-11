@@ -52,15 +52,16 @@ def page(file, title, desc, body, active):
   <p><b>FlowBuilt</b> · Get Found on Google, for service businesses · Based in San Antonio, Texas</p>
   <p>FlowBuilt is a dba of Chill Professionals LLC, a Texas limited liability company · <a href="{TEL}">{PHONE}</a> · <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
   <p><a href="/site/partners.html">Referral partners</a> · <a href="/site/legal.html">Terms of service</a> · <a href="/site/legal.html#privacy">Privacy</a> · <a href="/site/legal.html#disclaimers">Disclaimers</a> · <a href="/">Team sign-in</a></p>
+  <p class="fine">Google Business Profile is a free service from Google. FlowBuilt charges only for the work we do on it, and is not affiliated with or endorsed by Google. Read Google's notice on <a href="https://support.google.com/business/answer/7163406" rel="noopener">working with a third party</a>.</p>
   <p class="fine">Results vary by business, market and effort. FlowBuilt does not guarantee rankings, calls, reviews, sales or revenue. See <a href="/site/legal.html#disclaimers">disclaimers</a>.</p>
 </footer>
 </body>
 </html>'''
-    open(os.path.join(D, file), 'w').write(html)
+    open(os.path.join(D, file), 'w').write('\n'.join(line.rstrip() for line in html.splitlines())+'\n')
 
 CTA = '<section class="section cta-band"><h2>Not sure where you stand on Google?</h2><p>Send us your business name. We pull up your Google listing and send back the 3 things costing you calls, free, within 1 business day.</p><div class="row"><a class="btn" href="/site/audit.html#check">Get my free Google check</a><a class="btn ghost" href="/site/book.html">Book a free call</a></div></section>'
 
-FOUNDING = '<div class="founding"><b>Founding price for the first 5 clients: $149 instead of $249.</b> In exchange, you let us use your before-and-after as a case study. Reviews are never part of the deal.' + (f' <a href="{PAY["founding"]}">Claim a founding spot</a>' if PAY['founding'] else ' <a href="/site/book.html?plan=founding">Ask for a founding spot</a>') + '</div>'
+FOUNDING = ''  # Keep special discounts in the private team menu, not the public pitch.
 
 # The offers. Shared by Home and Pricing: edit here to change both.
 # Layout: one featured $249 card (where everyone starts), then website upgrades and monthly add-ons as slim rows.
@@ -72,10 +73,8 @@ def offers():
     {FOUNDING}
     <h3 class="row-head">Need a website too?</h3>
     <div class="slim" id="package"><div><b>Get Found Package · $750 <em>about 1 week</em></b><span>Everything in the $249 fix, plus a one-page website built for phones: tap-to-call, services, area, real photos, reviews and a quote form. People tap "Website" before they call; now they find one. 2 rounds of changes, and you own the domain.</span></div>{buy('package', 'Pay $750')}</div>
-    <div class="slim" id="refresh"><div><b>Website Refresh · $1,200 <em>about 2 weeks</em></b><span>Your old site rebuilt, up to 5 pages, with a page for each main service, a call button and a quote form. Old links keep working, so you keep what you've earned on Google. Extra pages $75 each.</span></div>{buy('refresh', 'Pay $1,200')}</div>
-    <h3 class="row-head">Keep it working (monthly, cancel any time)</h3>
-    <div class="slim" id="fresh"><div><b>Keep It Fresh · $149/mo</b><span>A fixed listing goes stale if nobody touches it. We post weekly with your job photos, answer every review within 2 business days, set holiday hours, and send a one-page report of your calls each month.</span></div>{buy('fresh', 'Start $149/mo')}</div>
-    <div class="slim" id="care"><div><b>Site Care · $59/mo <em>for sites we built</em></b><span>We keep your site up, test your call button and quote form every month, watch your domain renewal, and make small edits when you text us.</span></div>{buy('care', 'Start $59/mo')}</div>'''
+    <div class="slim" id="refresh"><div><b>Website Refresh · $1,200 <em>about 2 weeks</em></b><span>Your old site rebuilt, up to 5 pages, with a page for each main service, a call button and a quote form. Old links keep working, so you keep what you've earned on Google. Need more pages? We quote the scope before starting.</span></div>{buy('refresh', 'Pay $1,200')}</div>
+    <p class="note">Want help keeping it updated? Optional ongoing support is available after setup. <a href="/site/book.html">Ask us what fits your business.</a></p>'''
 
 # ---------- Home ----------
 page('index.html', 'FlowBuilt: more calls from Google, for service businesses',
@@ -109,7 +108,7 @@ page('index.html', 'FlowBuilt: more calls from Google, for service businesses',
       <li><b>Add us as a Manager.</b> Two taps in your Google profile. You stay the owner, and we never ask for your password.</li>
       <li><b>We fix it, you see the proof.</b> Done in 2 to 3 business days, with a before-and-after report of every change.</li>
     </ol>
-    <p class="note">Want it to keep working? Keep It Fresh is $149 a month, cancel any time.</p>
+    <p class="note">Optional ongoing support is available after setup. Ask us what fits your business.</p>
   </section>
 
   <section class="section cream">
@@ -163,12 +162,12 @@ page('index.html', 'FlowBuilt: more calls from Google, for service businesses',
   {CTA}''', '/site/')
 
 # ---------- Pricing ----------
-page('pricing.html', 'Pricing · FlowBuilt', 'FlowBuilt pricing: Get Found on Google $249, Get Found Package $750, Website Refresh $1,200, Keep It Fresh $149 a month. Free Google check first.', f'''
+page('pricing.html', 'Pricing · FlowBuilt', 'Three simple FlowBuilt services: Google profile help $249, new website package $750, website refresh $1,200. Start with a free Google check.', f'''
   <div id="paid-banner" class="paid" hidden role="status"><b>Payment received. Thank you!</b> Square emailed your receipt. We'll text or call you within 1 business day to get started. Questions? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></div>
   <section class="section cream">
     <p class="eyebrow">PRICING</p>
     <h1 class="h1-sm">Flat prices. Full scope in writing.</h1>
-    <p class="lead">Start with a free Google check. Most owners start with the $249 fix, then add Keep It Fresh or a website when it makes sense.</p>
+    <p class="lead">Three simple ways to improve your business online. Start with a free Google check, then choose the service you need.</p>
     {offers()}
     <h2 class="h2-sm">The fine print, in plain English</h2>
     <ul class="checks">
@@ -212,21 +211,21 @@ page('services.html', "What's included · FlowBuilt", 'Exactly what FlowBuilt do
     <p>Up to 5 pages (Home, Services, About, Reviews, Contact). We screenshot your old site, plan the new pages, colors and fonts with you, clean up your logo if needed, build it phone-first, and forward your old page addresses so no link breaks. 2 rounds of changes. Extra pages $75 each.</p>
     <div class="row">{buy('refresh', 'Pay $1,200 and start')}</div>
 
-    <h2 class="h2-sm" id="fresh">Keep It Fresh · $149 a month</h2>
+    <details class="card"><summary>Optional ongoing support after setup</summary><h2 class="h2-sm" id="fresh">Keep It Fresh</h2>
     <ul class="checks">
       <li>Every week: one Google post with a real photo, and a polite reply to every new review within 2 business days, good or bad. Holiday hours set before every holiday.</li>
       <li>Every month: hours and info checked, 4+ new photos, and a one-page report of views, calls, direction requests, website clicks and new reviews.</li>
       <li>Every quarter: a 10-minute call about which jobs you want more of.</li>
     </ul>
-    <div class="row">{buy('fresh', 'Start $149/mo')}</div>
+    <div class="row"><a class="btn" href="/site/book.html">Ask about ongoing support</a></div>
 
-    <h2 class="h2-sm" id="care">Site Care · $59 a month, for websites we built</h2>
+    <h2 class="h2-sm" id="care">Site Care, for websites we built</h2>
     <ul class="checks">
       <li>Every month: we check your site is up and test the call button and quote form on a phone.</li>
       <li>Up to 30 minutes of small edits: prices, hours, a new photo or a new service.</li>
       <li>We watch your domain renewal and remind you 30 days ahead, so your site never goes dark.</li>
     </ul>
-    <div class="row">{buy('care', 'Start $59/mo')}</div>
+    <div class="row"><a class="btn" href="/site/book.html">Ask about site care</a></div></details>
 
     <h2 class="h2-sm">What we never do</h2>
     <ul class="checks">
