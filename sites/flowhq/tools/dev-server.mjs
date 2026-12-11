@@ -4,12 +4,12 @@
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const pub = join(root, 'public');
 const port = Number(process.argv[2]) || 4310;
-const { default: handler } = await import(join(root, 'api/index.js'));
+const { default: handler } = await import(pathToFileURL(join(root, 'api/index.js')).href);
 const cfg = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.json': 'application/json' };
 const headersFor = path => cfg.headers.filter(h => new RegExp('^' + h.source.replace(/\(\.\*\)/g, '.*') + '$').test(path)).flatMap(h => h.headers);

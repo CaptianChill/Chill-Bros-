@@ -1,0 +1,11 @@
+<form id="scan-form" class="card form" novalidate>
+      <div class="two"><label>Your name<input name="name" required maxlength="120" autocomplete="name"></label><label>Business name<input name="business" required maxlength="160" autocomplete="organization"></label></div>
+      <label>City<input name="city" required maxlength="80" placeholder="San Antonio" autocomplete="address-level2"></label>
+      <div class="two"><label>Phone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label><label>Email<input name="email" type="email" maxlength="160" autocomplete="email"></label></div>
+      <label>Website or Google Maps link (optional)<input name="website" maxlength="200" placeholder="yourbusiness.com" inputmode="url" autocomplete="url"></label>
+      <input type="hidden" name="want" value="gcheck">
+      <label class="hp" aria-hidden="true">Company site<input name="company_site" tabindex="-1" autocomplete="off"></label>
+      <button type="submit" class="btn">Send my free Google check</button>
+      <p id="scan-status" class="status" role="status" aria-live="polite"></p>
+      <p class="fine">By sending this you agree we may call, text or email you about your check. Message and data rates may apply. Reply STOP to opt out of texts. We never sell your information. See our <a href="/site/legal.html#privacy">privacy policy</a>.</p>
+    </form>

@@ -1,0 +1,9 @@
+<form id="book-form" class="card form" novalidate>
+      <input type="hidden" name="want" value="partner">
+      <div class="two"><label>Your name<input name="name" autocomplete="name" required></label><label>Your business<input name="business" autocomplete="organization" required></label></div>
+      <div class="two"><label>Phone<input name="phone" type="tel" autocomplete="tel"></label><label>Email<input name="email" type="email" autocomplete="email"></label></div>
+      <label>Who do you work with? (optional)<textarea name="about" rows="3"></textarea></label>
+      <label class="hp" aria-hidden="true">Leave empty<input name="company_site" tabindex="-1" autocomplete="off"></label>
+      <button class="btn" type="submit">Sign me up</button>
+      <p id="book-status" class="status" role="status"></p>
+    </form>
