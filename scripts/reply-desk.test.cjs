@@ -54,3 +54,13 @@ test('opt-outs and out-of-office never get a written answer; replies only in day
   assert.equal(r.replyHoursOpen(20), true);
   assert.equal(r.replyHoursOpen(21), false);
 });
+
+test('a reply from an existing customer becomes a red alert with their name and phone', () => {
+  const a = r.handoffAlert({ who: 'robb@example.com', text: "We're still waiting.\n It's been over a month.", customer: { name: 'Tacos El Regio', phone: '210-555-0100' } });
+  assert.equal(a.level, 'urgent');
+  assert.equal(a.title, 'Customer waiting: Tacos El Regio');
+  assert.match(a.message, /^Call 210-555-0100\. We're still waiting\. It's been over a month\./);
+  const lead = r.handoffAlert({ who: 'x@biz.com', text: 'Tell me more', hot: true, leadSummary: 'Wants a quote' });
+  assert.deepEqual([lead.level, lead.title, lead.message], ['important', 'Hot lead replied', 'Wants a quote']);
+  assert.equal(r.handoffAlert({ who: 'x@biz.com', text: 'hi', customer: { name: null, phone: null } }).title, 'Customer waiting: x@biz.com');
+});

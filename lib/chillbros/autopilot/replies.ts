@@ -10,7 +10,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-client";
 import { composeEmail, draftConversationReply } from "./brain";
 import { permanentBounceRecipients } from "./bounce-logic";
 import { bookingUrl, unsubscribeUrl } from "./links";
-import { intentGetsReply, isAutomatedMessage, REPLY_LIMIT_PER_CONTACT, REPLY_WINDOW_DAYS, replySubject, stripQuoted } from "./replies-logic";
+import { handoffAlert, intentGetsReply, isAutomatedMessage, REPLY_LIMIT_PER_CONTACT, REPLY_WINDOW_DAYS, replySubject, stripQuoted } from "./replies-logic";
 import { finishOutreach, reserveOutreach, suppress, type AutopilotSettings } from "./store";
 
 // The reply desk. Each hourly run reads the company inbox for replies from people the
@@ -162,7 +162,13 @@ export async function runReplyDesk(client: Client, settings: AutopilotSettings, 
       if (error) console.error("[reply-desk] record failed", error.message);
       return !error;
     };
-    const prospectPath = contact.prospectId ? `/revenue-radar/${contact.prospectId}` : "/owner/autopilot";
+    const isCustomer = Boolean(contact.customerId && !contact.prospectId);
+    const prospectPath = contact.prospectId ? `/revenue-radar/${contact.prospectId}` : contact.customerId ? `/customers/${contact.customerId}` : "/owner/autopilot";
+    const customer = isCustomer ? (await client.from("chillbros_customers").select("name,phone").eq("id", contact.customerId!).maybeSingle()).data : null;
+    const alertOwner = (extra: { hot?: boolean; leadSummary?: string | null } = {}) => {
+      const a = handoffAlert({ who, text: m.text, customer: isCustomer ? customer ?? {} : null, ...extra });
+      return notifyOwner({ title: a.title, message: a.message, level: a.level, path: prospectPath });
+    };
     const who = m.fromName ? `${m.fromName} <${m.from}>` : m.from;
 
     if (isAutomatedMessage({ from: m.from, subject: m.subject, headers: m.headers }) || !m.text) {
@@ -181,7 +187,7 @@ export async function runReplyDesk(client: Client, settings: AutopilotSettings, 
     if (!verdict) {
       run.handedOff++;
       await record({ action: "handed_off", summary: (repliedCount ?? 0) >= REPLY_LIMIT_PER_CONTACT ? "Long back-and-forth; owner takes over" : "Brain could not answer safely" });
-      await notifyOwner({ title: "Reply needs you", message: `${who}: ${m.text.slice(0, 100)}`, level: "important", path: prospectPath });
+      await alertOwner();
       continue;
     }
 
@@ -210,7 +216,7 @@ export async function runReplyDesk(client: Client, settings: AutopilotSettings, 
         if (contact.prospectId) await client.from("chillbros_revenue_prospects").update({ sales_status: "qualified" }).eq("id", contact.prospectId);
       }
       await record({ action: "handed_off", intent: verdict.intent, hot: verdict.hot, summary: `Outreach on hold; owner to answer. ${verdict.summary || ""}`.trim().slice(0, 300) });
-      await notifyOwner({ title: verdict.hot ? "Hot lead replied" : "Lead replied", message: verdict.summary || `${who}: ${m.text.slice(0, 100)}`, level: "important", path: prospectPath });
+      await alertOwner({ hot: verdict.hot, leadSummary: verdict.summary });
       continue;
     }
 

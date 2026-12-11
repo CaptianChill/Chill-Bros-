@@ -66,3 +66,15 @@ export function parseReplyVerdict(text: string): ReplyVerdict | null {
 export function intentGetsReply(intent: ReplyIntent) {
   return ["interested", "booking_request", "question", "wrong_contact", "other"].includes(intent);
 }
+
+// Phone alert when a reply is handed to the owner. A reply from an existing customer is
+// urgent (red) and names the customer and their phone so it cannot read like lead noise.
+export function handoffAlert(input: { who: string; text: string; customer?: { name?: string | null; phone?: string | null } | null; hot?: boolean; leadSummary?: string | null }) {
+  const text = input.text.replace(/\s+/g, " ").trim();
+  if (input.customer) {
+    const name = input.customer.name?.trim() || input.who;
+    const phone = input.customer.phone?.trim();
+    return { title: `Customer waiting: ${name}`.slice(0, 80), message: `${phone ? `Call ${phone}. ` : ""}${text}`.slice(0, 140), level: "urgent" as const };
+  }
+  return { title: input.hot ? "Hot lead replied" : "Reply needs you", message: (input.leadSummary || `${input.who}: ${text}`).slice(0, 140), level: "important" as const };
+}
