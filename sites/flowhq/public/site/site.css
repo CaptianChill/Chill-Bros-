@@ -208,3 +208,4 @@ h1,h2,h3,.h1-sm,.plan .amt,.price .amt{font-family:Manrope,'Segoe UI',system-ui,
 .faq details[open] summary::after{content:"–"}
 .faq details p{color:var(--sub);margin:0 0 16px}
 @media(max-width:860px){.section{padding:40px 0}.cream{padding:32px 18px;margin:20px 0}.grid .card{padding:18px}.grid{gap:10px}.slim{padding:14px 16px}}
+.form .lead-option{display:flex;align-items:flex-start;gap:10px;font-weight:500}.form .lead-option input{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;padding:0;accent-color:var(--accent)}

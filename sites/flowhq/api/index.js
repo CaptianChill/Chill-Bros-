@@ -529,7 +529,7 @@ export default async function handler(req, res) {
       const { n } = await one('SELECT count(*)::int n FROM login_attempts WHERE key=$1', key);
       if (n >= 5) fail(429, 'Too many requests. Please email chillprostx@gmail.com instead.');
       const name = clean(b.name, 120), business = clean(b.business, 160), phone = clean(b.phone, 40), email = clean(b.email, 160).toLowerCase();
-      const want = ['website', 'leads', 'both', 'partner', 'scan', 'gcheck', 'google', 'fresh', 'unsure'].includes(b.want) ? b.want : 'website';
+      const want = ['website', 'leads', 'both', 'partner', 'scan', 'gcheck', 'google', 'fresh', 'custom', 'unsure'].includes(b.want) ? b.want : 'website';
       const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || '')) ? b.day : '', time = clean(b.time, 40), site = clean(b.website, 200), about = clean(b.about, 1500);
       if (!name || !business) fail(400, 'Add your name and business name.');
       if (!phone.replace(/\D/g, '') && !email.includes('@')) fail(400, 'Add a phone number or email so we can reach you.');
@@ -571,7 +571,7 @@ export default async function handler(req, res) {
         await runGrader('booking', false);
         return json(200, { ok: true, id: lead.id });
       }
-      const wants = { website: 'a website', leads: 'more jobs (leads)', both: 'a website and more jobs', google: 'Get Found on Google', fresh: 'Keep It Fresh monthly', unsure: 'not sure yet' }[want];
+      const wants = { website: 'a website', leads: 'more jobs (leads)', both: 'a website and more jobs', google: 'Get Found on Google', fresh: 'Keep It Fresh monthly', custom: 'a custom business tool', unsure: 'not sure yet' }[want];
       const when = day ? `${day}${time ? ' ' + time : ''}` : 'no time picked';
       const lead = await one(`INSERT INTO leads(kind,name,contact_name,phone,email,website,lane,need,stage,source_system,source_ref,summary,notes,created_at,updated_at)
         VALUES('prospect',$1,$2,$3,$4,$5,'hot',$6,'new','website_form',$7,$8,$9,now()::text,now()::text) RETURNING id`,

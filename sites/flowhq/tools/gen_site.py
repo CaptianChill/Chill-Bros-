@@ -117,6 +117,19 @@ page('index.html', 'FlowBuilt: more calls from Google, for service businesses',
     {offers()}
   </section>
 
+
+  <section class="section cream" id="custom-tools">
+    <p class="eyebrow">BUILT AROUND YOUR BUSINESS</p>
+    <h2>Your workflow. Your own tool.</h2>
+    <p class="lead">Tell us what you want to make easier. We can customize a business tool around the way you work, from taking inquiries and tracking leads to booking jobs and following up with customers.</p>
+    <div class="grid three">
+      <div class="card"><h3>Make it yours</h3><p>Your branding, services and day-to-day process, with the features you actually need.</p></div>
+      <div class="card"><h3>Add leads if you need them</h3><p>Ask about business leads for your trade and service area. We confirm availability and fit before including them in your proposal.</p></div>
+      <div class="card"><h3>Agree on the plan first</h3><p>We confirm what can be built, what is included and the price before work starts.</p></div>
+    </div>
+    <div class="row"><a class="btn" href="/site/book.html?plan=custom">Tell us what you need</a><a class="btn ghost" href="/site/book.html?plan=leads">Ask about lead availability</a></div>
+  </section>
+
   <section class="section">
     <p class="eyebrow">WHY FLOWBUILT</p>
     <h2>Big agencies sell contracts. We sell a fix.</h2>
@@ -227,6 +240,8 @@ page('services.html', "What's included · FlowBuilt", 'Exactly what FlowBuilt do
     </ul>
     <div class="row"><a class="btn" href="/site/book.html">Ask about site care</a></div></details>
 
+    <h2 class="h2-sm">Need a custom business tool?</h2><p>We can tailor a tool to your branding, workflow and customer needs. Optional business leads depend on your trade, service area and availability. <a href="/site/book.html?plan=custom">Tell us what you need</a>, and we will confirm the features, scope and quote with you.</p>
+
     <h2 class="h2-sm">What we never do</h2>
     <ul class="checks">
       <li>Write, buy or post fake reviews, or trade anything for a review.</li>
@@ -310,16 +325,19 @@ page('book.html', 'Book a free call · FlowBuilt', 'Book a free 15-minute call w
     <div>
       <p class="eyebrow">BOOK A FREE 15-MINUTE CALL</p>
       <h1 class="h1-sm">Tell us when. We'll call you.</h1>
-      <p>15 minutes, no pressure. We look at your Google listing and website and tell you honestly what would help.</p>
+      <p>15 minutes, no pressure. Tell us about your Google listing, website or custom business tool. Need leads too? We can check what fits your trade and area.</p>
       <p class="note">We'll text or email you to confirm a time. Prefer email? <a href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a></p>
     </div>
     <form id="book-form" class="card form" novalidate>
       <div class="two"><label>Your name<input name="name" required maxlength="120" autocomplete="name"></label><label>Business name<input name="business" required maxlength="160" autocomplete="organization"></label></div>
       <div class="two"><label>Phone<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label><label>Email<input name="email" type="email" maxlength="160" autocomplete="email"></label></div>
-      <label>What are you interested in?<select name="want"><option value="google">Get Found on Google ($249)</option><option value="website">A website (Package $750 or Refresh $1,200)</option><option value="fresh">Keep It Fresh ($149/mo)</option><option value="unsure">Not sure yet</option></select></label>
+      <label>What are you interested in?<select name="want"><option value="google">Google profile help</option><option value="website">A new website or website refresh</option><option value="custom">A custom business tool</option><option value="leads">Business lead availability</option><option value="fresh">Ongoing support</option><option value="unsure">Not sure yet</option></select></label>
       <div class="two"><label>Best day<input name="day" type="date"></label><label>Best time<select name="time"><option>Morning (8–11)</option><option>Midday (11–2)</option><option>Afternoon (2–5)</option><option>Evening (5–7)</option></select></label></div>
       <label>City, or your website if you have one<input name="website" maxlength="200" placeholder="San Antonio, or yourbusiness.com"></label>
-      <label>Anything we should know?<textarea name="about" rows="3" maxlength="1500"></textarea></label>
+      <label>Trade and service area<input name="trade_area" maxlength="200" placeholder="For example: plumbing in San Antonio"></label>
+      <label>What would you like your website or tool to help you do?<textarea name="about" rows="3" maxlength="1100" placeholder="Tell us about the features, workflow or leads you need."></textarea></label>
+      <label class="lead-option"><input name="leads_requested" type="checkbox" value="yes"> Please check lead availability for my business too.</label>
+      <p class="fine">Lead availability, tool features, scope and pricing are confirmed before you commit.</p>
       <label class="hp" aria-hidden="true">Company site<input name="company_site" tabindex="-1" autocomplete="off"></label>
       <button type="submit" class="btn">Request my free call</button>
       <p id="book-status" class="status" role="status" aria-live="polite"></p>

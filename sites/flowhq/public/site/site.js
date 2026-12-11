@@ -10,9 +10,10 @@ const status = document.getElementById('book-status');
 const day = form.elements.day;
 const plan = new URLSearchParams(location.search).get('plan');
 if (plan && form.elements.about) {
-  const pick = { gfog: 'google', founding: 'google', package: 'website', refresh: 'website', fresh: 'fresh' }[plan];
+  const pick = { gfog: 'google', founding: 'google', package: 'website', refresh: 'website', fresh: 'fresh', custom: 'custom', leads: 'leads' }[plan];
   if (pick && form.elements.want?.tagName === 'SELECT') form.elements.want.value = pick;
   form.elements.about.value = 'Interested in: ' + plan.replace(/[^a-z_]/g, '') + '\n';
+  if(plan==='leads' && form.elements.leads_requested)form.elements.leads_requested.checked=true;
 }
 const tomorrow = new Date(Date.now() + 86400000);
 if (day) day.min = tomorrow.toISOString().slice(0, 10);
@@ -20,6 +21,7 @@ if (day) day.min = tomorrow.toISOString().slice(0, 10);
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form));
+  data.about=[String(data.about||'').slice(0,1100), data.trade_area?'Trade and service area: '+String(data.trade_area).slice(0,200):'', data.leads_requested==='yes'?'Lead availability requested: yes (confirm trade, area and availability).':''].filter(Boolean).join('\n');
   status.className = 'status';
   if (!data.name.trim() || !data.business.trim()) { status.textContent = 'Add your name and business name.'; status.classList.add('bad'); return; }
   if (!data.phone.replace(/\D/g, '') && !data.email.includes('@')) { status.textContent = 'Add a phone number or email so we can reach you.'; status.classList.add('bad'); return; }
