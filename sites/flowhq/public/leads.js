@@ -1,6 +1,6 @@
 // FlowBuilt Lead finder (owner only). Uses h, api, action, toast, field, state, refresh, render, ownerGo from app.js.
 const LANE_NAMES = { all: 'Everyone', hot: 'Actively looking', no_site: 'Needs a website', leads: 'Has a site, needs jobs', research:'Not a fit yet' };
-const LANE_HINT = { hot: 'Start here. They are asking for work or help right now.', no_site: 'No website or a free one. Offer the $249 Google fix, or the $750 package with a one-page site.', leads: 'Real website already. Offer the $249 Google fix, then Keep It Fresh.', research:'Restaurants, clinics and unclear fits. Skip for now.' };
+const LANE_HINT = { hot: 'Start here. They are asking for work or help right now.', no_site: 'Confirm whether their current website meets their needs. Consider the $399 Google fix, or the $999 package with a one-page site.', leads: 'Website exists; diagnose the Google issue before recommending the $399 Google fix, then Keep It Fresh.', research:'Restaurants, clinics and unclear fits. Skip for now.' };
 const NEED_NAMES = { google: 'Get Found on Google', website: 'Website', fresh: 'Keep It Fresh', unsure: 'Not sure yet', leads: 'More jobs', both: 'Website + more jobs' };
 const LEAD_STAGE_NAMES = { new: 'Target', contacted: 'Met', checked: 'Check sent', interested: 'Offer made', closed: 'Won', lost: 'Not now', archived:'Archived' };
 const NEXT_DAYS = { contacted: 1, checked: 2, interested: 2, lost: 60 };
@@ -10,14 +10,14 @@ const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'S
 const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowBuilt website form', places_research: 'Business research', manual: 'Added by hand' };
 // Who each lead is for (set by the lead bot). The offer, starter step and pay links come from the live pricing sheet.
 const FIT_NAMES = { all: 'Everyone', website: 'Needs a website', software: 'Has a website', flowfix: 'Contractors', chillpros: 'Chill Pros service' };
-const FIT_HINT = { website: 'No real website. Offer the Get Found Package ($750), or the $249 Google fix first. Unsure? Do the free Google check with them.', software: 'Has a website. Offer Get Found on Google ($249), then Keep It Fresh ($149/mo).', flowfix: 'Contractors. Offer Get Found on Google ($249). Lead sales are paused.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
+const FIT_HINT = { website: 'No real website. Offer the Get Found Package ($999), or the $399 Google fix first. Unsure? Do the free Google check with them.', software: 'Has a website. Offer Get Found on Google ($399), then Keep It Fresh ($249/mo).', flowfix: 'Contractors. Offer Get Found on Google ($399). Confirm current lead availability and permission before quoting.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
 const FIT_SHORT = { website: 'NEEDS WEBSITE', software: 'HAS A SITE', flowfix: 'CONTRACTOR', chillpros: 'CHILL PROS', job: 'REPAIR JOB' };
 const OFFERS = {
-  website: { offer: 'Get Found Package', price: '$750 (Google fix + one-page site)', link: 'https://square.link/u/v8pNn2ds', starter: 'Get Found on Google, $249', starterLink: 'https://square.link/u/p7UBTpgC' },
-  software: { offer: 'Get Found on Google', price: '$249 ($149 for the first 5)', link: 'https://square.link/u/p7UBTpgC', starter: 'Free Google check', starterLink: '' },
-  flowfix: { offer: 'Get Found on Google', price: '$249 ($149 for the first 5)', link: 'https://square.link/u/p7UBTpgC', starter: 'Free Google check', starterLink: '' },
+  website: { offer: 'Get Found Package', price: '$999 (Google fix + one-page site)', link: '', starter: 'Get Found on Google, $399', starterLink: '' },
+  software: { offer: 'Get Found on Google', price: '$399 (one time; 50% deposit)', link: '', starter: 'Free Google check', starterLink: '' },
+  flowfix: { offer: 'Get Found on Google', price: '$399 (one time; 50% deposit)', link: '', starter: 'Free Google check', starterLink: '' },
   chillpros: { offer: 'Chill Pros service call or maintenance plan', price: 'Quoted after a site visit', link: '', starter: '', starterLink: '' },
-  job: { offer: 'Sell on FlowFix List', price: 'Up to 3 buyers per lead', link: '', starter: '', starterLink: '' } };
+  job: { offer: 'Sell on FlowFix List', price: 'Qualification and exclusivity depend on the selected tier', link: '', starter: '', starterLink: '' } };
 const HUB = { prospect: 'Business prospects', job: 'Work opportunities', customers: 'Closed sales' };
 const CATEGORIES = ['HVAC', 'Refrigeration', 'Cooking equipment', 'Auto', 'Other trades'];
 const leadUI = { target: '', fit: 'all', view: 'vetted', category: '', section: 'prospect', data: null, lane: 'all', stage: 'new', source: '', q: '', id: null, lead: null, dirty: false, plan: null, timer: null, version: '', more: [] };
@@ -83,10 +83,10 @@ function drawLeads(root, keepDetail = false) {
     h('summary', {}, h('span', { class: 'eyebrow', text: 'SALES IN 5 STEPS' }), ' Check, offer, get paid, deliver, keep.'),
     h('ol', {},
       h('li', {}, h('b', { text: '1. Free Google check' }), h('span', { text: 'Walk in or open a lead, pull up their Google listing with them, and go to Delivery > Free Google check. Tap through the 12 questions; the report names the 3 things costing them calls.' })),
-      h('li', {}, h('b', { text: '2. Offer one price' }), h('span', { text: 'Get Found on Google, $249 ($149 for the first 5, for case-study permission). No website? The $750 package. Old website? The $1,200 refresh.' })),
+      h('li', {}, h('b', { text: '2. Offer one price' }), h('span', { text: 'Get Found on Google, $399 (50% deposit; balance on approval). No website? The $999 package. Old website? The $1,499 refresh.' })),
       h('li', {}, h('b', { text: '3. Get paid first' }), h('span', { text: 'Text the Square link for that package while you are there. Never start work before payment. Then press Close sale here and pick the plan.' })),
       h('li', {}, h('b', { text: '4. Deliver' }), h('span', { text: 'Delivery builds the job: steps, texts to paste and, for websites, a starter site. They add FlowBuilt as a Manager; never take their password.' })),
-      h('li', {}, h('b', { text: '5. Keep it working' }), h('span', { text: 'On delivery day, show the before-and-after and offer Keep It Fresh ($149/mo). Ask who else you should talk to.' }))));
+      h('li', {}, h('b', { text: '5. Keep it working' }), h('span', { text: 'On delivery day, show the before-and-after and offer Keep It Fresh ($249/mo). Ask who else you should talk to.' }))));
   const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Lead bots: run now, schedule, markets' }),
     h('p', { class: 'muted', text: 'Imported leads stay in the backend. The grader selects the posted list; it does not contact anyone or verify demand on its own.' }), botBar);
   const reporting = h('details', { class: 'hub-tools' }, h('summary', { text: 'Totals & sales summary' }), stats);
@@ -266,12 +266,13 @@ function leadDetail(l, d) {
 }
 
 function pricing(l, plans, commission) {
-  const groups = ['google', 'site', 'monthly', 'custom'];
+  const groups = ['google', 'site', 'services', 'leads', 'monthly', 'custom'];
   const shown = plans.filter(p => groups.includes(p.group));
   if (!shown.some(p => p.id === leadUI.plan)) leadUI.plan = (shown.find(p => p.id === (['website', 'both'].includes(l.need) && l.site_status !== 'ok' ? 'package' : 'gfound') && !(p.founding && !p.spots_left)) || shown[0]).id;
   const setupIn = h('input', { type: 'number', min: 0, step: 1, placeholder: '0', 'aria-label': 'Up front, dollars' });
   const monthlyIn = h('input', { type: 'number', min: 0, step: 1, placeholder: '0', 'aria-label': 'Monthly, dollars' });
   const summary = h('p', { class: 'deal-summary', 'aria-live': 'polite' });
+  const capacityVerified=h('input',{type:'checkbox'});
   const createAcct = h('input', { type: 'checkbox', checked: !l.client_id && l.need !== 'leads' });
   const amounts = () => { const p = plans.find(x => x.id === leadUI.plan); return p.id === 'custom' ? [Math.round((Number(setupIn.value) || 0) * 100), Math.round((Number(monthlyIn.value) || 0) * 100)] : [p.setup * 100, p.monthly * 100]; };
   const update = () => {
@@ -280,7 +281,7 @@ function pricing(l, plans, commission) {
     custom.hidden = leadUI.plan !== 'custom';
     boxes.querySelectorAll('.price-box').forEach(b => b.setAttribute('aria-checked', String(b.dataset.plan === leadUI.plan)));
   };
-  const GROUP = { google: 'Google listing', site: 'Websites', monthly: 'Monthly plans', custom: 'Something else' };
+  const GROUP = { services:'One-time services',leads:'Lead packages',google: 'Google listing', site: 'Websites', monthly: 'Monthly plans', custom: 'Something else' };
   const boxes = h('div', { class: 'price-groups', role: 'radiogroup', 'aria-label': 'What they are paying for' }, groups.map(g => h('div', { class: 'price-group' },
     h('p', { class: 'eyebrow', text: GROUP[g].toUpperCase() }),
     h('div', { class: 'price-grid' }, shown.filter(p => p.group === g).map(p => {
@@ -296,20 +297,20 @@ function pricing(l, plans, commission) {
   const close = h('button', { type: 'button', class: 'close-sale', onclick: action(async () => {
     const [s, m] = amounts(); const p = plans.find(x => x.id === leadUI.plan);
     if (!confirm(`Mark ${l.name} closed on ${p.name}? ${summary.textContent}`)) return;
-    await api('/api/lead/close', { lead_id: l.id, plan: p.id, setup: s / 100, monthly: m / 100, create_account: createAcct.checked });
+    await api('/api/lead/close', { lead_id: l.id, plan: p.id, setup: s / 100, monthly: m / 100, create_account: createAcct.checked, fulfillment_capacity_verified: capacityVerified.checked });
     leadUI.dirty = false; leadUI.stage = 'closed'; await refresh(); await loadLeads();
     toast(createAcct.checked ? 'Sale closed. Their FlowBuilt account is on Overview.' : 'Sale closed.');
   }) }, '✓ Won — mark closed');
   const reachable=/\d/.test(l.phone||'')||(l.email||'').includes('@');if(!reachable){close.disabled=true;close.title='Add a phone or email first.';}
   const wrap = h('div', { class: 'pricing' }, h('h3', { text: 'What are they paying?' }), boxes, custom, summary,
     !reachable?h('p',{class:'hint',text:'Add a phone or email for this customer before marking it won.'}):null,
-    h('label', { class: 'check' }, createAcct, 'Also create their FlowBuilt account (starts at Prospect)'), close);
+    h('label',{class:'check'},capacityVerified,'For lead subscriptions: verified fulfillment capacity and written renewal / credit terms'),h('label', { class: 'check' }, createAcct, 'Also create their FlowBuilt account (starts at Prospect)'), close);
   update();
   return wrap;
 }
 
 function callScript(l) {
-  const me = (state.dash?.user?.name || 'your name').split(' ')[0];
+  const me = 'FlowBuilt team';
   const q = l.quality?.data || {};
   return [
     `PREP: Check the source, named decision-maker, contact basis and do-not-contact status. Missing evidence is a question, never a sales claim.`,
@@ -335,7 +336,7 @@ function callScript(l) {
 }
 
 function exampleMessage(l) {
-  const me = (state.dash?.user?.name || 'Your name').split(' ')[0];
+  const me = 'FlowBuilt team';
   return `Subject: Website example${l ? ' for ' + l.name : ' from FlowBuilt'}\n\nHi${l?.contact_name ? ' ' + l.contact_name : ''},\n\nHere is a live website example you can explore:\n${WORKING_EXAMPLE}\n\nBefore recommending anything, I would like to understand how you handle new inquiries, quotes and appointments, and what you would like to improve. Are you looking for more customers, easier scheduling, better follow-up, or something else?\n\nIf it looks useful, would you be open to a short walkthrough focused on your business? We can confirm the scope, features and full price together before you decide.\n\n${me}\nFlowBuilt`;
 }
 
@@ -359,7 +360,7 @@ function exampleShare(l) {
 }
 
 function prospectCloseGuide(l) {
-  const me = (state.dash?.user?.name || 'your name').split(' ')[0];
+  const me = 'FlowBuilt team';
   const q = l.quality?.data || {};
   const focus = l.need === 'leads' ? 'bringing in the right jobs without overloading your schedule' : l.need === 'both' ? 'turning website inquiries into the right booked jobs' : 'making website inquiries, quotes and appointment requests easier to handle';
   const intro = `Hi, this is ${me} with FlowBuilt. Am I speaking with the person who handles the website or customer inquiries for ${l.name}? Is now a good time for a quick question? ${q.confirmed_need ? 'You mentioned: ' + q.confirmed_need + '. Is that still your priority?' : 'Would ' + focus + ' be useful to you, or is something else more important right now?'}`;
@@ -404,7 +405,7 @@ function prospectCloseGuide(l) {
 function fitCard(l) {
   const d = leadUI.data || {};
   const o = OFFERS[l.fit]; if (!o) return null;
-  const me = (state.dash?.user?.name || 'Your name').split(' ')[0];
+  const me = 'FlowBuilt team';
   const also = (l.fits || '').split(',').filter(Boolean).map(f => FIT_NAMES[f]).filter(Boolean);
   const hi = 'Hi' + (l.contact_name ? ' ' + l.contact_name.split(' ')[0] : '') + ',';
   const quote = l.fit === 'chillpros'
@@ -483,7 +484,7 @@ function botTop() {
 // Game plan + mini audit for one vetted prospect: why them, what to offer, how to reach them, when to follow up.
 function gamePlan(l, d) {
   if (l.kind !== 'prospect' || !l.target) return null;
-  const T = d.targetNames?.[l.target] || [], offer = T[2] || 'Start with the free Google check, then Get Found on Google ($249).';
+  const T = d.targetNames?.[l.target] || [], offer = T[2] || 'Start with the free Google check, then Get Found on Google ($399).';
   const why = [l.finding, l.target === 'new_business' ? 'New business: owners choose their website and tools in the first months.' : '', /tow|hvac|auto|mechanic|plumb|roof|electric/i.test(`${l.trade} ${l.category} ${l.name}`) ? 'Priority trade: calls are urgent, so a missed call is a lost job.' : ''].filter(Boolean);
   const audit = [
     ['Website', l.site_status === 'broken' ? 'Broken: ' + l.site_finding : l.site_status === 'outdated' ? 'Outdated: ' + l.site_finding : l.site_status === 'none' || !l.website ? 'No website found.' : l.site_status === 'ok' ? 'Works and looks current.' : 'Not checked yet.'],

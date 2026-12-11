@@ -1,31 +1,92 @@
 // Campaigns (owner): pick a campaign, see the leads it fits right now, and send. One click per lead opens your email
 // with the message filled in; the server can send automatically once an email sender is set up (RESEND_API_KEY).
 const WEB = 'flowhq-orpin.vercel.app/site';
-const SIG = '\n\nB.M., Founder, FlowBuilt';
+const SIG = '\n\nFlowBuilt team';
 const CAMPAIGNS = [
-  { id: 'broken', name: 'Broken website rescue', kind: 'email', targets: ['broken_site'], ad: 'D', offer: 'Website small fix $149 · Site Rescue $299',
-    steps: [{ subject: 'your website is down', body: 'Hi {first},\n\nI was looking up {business} and noticed {finding} Customers who search for you right now hit that page and call the next company on the list.\n\nI fix sites like this for service businesses. Most are back up within 2 business days, starting at $149. If it needs more, I\'ll tell you the price before I touch anything.\n\nWant me to send you a screenshot of what customers are seeing?' }] },
-  { id: 'nosite', name: 'No website? Get found', kind: 'email', targets: ['no_site'], ad: 'A', offer: 'Website Essentials $299 + $99/mo',
-    steps: [{ subject: 'quick question about {business}', body: 'Hi {first},\n\nI couldn\'t find a website for {business}, only your listing. When people search for {trade} in your area, most call whoever has a site they can request service from.\n\nI build websites for service businesses with a quote form and a phone alert for every request. Setup is $299 and it\'s $99 a month after that. No contract, and you see a design in your colors before you pay anything.\n\nWorth a 10-minute call this week?' }] },
-  { id: 'outdated', name: 'Outdated website audit', kind: 'email', targets: ['outdated_site'], ad: 'D', offer: 'Free website scan → $25 audit → Launch',
-    steps: [{ subject: 'something I noticed on your website', body: 'Hi {first},\n\nI took a look at your website and noticed {finding} On a phone, that\'s usually where people give up and call someone else.\n\nWant me to send you the 3 biggest problems I found, free? Just reply "yes" or grab it here: https://flowhq-orpin.vercel.app/site/audit.html#scan\n\nIf you\'d rather I just handle it, I can walk you through our plans instead.' }] },
-  { id: 'seeking', name: 'Fill open days (leads)', kind: 'email', targets: ['seeking'], ad: 'C', offer: 'Job leads: 10 for $49 · 20 a month for $89',
-    steps: [{ subject: 'saw you\'re looking for more work', body: 'Hi {first},\n\n{noticed}I saw {business} is looking for more customers. I find local job opportunities for {trade} businesses: homes and companies near you that show a recent sign they need your kind of work. Each comes with contact details and a line to open the call.\n\nTry 10 for $49, or get 20 a month (5 every Monday) for $89. They\'re researched opportunities, not guaranteed jobs, and bad contact details are replaced free.\n\nWant a free sample one first?' }] },
-  { id: 'newbiz', name: 'New business starter', kind: 'email', targets: ['new_business'], ad: 'A', offer: 'Essentials $299 + digital card $49',
-    steps: [{ subject: 'congrats on opening {business}', body: 'Hi {first},\n\n{noticed}Congrats on getting {business} going. The first few months are when people decide who they call, and most look you up online first.\n\nI can get you a professional website with a quote form and phone alerts for $299 setup and $99 a month. A digital business card with a QR code for your truck is $49.\n\nWant me to put together a free design so you can see it first?' }] },
-  { id: 'intro', name: 'Contractor intro (website not checked yet)', kind: 'email', targets: ['unchecked'], ad: 'F', offer: 'Free website scan · $25 audit · $99 Starter Pack',
-    steps: [{ subject: 'quick question for {business}', body: 'Hi {first},\n\n{noticed}I ran an HVAC company for years, and now I help {trade} businesses get more calls: a website customers can book from, a Google profile that shows up, and local job opportunities in your area.\n\nIf you want to know what\'s costing you calls right now, I\'ll scan your website free and send you the 3 biggest problems: https://flowhq-orpin.vercel.app/site/audit.html#scan\n\nOr just reply and tell me what\'s slowing you down. Happy to help either way.' }] },
+  {
+    "id": "google",
+    "name": "Google Business Profile optimization",
+    "kind": "email",
+    "targets": [
+      "good_site",
+      "seeking"
+    ],
+    "ad": "google",
+    "offer": "Google Business Profile optimization $399",
+    "steps": [
+      {
+        "subject": "A question about {business}",
+        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers Google Business Profile optimization for $399. 50% upfront and 50% on approval of agreed deliverables. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/visibility.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
+      }
+    ]
+  },
+  {
+    "id": "nosite",
+    "name": "Google optimization plus one-page website",
+    "kind": "email",
+    "targets": [
+      "no_site"
+    ],
+    "ad": "nosite",
+    "offer": "Google optimization plus one-page website $999",
+    "steps": [
+      {
+        "subject": "A question about {business}",
+        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers Google optimization plus one-page website for $999. 50% upfront and 50% on approval of agreed deliverables. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/websites.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
+      }
+    ]
+  },
+  {
+    "id": "refresh",
+    "name": "Website refresh or rebrand",
+    "kind": "email",
+    "targets": [
+      "outdated_site",
+      "broken_site"
+    ],
+    "ad": "refresh",
+    "offer": "Website refresh or rebrand $1499",
+    "steps": [
+      {
+        "subject": "A question about {business}",
+        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers Website refresh or rebrand for $1499. 50% upfront and 50% on approval of agreed deliverables. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/refresh.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
+      }
+    ]
+  },
+  {
+    "id": "audit",
+    "name": "Detailed business audit",
+    "kind": "email",
+    "targets": [
+      "unchecked"
+    ],
+    "ad": "audit",
+    "offer": "Detailed business audit $49",
+    "steps": [
+      {
+        "subject": "A question about {business}",
+        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers Detailed business audit for $49. 50% upfront and 50% on approval of agreed deliverables. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/start.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
+      }
+    ]
+  }
 ];
 const FOLLOW = [{ subject: 're: {subject}', body: 'Hi {first}, just making sure this didn\'t get buried. The short version: {short} I can fix it fast at a fixed price. Should I send details, or is now a bad time?' },
   { subject: 'closing the loop', body: 'Hi {first}, I won\'t keep filling your inbox. If {business} ever needs a website, Google profile help or more local work, the prices are all here: ' + WEB + '/pricing.html. Wishing you a busy season.' }];
 const POSTS = [
-  { id: 'fb', name: 'Facebook groups post', where: 'Local business owner and contractor groups. Read the rules; once a week at most.', text: 'Service business owners: quick free check you can do in 30 seconds.\n\nGoogle your own business name on your phone and tap your website. Does it load? Can you tap your phone number? Is there a way to ask for a quote?\n\nIf any of those is broken, you are losing calls to it. Comment or message me and I\'ll look at yours for free. I ran an HVAC company for years before building FlowBuilt, so I know what a missed call costs.' },
-  { id: 'li', name: 'Alignable / LinkedIn post', where: 'Your profile and local business groups.', text: 'I spent about 15 years in the service trades and ran my own HVAC company. When things got slow, I built the tools I wished I\'d had: a website customers can book from, simple quotes and pay links, and a way to find local businesses that need my kind of work.\n\nNow I set the same system up for other service businesses through FlowBuilt. Websites start at $299, and I\'ll scan your website free if you just want to know what\'s costing you calls.\n\nKnow a contractor or shop owner tired of missing calls? I\'d appreciate the intro. I also pay referral partners: ' + WEB + '/partners.html' },
-  { id: 'cl', name: 'Craigslist services ad', where: 'Services › Small biz ads, your city.', text: 'Websites for contractors and service businesses, from $299\n\nWebsite with a quote form and instant phone alerts for every request. Hosting included, month to month, no contract. Already have a site that\'s broken or slow? Fixes from $149. Not sure what you need? Get a free website scan showing what\'s costing you calls. Built by a former HVAC business owner. ' + WEB },
-  { id: 'nd', name: 'Nextdoor business post', where: 'Your Nextdoor business page.', text: 'Local service business owners: if your website is broken, out of date or doesn\'t exist, I can help this week. Fixes start at $149 and new websites at $299 with a quote form and phone alerts. I\'m a local former HVAC business owner, and I\'ll look at yours for free first. ' + WEB },
-  { id: 'partner', name: 'Referral partner email', where: 'Accountants, insurance agents, wrap shops, commercial real estate agents.', text: 'Subject: a referral fee for your service-business clients\n\nYou work with a lot of local service businesses, so I\'ll keep this short. I help contractors, tow companies and shops get a working website, show up on Google and get paid faster. I ran an HVAC company for years, so I speak their language.\n\nWhen a client you send signs up, I pay you $50 to $200 depending on the plan, after their first month clears. You never have to sell anything, just make the introduction.\n\nDetails and sign-up: ' + WEB + '/partners.html' + SIG },
+  {
+    "id": "free-check",
+    "name": "Free Google check",
+    "where": "Owned profiles or groups allowing offers. Owner review required.",
+    "text": "Is your Google business information accurate? FlowBuilt offers a free preliminary Google check. $0. Request yours: https://flowhq-orpin.vercel.app/site/audit.html#check"
+  },
+  {
+    "id": "referral",
+    "name": "15% referral reward",
+    "where": "Permission-based referral partners.",
+    "text": "Refer an eligible one-time service and receive 15% of eligible collected initial fees after full payment and the refund period. Exclusions apply. https://flowhq-orpin.vercel.app/site/partners.html"
+  }
 ];
-const ADS_URL = 'https://claude.ai/artifact/6j3gfdTZ8YAiaJDysiZAui';
+const ADS_URL = '/site/services.html';
 const campUI = { id: null, step: 1, offset: 0, note: '' };
 const fill = (tpl, l, extra = {}) => tpl.replace(/\{(\w+)\}/g, (_, k) => ({
   first: (l.contact_name || '').split(' ')[0] || 'there', business: l.name, trade: (l.trade || l.category || 'service').replace(/_/g, ' ').toLowerCase(),

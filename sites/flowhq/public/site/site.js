@@ -1,3 +1,11 @@
+// Carry non-sensitive campaign tags through the selected service into the inquiry record.
+const campaignTags = new URLSearchParams(location.search);
+const campaignKeys = ['utm_campaign','utm_source','utm_medium'];
+for (const a of document.querySelectorAll('a[href^="/site/"]')) {
+  const u = new URL(a.getAttribute('href'), location.origin);
+  for (const key of campaignKeys) { const value = campaignTags.get(key); if (value && /^[a-z0-9_-]{1,60}$/i.test(value)) u.searchParams.set(key,value); }
+  a.href = u.pathname + u.search + u.hash;
+}
 // Thank-you banner after Square checkout (?paid=launch).
 if (new URLSearchParams(location.search).get('paid')) {
   const b = document.getElementById('paid-banner');
@@ -10,7 +18,7 @@ const status = document.getElementById('book-status');
 const day = form.elements.day;
 const plan = new URLSearchParams(location.search).get('plan');
 if (plan && form.elements.about) {
-  const pick = { gfog: 'google', founding: 'google', package: 'website', refresh: 'website', fresh: 'fresh', custom: 'custom', leads: 'leads' }[plan];
+  const pick = { visibility: 'google', websites: 'website', fivepage: 'website', 'command-center': 'custom', audit: 'unsure', gfog: 'google', founding: 'google', package: 'website', refresh: 'website', fresh: 'fresh', custom: 'custom', leads: 'leads' }[plan];
   if (pick && form.elements.want?.tagName === 'SELECT') form.elements.want.value = pick;
   form.elements.about.value = 'Interested in: ' + plan.replace(/[^a-z_]/g, '') + '\n';
   if(plan==='leads' && form.elements.leads_requested)form.elements.leads_requested.checked=true;
@@ -21,7 +29,7 @@ if (day) day.min = tomorrow.toISOString().slice(0, 10);
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form));
-  data.about=[String(data.about||'').slice(0,1100), data.trade_area?'Trade and service area: '+String(data.trade_area).slice(0,200):'', data.leads_requested==='yes'?'Lead availability requested: yes (confirm trade, area and availability).':''].filter(Boolean).join('\n');
+  data.about=[String(data.about||'').slice(0,900), campaignKeys.map(k=>{const v=campaignTags.get(k);return v&&/^[a-z0-9_-]{1,60}$/i.test(v)?k+': '+v:''}).filter(Boolean).join(' / '), data.trade_area?'Trade and service area: '+String(data.trade_area).slice(0,200):'', data.leads_requested==='yes'?'Lead availability requested: yes (confirm trade, area and availability).':''].filter(Boolean).join('\n');
   status.className = 'status';
   if (!data.name.trim() || !data.business.trim()) { status.textContent = 'Add your name and business name.'; status.classList.add('bad'); return; }
   if (!data.phone.replace(/\D/g, '') && !data.email.includes('@')) { status.textContent = 'Add a phone number or email so we can reach you.'; status.classList.add('bad'); return; }

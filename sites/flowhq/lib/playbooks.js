@@ -1,6 +1,6 @@
 // FlowBuilt one-button delivery: what each offer includes, the steps, and the drafts the app writes for you.
 // Pure functions (no database, no network) so they can be tested anywhere.
-// Each step says WHO does it: auto = the app already did it, you = Brae, client = the business owner.
+// Each step says WHO does it: auto = the app already did it, you = the owner, client = the business owner.
 // Rules baked in (Dec 2026, see the delivery playbook doc):
 // - We work as a Manager on the client's Google profile. Never their password. Owners keep ownership.
 // - Verification is done by the owner with Google; we can't do it for them.
@@ -10,11 +10,11 @@
 
 export const OFFERS = {
   gcheck: { name: 'Free Google check', price: 0, label: 'Free', due: 1, mins: 15, monthly: false },
-  gfound: { name: 'Get Found on Google', price: 249, founding: 149, foundingSpots: 5, label: '$249 ($149 founding)', due: 3, mins: 120, monthly: false },
-  package: { name: 'Get Found Package', price: 750, label: '$750', due: 7, mins: 300, monthly: false },
-  refresh: { name: 'Website Refresh', price: 1200, label: '$1,200', due: 10, mins: 600, monthly: false },
-  fresh: { name: 'Keep It Fresh', price: 149, label: '$149/mo', due: 30, mins: 60, monthly: true },
-  care: { name: 'Site Care', price: 59, label: '$59/mo', due: 30, mins: 30, monthly: true },
+  gfound: { name: 'Get Found on Google', price: 399, founding: 399, foundingSpots: 0, label: '$399', due: 3, mins: 120, monthly: false },
+  package: { name: 'Get Found Package', price: 999, label: '$999', due: 7, mins: 300, monthly: false },
+  refresh: { name: 'Website Refresh', price: 1499, label: '$1,499', due: 10, mins: 600, monthly: false },
+  fresh: { name: 'Keep It Fresh', price: 249, label: '$249/mo', due: 30, mins: 60, monthly: true },
+  care: { name: 'Site Care', price: 89, label: '$89/mo', due: 30, mins: 30, monthly: true },
 };
 
 // Square product names (lib/square.js) -> offer key.
@@ -57,7 +57,7 @@ export function checkReport(info, answers = {}, foundingLeft = 0) {
   else if (!fixes.has('gfound') && fixes.has('package')) offer = 'package';
   else if (!misses.length && Object.values(answers).includes('yes')) offer = 'fresh';
   const o = OFFERS[offer];
-  const price = offer === 'gfound' && foundingLeft > 0 ? `${money(o.founding)} (founding price, ${foundingLeft} spot${foundingLeft === 1 ? '' : 's'} left; regular ${money(o.price)})` : offer === 'gfound' ? money(o.price) : o.label;
+  const price = offer === 'gfound' && o.foundingSpots > 0 && foundingLeft > 0 ? `${money(o.founding)} (founding price, ${foundingLeft} spot${foundingLeft === 1 ? '' : 's'} left; regular ${money(o.price)})` : offer === 'gfound' ? money(o.price) : o.label;
   const w = ok => CHECKS.filter(c => ok(answers[c.id])).reduce((s, c) => s + c.weight, 0);
   const asked = w(a => a === 'yes' || a === 'no');
   const score = asked ? Math.round(100 * w(a => a === 'yes') / asked) : 0;
@@ -75,7 +75,7 @@ export function checkReport(info, answers = {}, foundingLeft = 0) {
     '',
     'I work as a manager on your Google profile, so you never share your password and you stay the owner. No guarantees on rankings, but these are the things Google says it looks at: relevance, distance and prominence.',
     '',
-    `Brae, FlowBuilt · (210) 904-9306 · chillprostx@gmail.com`,
+    `FlowBuilt team · (210) 904-9306 · chillprostx@gmail.com`,
   ].join('\n');
   return { score, top: top.map(c => c.id), offer, price, text };
 }
@@ -199,7 +199,7 @@ export function buildJob(offer, info, today, answers) {
     S('auto', 'One-page website generated from the FlowBuilt template (opens in Website Builder)', 0),
     S('you', 'Fill the [placeholders] with their real info; never invent reviews or licenses', 30),
     S('client', 'Client approves the page (two rounds of changes included)', 0),
-    S('you', 'Put it live: client\'s domain or a free subdomain; connect the quote form to your alerts', 45, 'Hosting after launch: Site Care $59/mo, or hand them the file.'),
+    S('you', 'Put it live: client\'s domain or a free subdomain; connect the quote form to your alerts', 45, 'Hosting after launch: Site Care $89/mo, or hand them the file.'),
     S('you', 'Link the site on their Google profile; test call, text and form on a phone', 10),
     ...GBP_CORE(d).slice(-2)];
   if (offer === 'refresh') steps = [
@@ -213,7 +213,7 @@ export function buildJob(offer, info, today, answers) {
     S('you', 'Build out up to 5 pages, two rounds of changes', 240),
     S('you', 'Launch: point the domain, keep old page addresses working (redirects), test forms', 45),
     S('you', 'Update the website link on their Google profile', 3),
-    S('you', 'Send before/after and tap Mark delivered. Offer Site Care $59/mo + Keep It Fresh $149/mo', 10),
+    S('you', 'Send before/after and tap Mark delivered. Offer Site Care $89/mo + Keep It Fresh $249/mo', 10),
   ];
   if (offer === 'fresh' || offer === 'care') steps = [
     S('you', 'Monthly payment set up (Square subscription link) before the first month', 2),

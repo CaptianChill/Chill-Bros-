@@ -209,3 +209,8 @@ h1,h2,h3,.h1-sm,.plan .amt,.price .amt{font-family:Manrope,'Segoe UI',system-ui,
 .faq details p{color:var(--sub);margin:0 0 16px}
 @media(max-width:860px){.section{padding:40px 0}.cream{padding:32px 18px;margin:20px 0}.grid .card{padding:18px}.grid{gap:10px}.slim{padding:14px 16px}}
 .form .lead-option{display:flex;align-items:flex-start;gap:10px;font-weight:500}.form .lead-option input{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;padding:0;accent-color:var(--accent)}
+
+/* National service selection: preserve existing brand tokens. */
+.needs{margin-bottom:48px}.need-card{display:flex;flex-direction:column;text-decoration:none;color:var(--text);min-height:220px;gap:12px}.need-card h2{font-size:22px;line-height:1.3;margin:0}.need-card>span:last-child{margin-top:auto;color:var(--accent)}.need-card:hover,.need-card:focus-visible{outline:2px solid var(--accent)}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:12px;border-bottom:1px solid var(--line)}.table-scroll{overflow-x:auto}details{padding:16px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700}@media(max-width:600px){.hero{padding:42px 0 32px}.hero h1{font-size:36px}.needs{grid-template-columns:1fr}.need-card{min-height:150px}.bar .logo img{max-width:150px}table{font-size:14px}}
+
+.example-desktop,.example-mobile{max-width:100%;height:auto}.example-mobile{max-height:420px}figure{margin:0}figcaption{font-size:14px;color:var(--sub)}

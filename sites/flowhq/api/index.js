@@ -1,3 +1,4 @@
+import {CURRENT_PLANS} from '../lib/retail.js';
 // FlowBuilt web API. Ported from the local review app (desktop/server.mjs) to Vercel + Neon Postgres.
 // Every route, permission rule and stage gate matches the local version.
 import { licenseBot, mapBot, permitsBot, MARKETS } from '../lib/lead-bots.js';
@@ -91,14 +92,6 @@ const cleanDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) :
 const nextFor = (stage, given) => cleanDate(given) || (NEXT_DAYS[stage] ? plusDays(NEXT_DAYS[stage]) : null);
 const logMove = (id, from, to) => from === to ? null : q('INSERT INTO lead_moves(lead_id,from_stage,to_stage) VALUES($1,$2,$3)', id, from || '', to);
 // Prices in whole dollars. Rep commission: 20% of setup or one-time, 15% of monthly (first 12 months).
-const CURRENT_PLANS = [
-  { id: 'gfound', group: 'google', name: 'Get Found on Google', setup: 249, monthly: 0, note: 'Google listing fixed. Done in 2 to 3 business days.' },
-  { id: 'gfound_founding', group: 'google', name: 'Get Found on Google · founding', setup: 149, monthly: 0, founding: 5, note: 'First 5 clients, in exchange for case-study permission. Never for a review.' },
-  { id: 'package', group: 'site', name: 'Get Found Package', setup: 750, monthly: 0, note: 'Google fix + one-page website. About 1 week.' },
-  { id: 'refresh', group: 'site', name: 'Website Refresh', setup: 1200, monthly: 0, note: 'Up to 5 pages. About 2 weeks.' },
-  { id: 'fresh', group: 'monthly', name: 'Keep It Fresh', setup: 0, monthly: 149, note: 'Weekly posts, review replies, monthly report. Cancel any time.' },
-  { id: 'care', group: 'monthly', name: 'Site Care', setup: 0, monthly: 59, note: 'For websites we built: hosting, checks, small edits.' },
-];
 // Older offers (before Dec 7, 2026). Kept so past sales still show their plan name; hidden from the sale picker.
 const OLD_PLANS = [
   { id: 'software', group: 'website', name: 'Software', setup: 0, monthly: 59, note: 'The FlowBuilt app only. For a business that already has a site. Regular $79/mo.' },
@@ -123,7 +116,7 @@ const OLD_PLANS = [
   { id: 'leads_pro', group: 'leads', name: 'Leads Pro', setup: 0, monthly: 199, note: '40 leads a month, 10 every Monday, max 3 buyers per lead.' },
   { id: 'fix_monthly', group: 'leads', name: 'Leads Monthly', setup: 0, monthly: 129, note: '20 leads a month, 5 every Monday, max 3 buyers per lead.' },
 ];
-const PLANS = [...CURRENT_PLANS, ...OLD_PLANS.map(p => ({ ...p, group: 'retired' })),
+const PLANS = [...CURRENT_PLANS, ...OLD_PLANS.filter(p=>!CURRENT_PLANS.some(c=>c.id===p.id)).map(p => ({ ...p, group: 'retired' })),
   { id: 'custom', group: 'custom', name: 'Custom price', setup: null, monthly: null, note: 'Enter what they actually agreed to pay.' },
 ];
 const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -232,7 +225,7 @@ UPDATE leads l SET fit=y.f, fits=y.fs, benefit=y.b FROM y WHERE y.id=l.id AND (l
 // Industry bonus: very high = towing, HVAC, auto repair, mobile mechanics; high = plumbing, roofing, electrical, detailing, landscaping, cleaning.
 const INDUSTRY_BONUS = `CASE WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(tow|wrecker|roadside|hvac|air cond|heating|cooling|refrigerat|auto|car.repair|mechanic|tyre|tire)' THEN 5
   WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(plumb|roof|electric|detail|landscap|lawn|garden|clean)' THEN 2 ELSE 0 END`;
-export const TARGETS = { broken_site: ['Broken website', 95, 'Get Found Package ($750): Google fix + a one-page site that works. Bigger site: Website Refresh ($1,200).'], no_site: ['No website', 92, 'Get Found on Google ($249), or the Get Found Package ($750) with a one-page site.'], outdated_site: ['Outdated website', 87, 'Website Refresh ($1,200), or start with the $249 Google fix. Free Google check first if unsure.'], seeking: ['Looking for customers', 84, 'Get Found on Google ($249), then Keep It Fresh ($149/mo).'], new_business: ['Newly opened', 78, 'Get Found on Google ($249) to set the listing up right from day one.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the free Google check.'], good_site: ['Good website already', 15, 'Get Found on Google ($249) if the listing is weak, then Keep It Fresh ($149/mo).'] };
+export const TARGETS = { broken_site: ['Broken website', 95, 'Get Found Package ($999): Google fix + a one-page site that works. Bigger site: Website Refresh ($1,499).'], no_site: ['No website', 92, 'Get Found on Google ($399), or the Get Found Package ($999) with a one-page site.'], outdated_site: ['Outdated website', 87, 'Website Refresh ($1,499), or start with the $399 Google fix. Free Google check first if unsure.'], seeking: ['Looking for customers', 84, 'Get Found on Google ($399), then Keep It Fresh ($249/mo).'], new_business: ['Newly opened', 78, 'Get Found on Google ($399) to set the listing up right from day one.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the free Google check.'], good_site: ['Good website already', 15, 'Get Found on Google ($399) if the listing is weak, then Keep It Fresh ($249/mo).'] };
 export const TARGET_SQL = `
 WITH t AS (SELECT id, CASE
     WHEN kind<>'prospect' OR fit IN ('chillpros','job') THEN ''
@@ -468,10 +461,10 @@ async function squareWebhook(req, url) {
   if (!product) return { ignored: true };
   const cents = Number(p.amount_money?.amount || 0);
   const before = await one('SELECT status FROM payments WHERE id=$1', p.id);
-  await q(`INSERT INTO payments(id,kind,product,amount_cents,status,buyer_email,note) VALUES($1,'payment',$2,$3,$4,$5,$6)
-    ON CONFLICT(id) DO UPDATE SET status=$4,amount_cents=$3,buyer_email=CASE WHEN $5='' THEN payments.buyer_email ELSE $5 END,updated_at=to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
+  const recorded=await q(`INSERT INTO payments(id,kind,product,amount_cents,status,buyer_email,note) VALUES($1,'payment',$2,$3,$4,$5,$6)
+    ON CONFLICT(id) DO UPDATE SET status=$4,amount_cents=$3,buyer_email=CASE WHEN $5='' THEN payments.buyer_email ELSE $5 END,updated_at=to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS"Z"') WHERE payments.status<>'COMPLETED' OR $4<>'COMPLETED' RETURNING id`,
     p.id, product, cents, clean(p.status, 30), clean(p.buyer_email_address || '', 200), clean(note, 300));
-  if (p.status === 'COMPLETED' && before?.status !== 'COMPLETED') {
+  if (recorded.length && p.status === 'COMPLETED' && before?.status !== 'COMPLETED') {
     await event(null, 'payment', `Paid: ${product} $${(cents / 100).toFixed(2)}`, 1, 'owner');
     await alertOwner(`${product}: $${(cents / 100).toFixed(2)} paid${p.buyer_email_address ? ' by ' + p.buyer_email_address : ''}. Open FlowBuilt > Payments.`, 'FlowBuilt sale');
   }
@@ -565,7 +558,7 @@ export default async function handler(req, res) {
         const lead = await one(`INSERT INTO leads(kind,name,contact_name,phone,email,website,address,lane,need,stage,source_system,source_ref,summary,notes,created_at,updated_at)
           VALUES('prospect',$1,$2,$3,$4,$5,$6,'hot','google','new','website_form',$7,$8,$9,now()::text,now()::text) RETURNING id`,
           business, name, phone, email, site, city, 'gcheck-' + randomBytes(6).toString('hex'),
-          `Asked for a FREE Google check (${city}). Send the 3 things costing them calls within 1 business day, then offer Get Found on Google ($249, founding $149).`, about);
+          `Asked for a FREE Google check (${city}). Send the 3 things costing them calls within 1 business day, then offer Get Found on Google ($399; no automatic discount).`, about);
         await event(null, 'lead_request', `Free Google check request: ${business} (${name}), ${city}`, 1, 'owner');
         await alertOwner(`New FREE Google check request: ${business} in ${city}. Open your FlowBuilt Lead Hub.`, 'FlowBuilt free Google check');
         await runGrader('booking', false);
@@ -1000,6 +993,8 @@ export default async function handler(req, res) {
       if (l.stage === 'closed') fail(409, 'This lead is already closed.');
       if(!String(l.phone||'').replace(/\D/g,'')&&!String(l.email||'').includes('@'))fail(409,'Add a phone or email for this customer before marking it won.');
       const plan = PLANS.find(p => p.id === b.plan) || fail(400, 'Pick what they are paying for.');
+      if(plan.group==='retired')fail(409,'This offer is retired. Use current retail or an approved custom quote that honors an accepted agreement.');
+      if(plan.id.endsWith('_subscription')&&b.fulfillment_capacity_verified!==true)fail(409,'Verify fulfillment capacity and written renewal / credit terms before a lead subscription.');
       const setup = plan.id === 'custom' ? dollarsToCents(b.setup) : plan.setup * 100;
       const monthly = plan.id === 'custom' ? dollarsToCents(b.monthly) : plan.monthly * 100;
       if (plan.founding) { const { n } = await one("SELECT count(*)::int n FROM leads WHERE stage='closed' AND plan=$1", plan.id); if (n >= plan.founding) fail(409, 'All founding spots for this plan are taken. Pick the standard price.'); }
