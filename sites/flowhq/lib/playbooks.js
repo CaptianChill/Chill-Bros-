@@ -75,7 +75,7 @@ export function checkReport(info, answers = {}, foundingLeft = 0) {
     '',
     'I work as a manager on your Google profile, so you never share your password and you stay the owner. No guarantees on rankings, but these are the things Google says it looks at: relevance, distance and prominence.',
     '',
-    `FlowBuilt team · (210) 904-9306 · chillprostx@gmail.com`,
+    `FlowBuilt team · (210) 816-1372 · chillprostx@gmail.com`,
   ].join('\n');
   return { score, top: top.map(c => c.id), offer, price, text };
 }

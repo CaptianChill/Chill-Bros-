@@ -3,7 +3,7 @@ import os
 D = os.path.join(os.path.dirname(__file__), '..', 'public', 'site')
 NAV = [('/site/', 'Home'), ('/site/pricing.html', 'Pricing'), ('/site/services.html', "What's included"), ('/site/work.html', 'Our work'), ('/site/about.html', 'About')]
 LIVE = 'https://sa-ppf-wrap-quotes.vercel.app/vperformance'
-PHONE, TEL = '(210) 904-9306', 'tel:+12109049306'
+PHONE, TEL = '(210) 816-1372', 'tel:+12108161372'
 
 def page(file, title, desc, body, active):
     nav = ''.join(f'<a href="{h}"{" aria-current=page" if h == active else ""}>{t}</a>' for h, t in NAV)
