@@ -1,0 +1,112 @@
+[
+  {
+    "id": "AD-01",
+    "problem": "Hard to find on Google?",
+    "solution": "See what needs attention.",
+    "price": "$0",
+    "cta": "Request your free Google check",
+    "url": "https://flowhq-orpin.vercel.app/site/audit.html?utm_source=organic&utm_medium=social&utm_campaign=AD-01#check",
+    "status": "draft-owner-review",
+    "limits": "Free preliminary review; no ranking guarantee."
+  },
+  {
+    "id": "AD-02",
+    "problem": "Unsure what to improve first?",
+    "solution": "Get a detailed business audit.",
+    "price": "$49",
+    "cta": "Request your business audit",
+    "url": "https://flowhq-orpin.vercel.app/site/business-audit.html?utm_source=organic&utm_medium=social&utm_campaign=AD-02",
+    "status": "draft-owner-review",
+    "limits": "Documented findings and priorities. 50% upfront; 50% on approval."
+  },
+  {
+    "id": "AD-03",
+    "problem": "Have a website. Need better visibility?",
+    "solution": "Improve your Google Business Profile.",
+    "price": "$399",
+    "cta": "Discuss Google optimization",
+    "url": "https://flowhq-orpin.vercel.app/site/visibility.html?utm_source=organic&utm_medium=social&utm_campaign=AD-03",
+    "status": "draft-owner-review",
+    "limits": "50% upfront; 50% on approval. Google profile itself is free."
+  },
+  {
+    "id": "AD-04",
+    "problem": "No professional website?",
+    "solution": "Google optimization + one-page website.",
+    "price": "$999",
+    "cta": "Discuss your website",
+    "url": "https://flowhq-orpin.vercel.app/site/websites.html?utm_source=organic&utm_medium=social&utm_campaign=AD-04",
+    "status": "draft-owner-review",
+    "limits": "50% upfront; 50% on approval. Scope agreed in writing."
+  },
+  {
+    "id": "AD-05",
+    "problem": "Your website needs improvement?",
+    "solution": "Make your existing website easier to use.",
+    "price": "$1,499",
+    "cta": "Discuss your website refresh",
+    "url": "https://flowhq-orpin.vercel.app/site/refresh.html?utm_source=organic&utm_medium=social&utm_campaign=AD-05",
+    "status": "draft-owner-review",
+    "limits": "50% upfront; 50% on approval. Scope agreed in writing."
+  },
+  {
+    "id": "AD-06",
+    "problem": "Need room for all your services?",
+    "solution": "Build a five-page business website.",
+    "price": "$1,799",
+    "cta": "Discuss your five-page website",
+    "url": "https://flowhq-orpin.vercel.app/site/five-page-website.html?utm_source=organic&utm_medium=social&utm_campaign=AD-06",
+    "status": "draft-owner-review",
+    "limits": "50% upfront; 50% on approval. Extra pages $125 each."
+  },
+  {
+    "id": "AD-07",
+    "problem": "Need relevant inquiries?",
+    "solution": "Match opportunities to your service area.",
+    "price": "From $15",
+    "cta": "Check inquiry availability",
+    "url": "https://flowhq-orpin.vercel.app/site/standard-inquiries.html?utm_source=organic&utm_medium=social&utm_campaign=AD-07",
+    "status": "draft-owner-review",
+    "limits": "Availability and permission verified before sale. No sales guarantee."
+  },
+  {
+    "id": "AD-08",
+    "problem": "Need a qualified exclusive opportunity?",
+    "solution": "Ask about verified exclusive leads.",
+    "price": "From $35",
+    "cta": "Check verified lead availability",
+    "url": "https://flowhq-orpin.vercel.app/site/exclusive-leads.html?utm_source=organic&utm_medium=social&utm_campaign=AD-08",
+    "status": "draft-owner-review",
+    "limits": "Qualification, permission and one-business assignment required."
+  },
+  {
+    "id": "AD-09",
+    "problem": "Need a confirmed appointment?",
+    "solution": "Ask about premium secured appointments.",
+    "price": "From $65",
+    "cta": "Check appointment availability",
+    "url": "https://flowhq-orpin.vercel.app/site/secured-appointments.html?utm_source=organic&utm_medium=social&utm_campaign=AD-09",
+    "status": "draft-owner-review",
+    "limits": "Customer confirmation and receiving-business acceptance required."
+  },
+  {
+    "id": "AD-10",
+    "problem": "Losing track of leads and follow-ups?",
+    "solution": "Plan your owner command center.",
+    "price": "Custom quote",
+    "cta": "Request a workflow demonstration",
+    "url": "https://flowhq-orpin.vercel.app/site/command-center.html?utm_source=organic&utm_medium=social&utm_campaign=AD-10",
+    "status": "draft-owner-review",
+    "limits": "Customer-specific features and integrations require scope and testing."
+  },
+  {
+    "id": "AD-11",
+    "problem": "Know an owner who needs help?",
+    "solution": "Refer an eligible one-time service.",
+    "price": "15% reward",
+    "cta": "See referral terms",
+    "url": "https://flowhq-orpin.vercel.app/site/partners.html?utm_source=organic&utm_medium=social&utm_campaign=AD-11",
+    "status": "draft-owner-review",
+    "limits": "Eligible collected initial service fees only; paid after clearance and refund period. Exclusions apply."
+  }
+]
