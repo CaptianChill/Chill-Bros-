@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlatformLogo } from "@/components/platform-logo";
 import { ArrowRight, CalendarCheck, ShieldCheck, MapPin, Snowflake, Flame, Utensils, Wrench } from "lucide-react";
 
 import { BookingForm, type SlotOption } from "@/components/autopilot/booking-form";
@@ -109,18 +110,21 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
             <path d="M110 8h67v57l26 8 19-7 22 17 42 3 8 32-24 33-32 16-22 27-12 38-23-9-26-48-26-29-26 10-30-28-35-32 72-1Z" stroke="#9CCBFF" strokeWidth="3"/>
             <circle cx="179" cy="170" r="7" fill="#9CCBFF"/><circle cx="179" cy="170" r="15" stroke="#9CCBFF"/>
           </svg>
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#9CCBFF]"><MapPin size={16}/> San Antonio · Texas</p>
+          <div className="mb-5 flex items-center gap-4 sm:float-right sm:ml-6 sm:mb-2"><PlatformLogo className="h-28 w-32 object-contain sm:h-44 sm:w-48" decorative /></div>
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#9CCBFF]"><MapPin size={16}/> San Antonio · Austin · Texas</p>
           <h1 className="mt-4 max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-6xl">Keeping the Alamo City running.</h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">Local HVAC, refrigeration and commercial kitchen equipment service. From your home to your restaurant, get expert help without the runaround.</p>
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">Texas-based HVAC, refrigeration, ice machine and commercial kitchen equipment service. From your home to your restaurant, keep your equipment running.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a href="#schedule-service" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#1F6FEB] px-5 py-3 font-bold text-white">Book service <ArrowRight size={18}/></a>
-            <a href="#services" className="inline-flex min-h-12 items-center rounded-xl border border-white/40 px-5 py-3 font-semibold text-white">Explore services</a>
+            <a href="tel:+12108161372" className="inline-flex min-h-12 items-center rounded-xl border border-white/40 px-5 py-3 font-semibold text-white">Call 210-816-1372</a>
+            <a href="sms:+12108161372" className="inline-flex min-h-12 items-center rounded-xl border border-white/40 px-5 py-3 font-semibold text-white">Text us</a>
           </div>
-          <p className="mt-6 text-sm font-semibold text-[#9CCBFF]">Homes · Restaurants · Commercial properties</p>
+          <p className="mt-6 text-sm font-semibold text-[#9CCBFF]">Repair · Maintenance · Installation</p>
         </section>
         <div className="grid gap-3 sm:grid-cols-3">
-          {[{Icon:MapPin,title:"Local service",detail:"San Antonio and surrounding areas"},{Icon:ShieldCheck,title:"Clear written quotes",detail:"Approve repairs before work begins"},{Icon:CalendarCheck,title:"Online scheduling",detail:"Choose from actual available times"}].map(({Icon,title,detail})=><div key={title} className="flex items-start gap-3 rounded-2xl border border-[#B9CBE3] bg-white p-4"><Icon className="mt-1 shrink-0 text-[#1F6FEB]" size={22}/><div><h2 className="font-bold text-[#0B1220]">{title}</h2><p className="text-sm text-[#3D5170]">{detail}</p></div></div>)}
+          {[{Icon:MapPin,title:"Local service",detail:"San Antonio, Austin and surrounding areas"},{Icon:ShieldCheck,title:"Clear written quotes",detail:"Approve repairs before work begins"},{Icon:CalendarCheck,title:"Online scheduling",detail:"Choose from actual available times"}].map(({Icon,title,detail})=><div key={title} className="flex items-start gap-3 rounded-2xl border border-[#B9CBE3] bg-white p-4"><Icon className="mt-1 shrink-0 text-[#1F6FEB]" size={22}/><div><h2 className="font-bold text-[#0B1220]">{title}</h2><p className="text-sm text-[#3D5170]">{detail}</p></div></div>)}
         </div>
+        <nav aria-label="Customer services" className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-[#B9CBE3] pb-4 text-sm font-bold text-[#1452C2]"><a href="#services">Services</a>{campaignActive ? <a href="#offers">Coupons</a> : null}<a href="#maintenance">Maintenance</a><a href="#schedule-service">Book online</a><Link href="/my">Customer account</Link></nav>
         <section id="services" className="scroll-mt-6">
           <p className="text-xs font-bold uppercase tracking-widest text-[#1452C2]">One local service team</p>
           <h2 className="mt-2 text-3xl font-bold text-[#0B1220]">What can we help you with?</h2>
@@ -145,6 +149,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           <div className="mb-4"><p className="text-xs font-bold uppercase tracking-widest text-[#1452C2]">Book online</p><h2 className="mt-2 text-3xl font-bold text-[#0B1220]">Let's get you scheduled.</h2><p className="mt-2 text-[#3D5170]">Choose an available appointment, tell us what you need and receive confirmation. No account needed.</p></div>
           <Card><BookingForm key={initialService + ":" + initialCoupon + ":" + (prefill.propertyType ?? "")} slots={slots} prefill={prefill} refParam={ref} feeNote={feeNote} hoodActive={settings.hood_cleaning_active} initialService={initialService} initialCoupon={initialCoupon} campaignActive={campaignActive}/></Card>
         </section>
+        <section className="rounded-2xl border border-[#B9CBE3] bg-white p-5"><h2 className="text-xl font-bold text-[#0B1220]">Serving the heart of Texas</h2><p className="mt-2 text-[#3D5170]">Chill Pros serves San Antonio, Austin and surrounding communities. Appointment availability depends on location and technician scheduling. For urgent equipment issues or help finding an appointment, call <a className="font-bold text-[#1452C2]" href="tel:+12108161372">210-816-1372</a>.</p></section>
         <section className="rounded-2xl border border-[#B9CBE3] bg-white p-5"><h2 className="text-xl font-bold text-[#0B1220]">Already a Chill Pros customer?</h2><p className="mt-2 text-[#3D5170]">Access your equipment, service history, invoices and maintenance agreements in one place.</p><Link href="/my" className="mt-4 inline-flex font-bold text-[#1452C2]">Open your customer account →</Link></section>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#B9CBE3] bg-white p-3 shadow-lg sm:hidden"><a href="#schedule-service" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1F6FEB] font-bold text-white">Book service <ArrowRight size={18}/></a></div>
