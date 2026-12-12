@@ -123,8 +123,8 @@ export function draftInboundNudge(lead: { name: string | null }, nudgeNumber: nu
 export async function draftColdEmail(settings: PlaybookSettings, prospect: { business_name: string; city: string | null; service_line: string | null; signal_summary: string | null; contact_name: string | null }, step: number): Promise<Draft> {
   const label = serviceLabel(prospect.service_line, settings);
   const stepGoal = [
-    "First touch. Introduce Chill Pros in one line, name one specific pain this kind of business has with " + label + ", and offer a simple next step: book a service call or a maintenance visit.",
-    "Second touch, 3 days later, brief. Different angle: preventive maintenance and backup coverage when their current vendor is busy. One or two short paragraphs.",
+    "First touch. Introduce Chill Pros in one line as the local tech to call the day equipment goes down: walk-in coolers or freezers not holding temperature, ice machines not making ice, ovens and fryers out. Name the cost of that day (product lost, sales lost, a failed inspection) in plain words, say we come out same day when the schedule allows, and ask them to keep our number (in the signature) for that day. Mention the new-customer offer once.",
+    "Second touch, 3 days later, brief. Different angle: being their backup or emergency call when their current company can't come today, and preventive maintenance so it doesn't happen. One or two short paragraphs.",
     "Final touch, brief and polite. Say this is the last note, leave the booking link for when they need it.",
   ][Math.min(step, 2)];
   const task = `Write a cold email from Chill Pros to a local business that has never worked with us.

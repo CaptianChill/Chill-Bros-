@@ -210,7 +210,7 @@ export async function runCold(client: Client, settings: AutopilotSettings, allow
   const [{ data: prospects, error: prospectError }, { data: customers, error: customerError }] = await Promise.all([
     client
       .from("chillbros_revenue_prospects")
-      .select("id,business_name,city,service_line,signal_summary,contact_name,contact_email,outreach_step,outreach_last_at,score,sales_status")
+      .select("id,business_name,city,category,service_line,signal_summary,contact_name,contact_email,outreach_step,outreach_last_at,score,sales_status")
       .eq("do_not_contact", false)
       .eq("outreach_done", false)
       .gte("score", COLD_MIN_SCORE)
@@ -223,6 +223,11 @@ export async function runCold(client: Client, settings: AutopilotSettings, allow
   ]);
   if (prospectError || customerError || prospects === null || customers === null) throw new Error("Cold outreach eligibility could not be verified; sending blocked.");
   const customerEmails = new Set((customers ?? []).flatMap((c) => String(c.email).toLowerCase().split(/[,;\s]+/)));
+  // Owner priority: operating restaurants and kitchens (where a down walk-in or ice machine is an emergency)
+  // before new builds and remodels. Sequences already started still finish first.
+  (prospects ?? []).sort((a, b) => (Number(b.outreach_step ?? 0) - Number(a.outreach_step ?? 0))
+    || (Number(a.category === "opening_remodel") - Number(b.category === "opening_remodel"))
+    || (Number(b.score ?? 0) - Number(a.score ?? 0)));
   const used = { cold_kitchen: 0, cold_office: 0 };
   const seenEmails = new Set<string>();
   let sent = 0;
@@ -334,7 +339,8 @@ export async function runAutopilot(now = new Date()): Promise<AutopilotRun> {
     const sendNow = !!settings.cold_send_now_until && new Date(settings.cold_send_now_until).getTime() > now.getTime();
     const room = Math.max(0, settings.cold_daily_cap - sentToday);
     const kitchen = sendNow ? room : batchSize({ lane: "cold_kitchen", ...common });
-    const office = sendNow ? 0 : batchSize({ lane: "cold_office", ...common });
+    // Owner focus (2026-12-11): restaurants and kitchens only; offices and clinics are paused.
+    const office = 0;
     if (sendNow) run.notes.push("Owner send-now override: cold window skipped.");
     // Both lanes share one daily cap.
     run.cold = await runCold(client, settings, { cold_kitchen: Math.min(kitchen, room), cold_office: Math.min(office, Math.max(0, room - kitchen)) }).catch((e) => { console.error("[autopilot] cold outreach failed", e); return 0; });

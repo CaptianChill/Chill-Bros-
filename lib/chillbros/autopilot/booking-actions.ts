@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { sendCompanyEmail } from "@/lib/chillbros/approval-notifications";
+import { notifyOwner } from "@/lib/chillbros/notify";
 import { sendJobCustomerEmail } from "@/lib/chillbros/customer-communications";
 import { createServiceRoleClient } from "@/lib/supabase/service-client";
 
@@ -173,6 +174,10 @@ export async function bookServiceAction(input: BookingInput): Promise<Result<{ j
     ``,
     `It's on the schedule${job.job_number ? ` as ${job.job_number}` : ""}, unassigned. Assign a tech in Dispatch.`,
   ].filter((line) => line !== null).join("\n");
+  // Emergencies (walk-in/freezer down, ice machine out, no cooling...) ring the owner's phone red right away.
+  if (urgency !== "routine") {
+    await notifyOwner({ title: `${urgency === "emergency" ? "EMERGENCY" : "Urgent"} call booked: ${name}`.slice(0, 80), message: `Call ${phone} now. ${problem}`, level: "urgent", path: `/jobs/${job.id}` });
+  }
   await sendCompanyEmail(OWNER_EMAIL(), `New service call: ${name.replace(/[^\x20-\x7E]/g, "")} - ${when}`, ownerBody).catch((e) => console.error("[autopilot] owner notice failed", e));
   if (email) await sendJobCustomerEmail(job.id, "appointment").catch((e) => console.error("[autopilot] customer confirmation failed", e));
 
