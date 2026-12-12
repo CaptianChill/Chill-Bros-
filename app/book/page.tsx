@@ -10,7 +10,7 @@ import { getCustomerSession } from "@/lib/chillbros/customer-account";
 import { createServiceRoleClient } from "@/lib/supabase/service-client";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Chill Pros | San Antonio HVAC & Commercial Equipment Repair", description: "Pick an open time for Chill Pros HVAC, refrigeration, kitchen equipment or hood cleaning service in San Antonio." };
+export const metadata = { title: "Chill Pros | San Antonio HVAC & Commercial Equipment Repair", description: "Book Chill Pros HVAC, refrigeration, ice machine and commercial kitchen equipment service in San Antonio and Austin, Texas." };
 
 function hourLabel(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
@@ -148,7 +148,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           <Link href={bookingHref("maintenance","","")} className="mt-5 inline-flex rounded-xl bg-[#1F6FEB] px-5 py-3 font-bold text-white">Request a maintenance plan</Link>
         </section>
         <section id="schedule-service" className="scroll-mt-6">
-          <div className="mb-4"><p className="text-xs font-bold uppercase tracking-widest text-[#1452C2]">Book online</p><h2 className="mt-2 text-3xl font-bold text-[#0B1220]">Let's get you scheduled.</h2><p className="mt-2 text-[#3D5170]">Choose an available appointment, tell us what you need and receive confirmation. No account needed.</p></div>
+          <div className="mb-4"><p className="text-xs font-bold uppercase tracking-widest text-[#1452C2]">Book online</p><h2 className="mt-2 text-3xl font-bold text-[#0B1220]">Let&apos;s get you scheduled.</h2><p className="mt-2 text-[#3D5170]">Choose an available appointment, tell us what you need and receive confirmation. No account needed.</p></div>
           <Card><BookingForm key={initialService + ":" + initialCoupon + ":" + (prefill.propertyType ?? "")} slots={slots} prefill={prefill} refParam={ref} feeNote={feeNote} hoodActive={settings.hood_cleaning_active} initialService={initialService} initialCoupon={initialCoupon} campaignActive={campaignActive}/></Card>
         </section>
         <section className="rounded-2xl border border-[#B9CBE3] bg-white p-5"><h2 className="text-xl font-bold text-[#0B1220]">Serving the heart of Texas</h2><p className="mt-2 text-[#3D5170]">Chill Pros serves San Antonio, Austin and surrounding communities. Appointment availability depends on location and technician scheduling. For urgent equipment issues or help finding an appointment, call <a className="font-bold text-[#1452C2]" href="tel:+12108161372">210-816-1372</a>.</p></section>
