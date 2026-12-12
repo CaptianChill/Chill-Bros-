@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { CalendarCheck, CheckCircle2 } from "lucide-react";
 
@@ -20,12 +21,15 @@ const SERVICES: { value: string; label: string }[] = [
   { value: "other", label: "Something else" },
 ];
 
-export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
+export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive, initialService = "hvac_r", initialCoupon = "", campaignActive = false }: {
   slots: SlotOption[];
   prefill: { name?: string; email?: string; phone?: string; address?: string; problem?: string; propertyType?: "residential" | "commercial" };
   refParam: BookingInput["ref"];
   feeNote: string | null;
   hoodActive: boolean;
+  initialService?: string;
+  initialCoupon?: string;
+  campaignActive?: boolean;
 }) {
   const days = useMemo(() => {
     const map = new Map<string, { date: string; dayLabel: string; slots: SlotOption[] }>();
@@ -40,15 +44,14 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
   const [day, setDay] = useState(days[0]?.date ?? "");
   const [picked, setPicked] = useState("");
   const [propertyType, setPropertyType] = useState<"residential" | "commercial">(prefill.propertyType ?? "residential");
-  const [serviceLine, setServiceLine] = useState("hvac_r");
+  const [serviceLine, setServiceLine] = useState(initialService);
   const [name, setName] = useState(prefill.name ?? "");
   const [phone, setPhone] = useState(prefill.phone ?? "");
   const [email, setEmail] = useState(prefill.email ?? "");
   const [address, setAddress] = useState(prefill.address ?? "");
   const [problem, setProblem] = useState(prefill.problem ?? "");
   const [website, setWebsite] = useState("");
-  const [campaignCode, setCampaignCode] = useState("");
-  const campaignActive = Date.now() >= Date.parse("2026-12-11T06:00:00Z") && Date.now() < Date.parse("2027-01-01T06:00:00Z");
+  const [campaignCode, setCampaignCode] = useState(initialCoupon);
   // A signed-in customer's details are already known: show them compactly instead of a form.
   const knownContact = Boolean(prefill.name && prefill.phone && prefill.address);
   const [editContact, setEditContact] = useState(false);
@@ -72,7 +75,7 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
   }
 
   if (!days.length) {
-    return <p className="text-[15px] text-[#3D5170]">We&apos;re fully booked for the next few days. Call or text us and we&apos;ll fit you in as soon as possible.</p>;
+    return <p className="text-[15px] text-[#3D5170]">No online appointments are showing right now. <Link href="/my/request" className="font-semibold underline">Request service through your account</Link> or <a className="font-semibold underline" href="mailto:chillprostx@gmail.com">email Chill Pros</a> for help finding a time.</p>;
   }
 
   const submit = () => {
