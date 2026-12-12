@@ -23,6 +23,7 @@ export type BookingInput = {
   serviceLine: string;
   problem: string;
   ref?: { kind: "l" | "p" | "c"; value: string } | null;
+  campaignCode?: string;
   website?: string; // honeypot: real people never fill this
 };
 
@@ -105,11 +106,16 @@ export async function bookServiceAction(input: BookingInput): Promise<Result<{ j
   }
 
   const urgency = classifyUrgency(problem);
+  const requestedCode = String(input.campaignCode || problem.match(/\b(SAVE25|SAVE50|CARE12)\b/i)?.[0] || "").trim().toUpperCase();
+  const campaignActive = Date.now() >= Date.parse("2026-12-11T06:00:00Z") && Date.now() < Date.parse("2027-01-01T06:00:00Z");
+  const campaignTerms: Record<string, string> = { SAVE25: "$25 off approved repair labor of $250+", SAVE50: "$50 off approved repair labor of $500+", CARE12: "12% off first 12-month multi-unit maintenance agreement; quote and consent required" };
+  const campaignNote = campaignActive && !createdCustomer && Object.hasOwn(campaignTerms, requestedCode) ? `CAMPAIGN REQUEST: ${requestedCode} — ${campaignTerms[requestedCode]}. Verify eligibility and one offer per service location; routine appointments only; no stacking; no automatic billing adjustment or enrollment.` : null;
   // The new-customer offer applies only when nobody with this email/phone is on file yet.
   const firstTime = createdCustomer && Boolean(settings.first_time_offer);
   const scope = [
     `Online booking (${propertyType}, ${SERVICE_LINES[serviceLine]}${urgency !== "routine" ? `, ${urgency.toUpperCase()}` : ""}): ${problem}`,
     `Contact: ${name} · ${phone}${email ? ` · ${email}` : ""}`,
+    ...(campaignNote ? [campaignNote] : []),
     firstTime
       ? `FIRST-TIME CUSTOMER OFFER: ${settings.first_time_offer}. Bill the service call at the offer price.`
       : `Service call quoted at booking: ${(propertyType === "commercial" ? settings.commercial_service_fee : settings.residential_service_fee) ?? "standard service fee"}.`,
@@ -170,6 +176,7 @@ export async function bookServiceAction(input: BookingInput): Promise<Result<{ j
     `Type: ${propertyType} · ${SERVICE_LINES[serviceLine]}${urgency !== "routine" ? ` · ${urgency.toUpperCase()}` : ""}`,
     firstTime ? `First-time offer: ${settings.first_time_offer}` : null,
     `Problem: ${problem}`,
+    campaignNote,
     `Phone: ${phone}${email ? `\nEmail: ${email}` : ""}`,
     ``,
     `It's on the schedule${job.job_number ? ` as ${job.job_number}` : ""}, unassigned. Assign a tech in Dispatch.`,
@@ -177,6 +184,8 @@ export async function bookServiceAction(input: BookingInput): Promise<Result<{ j
   // Emergencies (walk-in/freezer down, ice machine out, no cooling...) ring the owner's phone red right away.
   if (urgency !== "routine") {
     await notifyOwner({ title: `${urgency === "emergency" ? "EMERGENCY" : "Urgent"} call booked: ${name}`.slice(0, 80), message: `Call ${phone} now. ${problem}`, level: "urgent", path: `/jobs/${job.id}` });
+  } else {
+    await notifyOwner({ title: `New online booking: ${name}`.slice(0, 80), message: `${when}${campaignNote ? ` · ${requestedCode}` : ""} · ${problem}`, level: "important", path: `/jobs/${job.id}` });
   }
   await sendCompanyEmail(OWNER_EMAIL(), `New service call: ${name.replace(/[^\x20-\x7E]/g, "")} - ${when}`, ownerBody).catch((e) => console.error("[autopilot] owner notice failed", e));
   if (email) await sendJobCustomerEmail(job.id, "appointment").catch((e) => console.error("[autopilot] customer confirmation failed", e));
