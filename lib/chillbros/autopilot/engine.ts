@@ -140,11 +140,12 @@ export async function enrichProspectEmails(client: Client, limit = 30) {
 async function runReactivation(client: Client, settings: AutopilotSettings, count: number) {
   if (count <= 0) return 0;
   const since = new Date(Date.now() - REACTIVATION_GAP_DAYS * 86_400_000).toISOString();
-  const [{ data: customers }, { data: recentLogs }, { data: recentJobs }] = await Promise.all([
+  const [{ data: customers, error: customerError }, { data: recentLogs, error: logError }, { data: recentJobs, error: jobError }] = await Promise.all([
     client.from("chillbros_customers").select("id,name,email").not("email", "is", null).neq("email", ""),
     client.from("chillbros_outreach_log").select("customer_id").eq("lane", "reactivation").gte("created_at", since),
     client.from("chillbros_jobs").select("customer_id,scope,status,created_at").is("archived_at", null).order("created_at", { ascending: false }).limit(3000),
   ]);
+  if(customerError||logError||jobError||customers===null||recentLogs===null||recentJobs===null)throw new Error("Reactivation eligibility unavailable; sending blocked.");
   const contacted = new Set((recentLogs ?? []).map((r) => r.customer_id));
   const latest = new Map<string, { scope: string | null; created_at: string; status: string }>();
   const open = new Set<string>();

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { CalendarCheck, CheckCircle2 } from "lucide-react";
 
 import { bookServiceAction, type BookingInput } from "@/lib/chillbros/autopilot/booking-actions";
@@ -20,12 +21,15 @@ const SERVICES: { value: string; label: string }[] = [
   { value: "other", label: "Something else" },
 ];
 
-export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
+export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive, initialService = "hvac_r", initialCoupon = "", campaignActive = false }: {
   slots: SlotOption[];
   prefill: { name?: string; email?: string; phone?: string; address?: string; problem?: string; propertyType?: "residential" | "commercial" };
   refParam: BookingInput["ref"];
   feeNote: string | null;
   hoodActive: boolean;
+  initialService?: string;
+  initialCoupon?: string;
+  campaignActive?: boolean;
 }) {
   const days = useMemo(() => {
     const map = new Map<string, { date: string; dayLabel: string; slots: SlotOption[] }>();
@@ -37,21 +41,23 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
     return [...map.values()];
   }, [slots]);
 
+  const requestId=useRef<string|null>(null);
   const [day, setDay] = useState(days[0]?.date ?? "");
   const [picked, setPicked] = useState("");
   const [propertyType, setPropertyType] = useState<"residential" | "commercial">(prefill.propertyType ?? "residential");
-  const [serviceLine, setServiceLine] = useState("hvac_r");
+  const [serviceLine, setServiceLine] = useState(initialService);
   const [name, setName] = useState(prefill.name ?? "");
   const [phone, setPhone] = useState(prefill.phone ?? "");
   const [email, setEmail] = useState(prefill.email ?? "");
   const [address, setAddress] = useState(prefill.address ?? "");
   const [problem, setProblem] = useState(prefill.problem ?? "");
   const [website, setWebsite] = useState("");
+  const [campaignCode, setCampaignCode] = useState(initialCoupon);
   // A signed-in customer's details are already known: show them compactly instead of a form.
   const knownContact = Boolean(prefill.name && prefill.phone && prefill.address);
   const [editContact, setEditContact] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ window: string; jobNumber: string | null } | null>(null);
+  const [done, setDone] = useState<{ window: string; jobNumber: string | null; confirmationSent: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
 
   const services = SERVICES.filter((s) => hoodActive || s.value !== "exhaust_hood");
@@ -64,22 +70,23 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
         <h2 className="mt-3 text-2xl font-bold">You&apos;re booked</h2>
         <p className="mt-2 text-[17px] text-[#0B1220]">{done.window}</p>
         {done.jobNumber ? <p className="mt-1 text-sm text-[#3D5170]">Confirmation {done.jobNumber}</p> : null}
-        <p className="mt-4 text-[15px] text-[#3D5170]">A Chill Pros technician will call if anything changes. {email ? "A confirmation is on its way to your email." : ""}</p>
+        <p className="mt-4 text-[15px] text-[#3D5170]">A Chill Pros technician will call if anything changes. {done.confirmationSent ? "A confirmation was sent to the customer email on file." : email ? "Your appointment is saved, but email confirmation could not be verified. Keep this confirmation and call us if needed." : ""}</p>
       </div>
     );
   }
 
   if (!days.length) {
-    return <p className="text-[15px] text-[#3D5170]">We&apos;re fully booked for the next few days. Call or text us and we&apos;ll fit you in as soon as possible.</p>;
+    return <p className="text-[15px] text-[#3D5170]">No online appointments are showing right now. <Link href="/my/request" className="font-semibold underline">Request service through your account</Link> or <a className="font-semibold underline" href="mailto:chillprostx@gmail.com">email Chill Pros</a> for help finding a time.</p>;
   }
 
   const submit = () => {
     if (!picked) { setError("Pick a time."); return; }
     setError(null);
     startTransition(async () => {
-      const result = await bookServiceAction({ window: picked, name, phone, email, address, propertyType, serviceLine, problem, ref: refParam, website });
+      requestId.current ||= crypto.randomUUID();
+      const result = await bookServiceAction({ requestId:requestId.current,window: picked, name, phone, email, address, propertyType, serviceLine, problem, ref: refParam, website, campaignCode });
       if (!result.ok) { setError(result.error); return; }
-      setDone({ window: result.data.window, jobNumber: result.data.jobNumber });
+      setDone({ window: result.data.window, jobNumber: result.data.jobNumber,confirmationSent:result.data.confirmationSent });
     });
   };
 
@@ -127,6 +134,15 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
         <label className="block"><span className={label}>What&apos;s going on?</span>
           <textarea value={problem} onChange={(e) => setProblem(e.target.value)} rows={3} maxLength={2000} placeholder="AC is running but blowing warm air." className={`${field} resize-y`} />
         </label>
+        {campaignActive ? <label className="block"><span className={label}>Returning-customer offer (optional)</span>
+          <select value={campaignCode} onChange={(e) => { setCampaignCode(e.target.value); if (e.target.value === "CARE12") setServiceLine("maintenance"); }} className={field}>
+            <option value="">No offer</option>
+            <option value="SAVE25">SAVE25: $25 off eligible repair labor of $250+</option>
+            <option value="SAVE50">SAVE50: $50 off eligible repair labor of $500+</option>
+            <option value="CARE12">CARE12: 12% off eligible multi-unit care plan</option>
+          </select>
+          <p className="mt-2 text-xs text-[#3D5170]">Book by Dec. 31. Routine appointments only. One offer per location, no stacking. We confirm eligibility and quote before work or plan enrollment.</p>
+        </label> : null}
         {knownContact && !editContact ? (
           <div className="flex items-start justify-between gap-3 rounded-xl border border-[#B9CBE3] bg-[#F7FAFE] px-4 py-3">
             <p className="min-w-0 text-[15px] text-[#0B1220]"><span className="block font-semibold">{name}</span><span className="block truncate text-[#3D5170]">{phone}{email ? ` · ${email}` : ""}</span><span className="block truncate text-[#3D5170]">{address}</span></p>

@@ -56,8 +56,9 @@ export async function getAutopilotSettings(client: Client = createServiceRoleCli
 }
 
 export async function activeTechnicianCount(client: Client) {
-  const { count } = await client.from("chillbros_profiles").select("id", { count: "exact", head: true }).eq("role", "technician").eq("status", "active");
-  return Math.max(1, count ?? 1);
+  const { count, error } = await client.from("chillbros_profiles").select("id", { count: "exact", head: true }).eq("role", "technician").eq("status", "active");
+  if (error || count === null) throw new Error("Technician capacity unavailable.");
+  return count;
 }
 
 export async function loadOpenSlots(client: Client, settings: AutopilotSettings, now = new Date()): Promise<OpenSlot[]> {
@@ -68,7 +69,8 @@ export async function loadOpenSlots(client: Client, settings: AutopilotSettings,
     client.from("chillbros_jobs").select("scheduled_window,status,archived_at").gte("scheduled_window", today).lte("scheduled_window", `${last}~`).is("archived_at", null),
     activeTechnicianCount(client),
   ]);
-  if (error) console.error("[autopilot] job read for slots failed", error);
+  if (error || jobs === null) throw new Error("Schedule unavailable. Call Chill Pros to request a time.");
+  if (techs < 1 && !settings.jobs_per_slot) return [];
   return computeOpenSlots(settings, jobs ?? [], techs, now);
 }
 

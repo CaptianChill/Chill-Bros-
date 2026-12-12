@@ -46,3 +46,8 @@ next-env.d.ts
 
 # Standalone sites install their own packages on Vercel
 sites/*/node_modules
+
+/output/
+/audit-*.json
+
+/supabase/.temp/

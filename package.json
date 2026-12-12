@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run test:payments && next build",
+    "build": "npm run test:payments && npm run test:services && next build",
     "test:payments": "node --test scripts/square-checkout.test.cjs scripts/square-payments.test.cjs scripts/down-payment-gate.test.cjs scripts/square-relay.test.cjs",
     "start": "next start",
     "lint": "eslint",
-    "test:radar": "node --test scripts/revenue-discovery.test.cjs scripts/revenue-city-source.test.cjs scripts/auth-sdk-compat.test.cjs scripts/staff-accounts.test.cjs scripts/lead-autopilot.test.cjs scripts/autopilot-safety.test.cjs scripts/reply-desk.test.cjs scripts/radar-pc.test.cjs scripts/sales-prep.test.cjs scripts/trade-fit.test.cjs scripts/leadbiz.test.cjs scripts/revenue-ai.test.cjs scripts/leadpack-claude.test.cjs"
+    "test:radar": "node --test scripts/revenue-discovery.test.cjs scripts/revenue-city-source.test.cjs scripts/auth-sdk-compat.test.cjs scripts/staff-accounts.test.cjs scripts/lead-autopilot.test.cjs scripts/autopilot-safety.test.cjs scripts/reply-desk.test.cjs scripts/radar-pc.test.cjs scripts/sales-prep.test.cjs scripts/trade-fit.test.cjs scripts/leadbiz.test.cjs scripts/revenue-ai.test.cjs scripts/leadpack-claude.test.cjs",
+    "test:services": "node --test scripts/service-reliability.test.cjs scripts/lead-autopilot.test.cjs scripts/autopilot-safety.test.cjs scripts/service-plans.test.cjs scripts/plan-generation.test.cjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "3.0.115",
@@ -20,7 +21,7 @@
     "imapflow": "2.9.1",
     "lucide-react": "^0.539.0",
     "mailparser": "3.12.4",
-    "next": "16.4.3",
+    "next": "16.5.1",
     "pdf-lib": "^1.17.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -29,13 +30,14 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.5.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   },
@@ -53,6 +55,7 @@
     "@better-auth/api-key": "1.7.7",
     "@better-auth/telemetry": "1.7.7",
     "@neondatabase/auth": "$@neondatabase/auth",
-    "@neondatabase/auth-ui": "0.3.0-beta"
+    "@neondatabase/auth-ui": "0.3.0-beta",
+    "cross-spawn": "7.1.1"
   }
 }

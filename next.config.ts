@@ -75,6 +75,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/internal/:path*", headers: internalArtworkHeaders },
+      { source:"/book",headers:[{key:"X-Robots-Tag",value:"index, follow"}] },
       { source: "/sign-in", headers: privateNoStoreHeaders },
       { source: "/security/:path*", headers: privateNoStoreHeaders },
       { source: "/portal/:path*", headers: privateNoStoreHeaders },

@@ -35,7 +35,7 @@ export default async function AutopilotDashboardPage({ searchParams }: { searchP
 
   return (
     <AppShell title="Lead Autopilot">
-      <div className="space-y-4">
+      <div className="space-y-4"><Link href="/owner/service-campaign" className="inline-block rounded-xl border border-blue-400 p-3 text-sm font-semibold">Coupon reviews &amp; maintenance enrollment →</Link>
         {s.outreach_approval_hold && <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-4 text-amber-100">Customer outreach is awaiting owner approval. Contact enrichment continues every 15 minutes. Turning Autopilot on does not release this hold.</p>}
         <div className="flex justify-center gap-2">
           {[7, 30, 90].map((n) => (
