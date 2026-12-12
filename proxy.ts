@@ -70,6 +70,14 @@ export async function proxy(request: NextRequest) {
   // This validates/refreshes Neon session cookies and redirects only when
   // the Neon session is missing or invalid.
   const response = await neonAuthProxy(request);
+  // A signed-out visitor to the main address is a customer: show the public
+  // Chill Pros page instead of the staff sign-in (staff sign-in is linked in its footer).
+  if (pathname === "/" && response.headers.get("location")) {
+    const destination = new URL(response.headers.get("location")!, request.url);
+    if (destination.pathname === "/sign-in") {
+      return NextResponse.redirect(new URL("/book", request.url));
+    }
+  }
   if (pathname === "/field-notes" && response.headers.get("location")) {
     const destination = new URL(response.headers.get("location")!, request.url);
     if (destination.pathname === "/sign-in") {

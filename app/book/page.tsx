@@ -2,13 +2,14 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { BookingForm, type SlotOption } from "@/components/autopilot/booking-form";
+import { PublicLanding } from "@/components/customer-account/public-landing";
 import { Card, CustomerFrame } from "@/components/customer-account/customer-frame";
 import { getAutopilotSettings, loadOpenSlots } from "@/lib/chillbros/autopilot/store";
 import { getCustomerSession } from "@/lib/chillbros/customer-account";
 import { createServiceRoleClient } from "@/lib/supabase/service-client";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Chill Pros · Book service", description: "Pick an open time for Chill Pros HVAC, refrigeration, kitchen equipment or hood cleaning service in San Antonio." };
+export const metadata = { title: "Chill Pros · Same-day HVAC & Refrigeration in San Antonio", description: "Walk-in down? Ice machine out? AC or heat quit? Chill Pros handles commercial refrigeration, kitchen equipment and HVAC across San Antonio. Call or text (210) 816-1372 or book online." };
 
 function hourLabel(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
@@ -81,16 +82,21 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   const showOffer = Boolean(settings.first_time_offer) && !accountName && ref?.kind !== "c";
   const feeNote = showOffer ? `New customer? ${settings.first_time_offer}. ${baseNote}` : baseNote;
 
-  return (
-    <CustomerFrame accountName={accountName}>
-      <div className="mx-auto max-w-xl">
-        {accountName ? <Link href="/my" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-[#1F3B63]"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back</Link> : null}
-        <h1 className="text-[26px] font-bold">Book service</h1>
-        <p className="mt-1 mb-5 text-[15px] text-[#3D5170]">HVAC, refrigeration, ice machines, kitchen equipment{settings.hood_cleaning_active ? " and vent hood cleaning" : ""} in San Antonio and surrounding areas. Pick an open time below.</p>
-        <Card>
-          <BookingForm slots={slots} prefill={prefill} refParam={ref} feeNote={feeNote} hoodActive={settings.hood_cleaning_active} />
-        </Card>
-      </div>
-    </CustomerFrame>
-  );
+  const form = <BookingForm slots={slots} prefill={prefill} refParam={ref} feeNote={feeNote} hoodActive={settings.hood_cleaning_active} />;
+
+  // Signed-in customers keep the compact account view they already know.
+  if (accountName) {
+    return (
+      <CustomerFrame accountName={accountName}>
+        <div className="mx-auto max-w-xl">
+          <Link href="/my" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-[#1F3B63]"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back</Link>
+          <h1 className="text-[26px] font-bold">Book service</h1>
+          <p className="mt-1 mb-5 text-[15px] text-[#3D5170]">Pick an open time below.</p>
+          <Card>{form}</Card>
+        </div>
+      </CustomerFrame>
+    );
+  }
+
+  return <PublicLanding form={form} hoodActive={settings.hood_cleaning_active} />;
 }
