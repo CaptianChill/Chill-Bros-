@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PlatformLogo } from "@/components/platform-logo";
 import { ArrowRight, CalendarCheck, ShieldCheck, MapPin, Snowflake, Flame, Utensils, Wrench } from "lucide-react";
 
+import CustomerReceptionist from "@/components/autopilot/customer-receptionist";
 import { BookingForm, type SlotOption } from "@/components/autopilot/booking-form";
 import { Card, CustomerFrame } from "@/components/customer-account/customer-frame";
 import { getAutopilotSettings, loadOpenSlots } from "@/lib/chillbros/autopilot/store";
@@ -124,7 +125,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         <div className="grid gap-3 sm:grid-cols-3">
           {[{Icon:MapPin,title:"Local service",detail:"San Antonio, Austin and surrounding areas"},{Icon:ShieldCheck,title:"Clear written quotes",detail:"Approve repairs before work begins"},{Icon:CalendarCheck,title:"Online scheduling",detail:"Choose from actual available times"}].map(({Icon,title,detail})=><div key={title} className="flex items-start gap-3 rounded-2xl border border-[#B9CBE3] bg-white p-4"><Icon className="mt-1 shrink-0 text-[#1F6FEB]" size={22}/><div><h2 className="font-bold text-[#0B1220]">{title}</h2><p className="text-sm text-[#3D5170]">{detail}</p></div></div>)}
         </div>
-        <nav aria-label="Customer services" className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-[#B9CBE3] pb-4 text-sm font-bold text-[#1452C2]"><a href="#services">Services</a>{campaignActive ? <a href="#offers">Coupons</a> : null}<a href="#maintenance">Maintenance</a><a href="#schedule-service">Book online</a><Link href="/my">Customer account</Link></nav>
+        <nav aria-label="Customer services" className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-[#B9CBE3] pb-4 text-sm font-bold text-[#1452C2]"><a href="#services">Services</a><a href="#service-assistant">Service assistant</a>{campaignActive ? <a href="#offers">Coupons</a> : null}<a href="#maintenance">Maintenance</a><a href="#schedule-service">Book online</a><Link href="/my">Customer account</Link></nav>
         <section id="services" className="scroll-mt-6">
           <p className="text-xs font-bold uppercase tracking-widest text-[#1452C2]">One local service team</p>
           <h2 className="mt-2 text-3xl font-bold text-[#0B1220]">What can we help you with?</h2>
@@ -132,6 +133,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
             {services.map(({id,title,detail,Icon,property})=><Link key={id} href={bookingHref(id,property,initialCoupon)} className="group rounded-2xl border border-[#B9CBE3] bg-white p-5 shadow-sm transition hover:border-[#1F6FEB] hover:shadow-md"><div className="mb-4 inline-flex rounded-xl bg-[#EAF3FF] p-3 text-[#1F6FEB]"><Icon size={25}/></div><h3 className="text-lg font-bold text-[#0B1220]">{title}</h3><p className="mt-1 text-sm text-[#3D5170]">{detail}</p><span className="mt-4 inline-flex items-center gap-2 font-semibold text-[#1452C2]">Schedule <ArrowRight size={16}/></span></Link>)}
           </div>
         </section>
+        <CustomerReceptionist attribution={ref ? new URLSearchParams({[ref.kind]:ref.value}).toString() : ""} coupon={initialCoupon}/>
         {campaignActive ? <section id="offers" className="rounded-3xl border border-[#B9CBE3] bg-[#EAF3FF] p-5 sm:p-8">
           <p className="text-xs font-bold uppercase tracking-widest text-[#1452C2]">Returning customer savings · Through Dec. 31</p>
           <h2 className="mt-2 text-3xl font-bold text-[#0B1220]">Keep more money in your pocket.</h2>
