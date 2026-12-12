@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { CalendarCheck, CheckCircle2 } from "lucide-react";
 
 import { bookServiceAction, type BookingInput } from "@/lib/chillbros/autopilot/booking-actions";
@@ -41,6 +41,7 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive, ini
     return [...map.values()];
   }, [slots]);
 
+  const requestId=useRef<string|null>(null);
   const [day, setDay] = useState(days[0]?.date ?? "");
   const [picked, setPicked] = useState("");
   const [propertyType, setPropertyType] = useState<"residential" | "commercial">(prefill.propertyType ?? "residential");
@@ -56,7 +57,7 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive, ini
   const knownContact = Boolean(prefill.name && prefill.phone && prefill.address);
   const [editContact, setEditContact] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ window: string; jobNumber: string | null } | null>(null);
+  const [done, setDone] = useState<{ window: string; jobNumber: string | null; confirmationSent: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
 
   const services = SERVICES.filter((s) => hoodActive || s.value !== "exhaust_hood");
@@ -69,7 +70,7 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive, ini
         <h2 className="mt-3 text-2xl font-bold">You&apos;re booked</h2>
         <p className="mt-2 text-[17px] text-[#0B1220]">{done.window}</p>
         {done.jobNumber ? <p className="mt-1 text-sm text-[#3D5170]">Confirmation {done.jobNumber}</p> : null}
-        <p className="mt-4 text-[15px] text-[#3D5170]">A Chill Pros technician will call if anything changes. {email ? "A confirmation is on its way to your email." : ""}</p>
+        <p className="mt-4 text-[15px] text-[#3D5170]">A Chill Pros technician will call if anything changes. {done.confirmationSent ? "A confirmation was sent to the customer email on file." : email ? "Your appointment is saved, but email confirmation could not be verified. Keep this confirmation and call us if needed." : ""}</p>
       </div>
     );
   }
@@ -82,9 +83,10 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive, ini
     if (!picked) { setError("Pick a time."); return; }
     setError(null);
     startTransition(async () => {
-      const result = await bookServiceAction({ window: picked, name, phone, email, address, propertyType, serviceLine, problem, ref: refParam, website, campaignCode });
+      requestId.current ||= crypto.randomUUID();
+      const result = await bookServiceAction({ requestId:requestId.current,window: picked, name, phone, email, address, propertyType, serviceLine, problem, ref: refParam, website, campaignCode });
       if (!result.ok) { setError(result.error); return; }
-      setDone({ window: result.data.window, jobNumber: result.data.jobNumber });
+      setDone({ window: result.data.window, jobNumber: result.data.jobNumber,confirmationSent:result.data.confirmationSent });
     });
   };
 

@@ -1,3 +1,5 @@
+import Image from "next/image";
+import {serviceCampaignActive} from "@/lib/chillbros/service-campaign";
 import Link from "next/link";
 import { PlatformLogo } from "@/components/platform-logo";
 import { ArrowRight, CalendarCheck, ShieldCheck, MapPin, Snowflake, Flame, Utensils, Wrench } from "lucide-react";
@@ -10,7 +12,7 @@ import { getCustomerSession } from "@/lib/chillbros/customer-account";
 import { createServiceRoleClient } from "@/lib/supabase/service-client";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Chill Pros | San Antonio HVAC & Commercial Equipment Repair", description: "Book Chill Pros HVAC, refrigeration, ice machine and commercial kitchen equipment service in San Antonio and Austin, Texas." };
+export const metadata = {robots:{index:true,follow:true},alternates:{canonical:"https://chill-bros.vercel.app/book"},title: "Chill Pros | San Antonio HVAC & Commercial Equipment Repair", description: "Book Chill Pros HVAC, refrigeration, ice machine and commercial kitchen equipment service in San Antonio and Austin, Texas." };
 
 function hourLabel(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
@@ -35,7 +37,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   const query = await searchParams;
   const s = createServiceRoleClient();
   const settings = await getAutopilotSettings(s);
-  const open = await loadOpenSlots(s, settings);
+  const open = await loadOpenSlots(s, settings).catch(() => []);
 
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
   const tomorrow = new Date(`${today}T12:00:00Z`);
@@ -81,15 +83,16 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   const baseNote = (fees.length ? fees.join(" · ") + ". " : "") + "Written quote before repairs. Nothing is done without your approval.";
   const showOffer = Boolean(settings.first_time_offer) && !accountName && ref?.kind !== "c";
   const feeNote = showOffer ? "New customer? " + settings.first_time_offer + ". " + baseNote : baseNote;
-  const campaignActive = Date.now() >= Date.parse("2026-12-11T06:00:00Z") && Date.now() < Date.parse("2027-01-01T06:00:00Z");
+  const campaignActive = serviceCampaignActive();
   const services = [
     { id: "hvac_r", title: "Heating & AC", detail: "Comfort for your home or business.", Icon: Flame, property: "" },
     { id: "refrigeration", title: "Refrigeration", detail: "Walk-ins, freezers and prep tables.", Icon: Snowflake, property: "commercial" },
     { id: "ice_machine", title: "Ice machines", detail: "Diagnostics, repairs and routine care.", Icon: Snowflake, property: "commercial" },
     { id: "kitchen_equipment", title: "Cooking equipment", detail: "Ovens, fryers, grills and more.", Icon: Utensils, property: "commercial" },
+    { id: "exhaust_hood", title:"Vent hood cleaning",detail:"Confirm kitchen exhaust cleaning scope.",Icon:Utensils,property:"commercial" },
     { id: "maintenance", title: "Preventive maintenance", detail: "Care tailored to your equipment.", Icon: Wrench, property: "" },
     ...(settings.hood_cleaning_active ? [{ id: "exhaust_hood", title: "Vent hood cleaning", detail: "Commercial kitchen exhaust cleaning.", Icon: Wrench, property: "commercial" }] : []),
-  ];
+  ].filter(service=>service.id!=="exhaust_hood"||settings.hood_cleaning_active);
   const initialCoupon = campaignActive && ["SAVE25", "SAVE50", "CARE12"].includes(query.coupon ?? "") ? query.coupon! : "";
   const initialService = initialCoupon === "CARE12" ? "maintenance" : services.some(item => item.id === query.service) ? query.service! : "hvac_r";
   if (query.property === "commercial" || query.property === "residential") prefill.propertyType = query.property;
@@ -122,6 +125,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           </div>
           <p className="mt-6 text-sm font-semibold text-[#9CCBFF]">Repair · Maintenance · Installation</p>
         </section>
+        <figure className="overflow-hidden rounded-2xl border border-[#B9CBE3] bg-white"><Image src="https://upload.wikimedia.org/wikipedia/commons/4/4d/San_Antonio_Skyline_2026.jpg" alt="San Antonio, Texas skyline" width={1400} height={645} sizes="(max-width: 640px) 100vw, 1024px" className="h-44 w-full object-cover sm:h-64"/><figcaption className="px-4 py-2 text-xs text-[#3D5170]">San Antonio skyline · <a href="https://commons.wikimedia.org/wiki/File:San_Antonio_Skyline_2026.jpg" className="underline">Medialecent</a> · <a href="https://creativecommons.org/licenses/by/4.0/" className="underline">CC BY 4.0</a> · cropped to fit.</figcaption></figure>
         <div className="grid gap-3 sm:grid-cols-3">
           {[{Icon:MapPin,title:"Local service",detail:"San Antonio, Austin and surrounding areas"},{Icon:ShieldCheck,title:"Clear written quotes",detail:"Approve repairs before work begins"},{Icon:CalendarCheck,title:"Online scheduling",detail:"Choose from actual available times"}].map(({Icon,title,detail})=><div key={title} className="flex items-start gap-3 rounded-2xl border border-[#B9CBE3] bg-white p-4"><Icon className="mt-1 shrink-0 text-[#1F6FEB]" size={22}/><div><h2 className="font-bold text-[#0B1220]">{title}</h2><p className="text-sm text-[#3D5170]">{detail}</p></div></div>)}
         </div>

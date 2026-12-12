@@ -31,7 +31,9 @@ export async function notifyOwner(input: { title: string; message: string; level
       p_path: input.path ?? null,
     });
     if (error) console.error("[notify] push failed", error.message);
+    return !error;
   } catch (error) {
     console.error("[notify] push failed", error instanceof Error ? error.message : error);
+    return false;
   }
 }

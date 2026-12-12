@@ -228,7 +228,7 @@ export function composeEmail(draft: Draft, opts: { bookingUrl: string; unsubscri
     "",
     "Chill Pros",
     "HVAC, refrigeration & kitchen equipment service",
-    "(210) 816-1372 · https://chillpros.vercel.app",
+    "(210) 816-1372 · https://chill-bros.vercel.app/book",
     opts.postalAddress,
     opts.unsubscribeUrl ? `Don't want these emails? Unsubscribe: ${opts.unsubscribeUrl}` : null,
   ].filter((x) => x !== null).join("\n");

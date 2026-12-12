@@ -117,6 +117,10 @@ export async function setServiceAgreementStatusAction(id: string, status: Extrac
   if (!guard.ok) return guard;
   if (!["proposed", "active", "cancelled"].includes(status)) return { ok: false, error: "Invalid agreement status." };
   const supabase = createServiceRoleClient();
+  if(status==='active'){
+    const prior=await supabase.from('chillbros_service_agreements').select('status,signature_name,signed_at').eq('id',id).maybeSingle();
+    if(prior.error||!prior.data||!(prior.data.status==='active'||prior.data.status==='accepted'&&prior.data.signature_name&&prior.data.signed_at))return {ok:false,error:'Customer approval of the written quote and agreement is required before enrollment.'};
+  }
   const { data, error } = await supabase.from("chillbros_service_agreements").update({ status, updated_at: new Date().toISOString() }).eq("id", id).select("customer_id,portal_token").maybeSingle();
   if (error || !data) return { ok: false, error: error?.message ?? "Agreement not found." };
   let message: string | undefined;
