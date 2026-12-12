@@ -174,3 +174,18 @@ test('the new-customer offer is an approved price and appears in the playbook', 
   assert.match(playbook.buildPlaybook(s), /NEW-CUSTOMER OFFER/);
   assert.doesNotMatch(playbook.buildPlaybook({ ...s, first_time_offer: null }), /NEW-CUSTOMER OFFER/);
 });
+
+const reception = load('lib/chillbros/receptionist-guide.ts');
+test('customer receptionist routes common equipment requests', () => {
+  for (const [question, topic] of [
+    ['AC running warm','hvac_r'], ['walk-in freezer warm','refrigeration'],
+    ['ice machine stopped','ice_machine'], ['fryer not working','kitchen_equipment'],
+    ['maintenance membership','maintenance'], ['need help','other'],
+  ]) assert.equal(reception.receptionTopic(question),topic);
+});
+test('safety escalation overrides maintenance and equipment routing', () => {
+  for (const question of ['fryer smells like gas','smoke in walk-in','AC sparks','carbon monoxide','gas leak during maintenance']) {
+    assert.equal(reception.receptionTopic(question),'danger');
+    assert.equal(reception.receptionResponse('danger').service,undefined);
+  }
+});
