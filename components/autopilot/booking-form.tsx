@@ -47,6 +47,8 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
   const [address, setAddress] = useState(prefill.address ?? "");
   const [problem, setProblem] = useState(prefill.problem ?? "");
   const [website, setWebsite] = useState("");
+  const [campaignCode, setCampaignCode] = useState("");
+  const campaignActive = Date.now() >= Date.parse("2026-12-11T06:00:00Z") && Date.now() < Date.parse("2027-01-01T06:00:00Z");
   // A signed-in customer's details are already known: show them compactly instead of a form.
   const knownContact = Boolean(prefill.name && prefill.phone && prefill.address);
   const [editContact, setEditContact] = useState(false);
@@ -77,7 +79,7 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
     if (!picked) { setError("Pick a time."); return; }
     setError(null);
     startTransition(async () => {
-      const result = await bookServiceAction({ window: picked, name, phone, email, address, propertyType, serviceLine, problem, ref: refParam, website });
+      const result = await bookServiceAction({ window: picked, name, phone, email, address, propertyType, serviceLine, problem, ref: refParam, website, campaignCode });
       if (!result.ok) { setError(result.error); return; }
       setDone({ window: result.data.window, jobNumber: result.data.jobNumber });
     });
@@ -127,6 +129,15 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
         <label className="block"><span className={label}>What&apos;s going on?</span>
           <textarea value={problem} onChange={(e) => setProblem(e.target.value)} rows={3} maxLength={2000} placeholder="AC is running but blowing warm air." className={`${field} resize-y`} />
         </label>
+        {campaignActive ? <label className="block"><span className={label}>Returning-customer offer (optional)</span>
+          <select value={campaignCode} onChange={(e) => { setCampaignCode(e.target.value); if (e.target.value === "CARE12") setServiceLine("maintenance"); }} className={field}>
+            <option value="">No offer</option>
+            <option value="SAVE25">SAVE25: $25 off eligible repair labor of $250+</option>
+            <option value="SAVE50">SAVE50: $50 off eligible repair labor of $500+</option>
+            <option value="CARE12">CARE12: 12% off eligible multi-unit care plan</option>
+          </select>
+          <p className="mt-2 text-xs text-[#3D5170]">Book by Dec. 31. Routine appointments only. One offer per location, no stacking. We confirm eligibility and quote before work or plan enrollment.</p>
+        </label> : null}
         {knownContact && !editContact ? (
           <div className="flex items-start justify-between gap-3 rounded-xl border border-[#B9CBE3] bg-[#F7FAFE] px-4 py-3">
             <p className="min-w-0 text-[15px] text-[#0B1220]"><span className="block font-semibold">{name}</span><span className="block truncate text-[#3D5170]">{phone}{email ? ` · ${email}` : ""}</span><span className="block truncate text-[#3D5170]">{address}</span></p>
