@@ -70,7 +70,7 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
   }
 
   if (!days.length) {
-    return <p className="text-[15px] text-[#3D5170]">We&apos;re fully booked for the next few days. Call or text us and we&apos;ll fit you in as soon as possible.</p>;
+    return <p className="text-[15px] text-[#3D5170]">We&apos;re fully booked for the next few days. Call or text <a href="tel:+12108161372" className="font-bold text-[#1452C2] underline">(210) 816-1372</a> and we&apos;ll fit you in as soon as possible.</p>;
   }
 
   const submit = () => {
