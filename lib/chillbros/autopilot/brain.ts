@@ -150,6 +150,23 @@ Honest, specific, respectful of their time. Do not claim we noticed a problem at
 
 /** Check-in to an existing customer. */
 export async function draftReactivation(settings: PlaybookSettings, customer: { name: string; lastWork: string | null; monthsSince: number | null }): Promise<Draft> {
+  // Fixed, owner-requested holiday campaign. Keep it out of the AI pricing lane.
+  const now = Date.now();
+  if (now >= Date.parse("2026-12-11T06:00:00Z") && now < Date.parse("2027-01-01T06:00:00Z")) {
+    return {
+      subject: "Chill Pros year-end service and maintenance savings",
+      body: [
+        `${firstName(customer.name) ? firstName(customer.name) + "," : "Hello,"}`,
+        "Thank you for being a Chill Pros customer. Get your heating, air conditioning, refrigeration, ice machines or commercial kitchen equipment ready for the new year.",
+        "SAVE25: $25 off approved repair labor of $250 or more. SAVE50: $50 off approved repair labor of $500 or more.",
+        "CARE12: 12% off the first 12-month preventive maintenance agreement covering two or more eligible units. Equipment, visit frequency and coverage are quoted before you commit.",
+        "Choose an open time below, select your service and enter your offer code in the job details or coupon field. For a plan, choose Maintenance / tune-up and request an enrollment consultation.",
+        "Book by December 31, 2026. Returning customers only; one offer per service location; no stacking. Repair labor minimum excludes diagnostic/trip fees, parts and tax. Routine appointments only; subject to availability and written quote approval. No charge or plan enrollment is authorized by booking."
+      ].join("\n\n"),
+      sms: null,
+      source: "template",
+    };
+  }
   const task = `Write a short check-in email to an existing Chill Pros customer.
 Customer: ${customer.name}
 Last work we did: ${customer.lastWork ? String(customer.lastWork).slice(0, 300) : "unknown"}
