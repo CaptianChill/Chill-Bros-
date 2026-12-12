@@ -62,8 +62,8 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(31,111,235,0.35),transparent_60%)]" aria-hidden="true" />
-          <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:url('/brand/chill-pros-camo-blue.svg')] [background-size:420px]" aria-hidden="true" />
-          <div className="relative mx-auto max-w-6xl px-4 pb-40 pt-10 sm:px-6 sm:pb-56 sm:pt-16">
+          <div className="pointer-events-none absolute inset-0 opacity-[0.045] [background-image:url('/brand/chill-pros-camo-blue.svg')] [background-size:420px]" aria-hidden="true" />
+          <div className="relative mx-auto max-w-6xl px-4 pb-44 pt-10 sm:px-6 sm:pb-72 sm:pt-16 lg:pb-80">
             <p className="inline-flex items-center gap-2 rounded-full border border-[#9CCBFF]/30 bg-[#9CCBFF]/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#9CCBFF]">
               <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />Same-day service · San Antonio
             </p>
@@ -83,7 +83,7 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
               </a>
             </div>
           </div>
-          <SanAntonioSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full sm:h-60" />
+          <SanAntonioSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full sm:h-56" />
         </section>
 
         {/* Trust bar */}
