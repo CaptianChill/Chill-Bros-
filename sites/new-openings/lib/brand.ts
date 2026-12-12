@@ -5,7 +5,7 @@ export const BRAND = {
   wordmark: "New Openings",
   tagline: "Know who's building before your competition does.",
   quote: "We work these job sites every week. We know which ones are worth the call.",
-  phone: "(210) 904-9306",
+  phone: "(210) 816-1372",
   email: "satxnewopenings@gmail.com",
   legal: "A service of Chill Professionals LLC",
   attribution: "Project data from public Texas Department of Licensing and Regulation filings. Business data © OpenStreetMap contributors.",

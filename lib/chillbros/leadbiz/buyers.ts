@@ -5,11 +5,11 @@ import type { Trade } from "../trade-fit";
 import { MAX_BUYERS_PER_TRADE, TRADE_SLUG } from "./catalog";
 
 export const LEADBIZ_BRAND = "San Antonio New Openings";
-export const LEADBIZ_PHONE = "(210) 904-9306";
+export const LEADBIZ_PHONE = "(210) 816-1372";
 export const LEADBIZ_QUOTE = "We work these job sites every week. We know which ones are worth the call.";
 export const LEADBIZ_POSTAL = "Chill Professionals LLC, 15226 Preston Pass, San Antonio, TX 78247";
 // Public terms page (absolute, for emails). chill-bros.vercel.app is the live host until
-// chillprostx.com DNS points at Vercel (see docs/2026-09-21-session-log.md).
+// Chill Pros has its own domain. chillprostx.com is not ours (owner, 2026-12-11); never use it.
 export const LEADBIZ_TERMS_URL = "https://chill-bros.vercel.app/new-openings/terms";
 export const LEADBIZ_TERMS_EFFECTIVE = "November 6, 2026";
 // Public sales page (2026-11-09): the San Antonio New Openings site, whose packs ask for availability
@@ -286,7 +286,7 @@ export function offerEmail(b: { business_name: string; trade: Trade }, unsubscri
 </td></tr>
 <tr><td style="padding:18px 22px;font-size:12px;line-height:1.5;color:#8a9bb0">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:8px" valign="middle"><img src="${LEADBIZ_LOGO_URL}" alt="Chill Pros logo" height="36" style="height:36px;width:auto;display:block;border:0"></td><td valign="middle" style="color:#fff;font-size:14px;font-weight:700">${LEADBIZ_POWERED_BY}</td></tr></table>
-<p style="margin:10px 0 0">${LEADBIZ_BRAND} is a service of Chill Professionals LLC · <a href="tel:+12109049306" style="color:${sky}">${LEADBIZ_PHONE}</a> · <a href="mailto:${LEADBIZ_EMAIL}" style="color:${sky}">${LEADBIZ_EMAIL}</a><br>${esc(LEADBIZ_POSTAL)}<br><a href="${LEADBIZ_TERMS_URL}" style="color:${sky}">Lead Pack Terms</a></p>
+<p style="margin:10px 0 0">${LEADBIZ_BRAND} is a service of Chill Professionals LLC · <a href="tel:+12108161372" style="color:${sky}">${LEADBIZ_PHONE}</a> · <a href="mailto:${LEADBIZ_EMAIL}" style="color:${sky}">${LEADBIZ_EMAIL}</a><br>${esc(LEADBIZ_POSTAL)}<br><a href="${LEADBIZ_TERMS_URL}" style="color:${sky}">Lead Pack Terms</a></p>
 <p style="margin:10px 0 0">You're getting this business email because ${esc(b.business_name)} is listed as a San Antonio contractor. Not interested? <a href="${esc(unsubscribeUrl)}" style="color:${sky}">Unsubscribe</a>.</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject, text, html };

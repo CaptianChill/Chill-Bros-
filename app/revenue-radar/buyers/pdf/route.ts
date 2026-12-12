@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const bytes = await buildBuyerSheet(
     rows.map((r) => ({ ...r, done: Boolean(r.status), result: [r.status ? RESULT_LABEL[r.status] : "", r.note].filter(Boolean).join(" - ") || null })),
     kind,
-    { title: `San Antonio New Openings - Lead Buyer Call Sheet${trade ? `: ${trade}` : ""}`, subtitle: `${rows.length} licensed contractors · Texas state license records · ${date} · Chill Professionals LLC (210) 904-9306`, script: BUYER_SCRIPTS },
+    { title: `San Antonio New Openings - Lead Buyer Call Sheet${trade ? `: ${trade}` : ""}`, subtitle: `${rows.length} licensed contractors · Texas state license records · ${date} · Chill Professionals LLC (210) 816-1372`, script: BUYER_SCRIPTS },
   );
   const name = `Lead_Buyers_${trade ? trade.replace(/\s+/g, "_") + "_" : ""}${kind === "fill" ? "Fillable" : "Printable"}.pdf`;
   return new Response(Buffer.from(bytes), { headers: { "content-type": "application/pdf", "content-disposition": `inline; filename="${name}"`, "cache-control": "private, no-store" } });

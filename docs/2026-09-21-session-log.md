@@ -141,7 +141,9 @@ project (there is no `chillbros.vercel.app` without a hyphen; that
 subdomain isn't this project's). Confirmed working by the owner sending a
 real customer invoice.
 
-**To do once `chillprostx.com`'s DNS is actually fixed:** delete the
+> **Update 2026-12-11:** the owner confirmed `chillprostx.com` is not Chill Pros' domain. It is controlled by a third party and must never be used. The override stays until Chill Pros buys its own domain; then point it at that new domain.
+
+**(Superseded) To do once `chillprostx.com`'s DNS is actually fixed:** delete the
 `NEXT_PUBLIC_APP_URL` production env var (or update it back to
 `https://chillprostx.com`) and redeploy, so links go back to the real
 domain instead of the `.vercel.app` one. Until then, this override is

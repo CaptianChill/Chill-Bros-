@@ -8,7 +8,7 @@
 > this version; if you're reading an old copy, throw it out.
 
 > **Naming note:** the business is **Chill Pros** (Vercel team `chill-pros`,
-> domain `chillprostx.com`, owner email `chillprostx@gmail.com`). The GitHub
+> no custom domain yet (chillprostx.com is NOT ours), owner email `chillprostx@gmail.com`). The GitHub
 > repo, both database projects below, and the `chillbros_*` table prefix all
 > say "Bros" instead — legacy naming, not a different product.
 
