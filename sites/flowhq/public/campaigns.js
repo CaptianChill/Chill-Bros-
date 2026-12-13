@@ -12,11 +12,11 @@ const CAMPAIGNS = [
       "seeking"
     ],
     "ad": "google",
-    "offer": "Google Business Profile optimization $399",
+    "offer": "Google listing setup $125",
     "steps": [
       {
         "subject": "A question about {business}",
-        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers Google Business Profile optimization for $399. 50% upfront and 50% on approval of agreed deliverables. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/visibility.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
+        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers Google listing setup for $125. 50% upfront and 50% on approval of agreed deliverables. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/visibility.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
       }
     ]
   },
@@ -28,11 +28,11 @@ const CAMPAIGNS = [
       "no_site"
     ],
     "ad": "nosite",
-    "offer": "Google optimization plus one-page website $999",
+    "offer": "One-page website $299",
     "steps": [
       {
         "subject": "A question about {business}",
-        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers Google optimization plus one-page website for $999. 50% upfront and 50% on approval of agreed deliverables. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/websites.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
+        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers a one-page website for $299. 50% upfront and 50% on approval of agreed deliverables. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/websites.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
       }
     ]
   },
@@ -45,11 +45,11 @@ const CAMPAIGNS = [
       "broken_site"
     ],
     "ad": "refresh",
-    "offer": "Website refresh or rebrand $1499",
+    "offer": "Minor website repair $75",
     "steps": [
       {
         "subject": "A question about {business}",
-        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers Website refresh or rebrand for $1499. 50% upfront and 50% on approval of agreed deliverables. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/refresh.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
+        "body": "Hi {first},\n\n[Insert one verified observation with source/date, then diagnose the need. Do not send with placeholders.]\n\nIf this matches your priority, FlowBuilt offers minor website repair for $75, paid in full up front. No ranking, appointment or revenue guarantee.\n\nWould a short proposal help? https://flowhq-orpin.vercel.app/site/refresh.html\n\nFlowBuilt team\n[Valid business postal address required before sending]\nCommercial message. Reply unsubscribe to stop marketing email."
       }
     ]
   },

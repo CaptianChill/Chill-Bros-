@@ -226,7 +226,7 @@ UPDATE leads l SET fit=y.f, fits=y.fs, benefit=y.b FROM y WHERE y.id=l.id AND (l
 // Industry bonus: very high = towing, HVAC, auto repair, mobile mechanics; high = plumbing, roofing, electrical, detailing, landscaping, cleaning.
 const INDUSTRY_BONUS = `CASE WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(tow|wrecker|roadside|hvac|air cond|heating|cooling|refrigerat|auto|car.repair|mechanic|tyre|tire)' THEN 5
   WHEN (coalesce(trade,'')||' '||coalesce(category,'')||' '||coalesce(name,'')) ~* '(plumb|roof|electric|detail|landscap|lawn|garden|clean)' THEN 2 ELSE 0 END`;
-export const TARGETS = { broken_site: ['Broken website', 95, 'Get Found Package ($999): Google fix + a one-page site that works. Bigger site: Website Refresh ($1,499).'], no_site: ['No website', 92, 'Get Found on Google ($399), or the Get Found Package ($999) with a one-page site.'], outdated_site: ['Outdated website', 87, 'Website Refresh ($1,499), or start with the $399 Google fix. Free Google check first if unsure.'], seeking: ['Looking for customers', 84, 'Get Found on Google ($399), then Keep It Fresh ($249/mo).'], new_business: ['Newly opened', 78, 'Get Found on Google ($399) to set the listing up right from day one.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the free Google check.'], good_site: ['Good website already', 15, 'Get Found on Google ($399) if the listing is weak, then Keep It Fresh ($249/mo).'] };
+export const TARGETS = { broken_site: ['Broken website', 95, 'One-page website ($299), plus Google listing setup ($125) if needed. Bigger site: Starter website ($600).'], no_site: ['No website', 92, 'Google listing setup ($125), or a one-page website ($299).'], outdated_site: ['Outdated website', 87, 'Minor repair ($75) or Starter website ($600), or start with the $125 Google listing setup. Free Google check first if unsure.'], seeking: ['Looking for customers', 84, 'Google listing setup ($125).'], new_business: ['Newly opened', 78, 'Google listing setup ($125) to set the listing up right from day one.'], unchecked: ['Website not checked', 50, 'Look them up first. Unsure? Offer the free Google check.'], good_site: ['Good website already', 15, 'Google listing setup ($125) if the listing is weak.'] };
 export const TARGET_SQL = `
 WITH t AS (SELECT id, CASE
     WHEN kind<>'prospect' OR fit IN ('chillpros','job') THEN ''
@@ -559,7 +559,7 @@ export default async function handler(req, res) {
         const lead = await one(`INSERT INTO leads(kind,name,contact_name,phone,email,website,address,lane,need,stage,source_system,source_ref,summary,notes,created_at,updated_at)
           VALUES('prospect',$1,$2,$3,$4,$5,$6,'hot','google','new','website_form',$7,$8,$9,now()::text,now()::text) RETURNING id`,
           business, name, phone, email, site, city, 'gcheck-' + randomBytes(6).toString('hex'),
-          `Asked for a FREE Google check (${city}). Send the 3 things costing them calls within 1 business day, then offer Get Found on Google ($399; no automatic discount).`, about);
+          `Asked for a FREE Google check (${city}). Send the 3 things costing them calls within 1 business day, then offer the Google listing setup ($125; first 10 customers $99).`, about);
         await event(null, 'lead_request', `Free Google check request: ${business} (${name}), ${city}`, 1, 'owner');
         await alertOwner(`New FREE Google check request: ${business} in ${city}. Open your FlowBuilt Lead Hub.`, 'FlowBuilt free Google check');
         await runGrader('booking', false);

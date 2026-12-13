@@ -6,8 +6,8 @@ const WHO = { auto: ['DONE BY APP', 'auto'], you: ['YOU', 'you'], client: ['CLIE
 const OFFER_BLURB = {
   gcheck: 'Front door. 15 minutes. Makes the report + estimate.',
   gfound: 'Fix their Google profile as a Manager. 3 business days.',
-  package: 'Google fix + one-page site from the template. About 1 week.',
-  refresh: 'New site up to 5 pages. Opens Website Builder. About 2 weeks.',
+  package: 'One-page site from the template. About 1 week.',
+  refresh: 'One small fix to their current site. 3 business days.',
   fresh: 'Monthly: posts, photos, review replies, report.',
   care: 'Monthly: site check, form test, small edits.',
 };
@@ -63,7 +63,7 @@ function startForm() {
       ...inp('email', 'Email', '', s.email && s.email.includes('@') ? s.email : ''), ...inp('website', 'Website', 'theirsite.com or blank'),
       ...inp('services', 'Services', 'Comma separated: AC repair, installs, maintenance'), ...inp('hours', 'Hours', 'Mon-Fri 8-6, Sat 9-2'),
       ...inp('extras', 'What makes them different', 'Only true facts: family owned, 24/7, bilingual…')),
-    s.offer === 'gfound' ? h('label', { class: 'job-check' }, founding, ` Founding price $149 (${delUI.list.founding_left} left; in exchange for case-study permission, never for a review)`) : null,
+    s.offer === 'gfound' ? h('label', { class: 'job-check' }, founding, ` Founding price $99, paid in full (${delUI.list.founding_left} left; first 10 customers)`) : null,
     h('div', { class: 'row' }, h('button', { type: 'submit' }, `Start ${o.name}`), h('button', { type: 'button', class: 'ghost', onclick: () => { delUI.start = null; drawJobs(); } }, 'Cancel')));
 }
 
@@ -113,7 +113,7 @@ function drawJob() {
     draftBox('7. Review ask (owner sends to customers)', d.reviewAsk || '', 'Never offer anything for a review, and ask every customer, not only the happy ones.'),
     d.reviewReplies ? draftBox('8. Review reply starters', `Positive:\n${d.reviewReplies.positive}\n\nNegative:\n${d.reviewReplies.negative}`) : null,
     draftBox('FAQ (put it on their website; Google is phasing out Q&A on Maps)', (d.faq || []).map(([q, a]) => `Q: ${q}\nA: ${a}`).join('\n\n'))));
-  if (j.builder_id || j.offer === 'package' || j.offer === 'refresh') sections.push(h('section', { class: 'job-sec' }, h('h2', { text: 'Website' }),
+  if (j.builder_id || j.offer === 'package') sections.push(h('section', { class: 'job-sec' }, h('h2', { text: 'Website' }),
     j.builder_id ? h('div', { class: 'row' },
       j.site_draft_id ? h('a', { class: 'button small', href: '/api/builder/preview?id=' + j.site_draft_id, target: '_blank', rel: 'noopener' }, 'Open the generated page ↗') : null,
       h('button', { type: 'button', class: 'ghost small', onclick: () => { builderUI.id = j.builder_id; delUI.job = null; ownerGo('builder'); } }, 'Open in Website Builder')) :
@@ -121,7 +121,7 @@ function drawJob() {
   const all = [...j.steps, ...(j.schedule || [])];
   root.replaceChildren(
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'ghost small', onclick: action(loadJobs) }, '← All jobs')),
-    h('p', { class: 'eyebrow', text: `${o.name.toUpperCase()} · ${o.label}${j.founding ? ' · FOUNDING $149' : ''}` }),
+    h('p', { class: 'eyebrow', text: `${o.name.toUpperCase()} · ${o.label}${j.founding ? ' · FOUNDING $99' : ''}` }),
     h('h1', { class: 'display-title', text: j.business }),
     h('p', { class: 'muted', text: [j.info.owner, j.info.trade, j.info.city, j.info.phone, j.info.email].filter(Boolean).join(' · ') + ` · ${all.filter(s => s.done).length}/${all.length} done · due ${j.due || '–'} · ${j.status}` }),
     h('div', { class: 'row' },

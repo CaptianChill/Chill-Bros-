@@ -10,9 +10,9 @@
 
 export const OFFERS = {
   gcheck: { name: 'Free Google check', price: 0, label: 'Free', due: 1, mins: 15, monthly: false },
-  gfound: { name: 'Get Found on Google', price: 399, founding: 399, foundingSpots: 0, label: '$399', due: 3, mins: 120, monthly: false },
-  package: { name: 'Get Found Package', price: 999, label: '$999', due: 7, mins: 300, monthly: false },
-  refresh: { name: 'Website Refresh', price: 1499, label: '$1,499', due: 10, mins: 600, monthly: false },
+  gfound: { name: 'Google listing setup', price: 125, founding: 99, foundingSpots: 10, label: '$125', due: 3, mins: 120, monthly: false },
+  package: { name: 'One-page website', price: 299, label: '$299', due: 7, mins: 180, monthly: false },
+  refresh: { name: 'Minor website repair', price: 75, label: '$75', due: 3, mins: 60, monthly: false },
   fresh: { name: 'Keep It Fresh', price: 249, label: '$249/mo', due: 30, mins: 60, monthly: true },
   care: { name: 'Site Care', price: 89, label: '$89/mo', due: 30, mins: 30, monthly: true },
 };
@@ -62,6 +62,7 @@ export function checkReport(info, answers = {}, foundingLeft = 0) {
   const asked = w(a => a === 'yes' || a === 'no');
   const score = asked ? Math.round(100 * w(a => a === 'yes') / asked) : 0;
   const name = info.business || 'your business';
+  const extra = offer === 'package' && fixes.has('gfound') ? `, plus ${OFFERS.gfound.name} (${OFFERS.gfound.label})` : '';
   const lines = top.length ? top.map((c, i) => `${i + 1}. ${c.bad}`) : ['Nothing big is broken. The next step is keeping it active so you stay ahead of competitors.'];
   const text = [
     `Free Google check for ${name}${info.city ? ' (' + info.city + ')' : ''}`,
@@ -70,7 +71,7 @@ export function checkReport(info, answers = {}, foundingLeft = 0) {
     top.length ? 'The 3 things most likely costing you calls:' : 'Result:',
     ...lines,
     '',
-    `What I'd fix: ${o.name}, ${price}.`,
+    `What I'd fix: ${o.name}, ${price}${extra}.`,
     offerScope(offer),
     '',
     'I work as a manager on your Google profile, so you never share your password and you stay the owner. No guarantees on rankings, but these are the things Google says it looks at: relevance, distance and prominence.',
@@ -83,7 +84,7 @@ export function checkReport(info, answers = {}, foundingLeft = 0) {
 export function offerScope(offer) {
   return {
     gfound: 'Includes: the right categories, services, service area, hours, a written description, 10+ real photos uploaded, your first post, replies to your recent reviews, and a simple way to ask happy customers for reviews. Done in 3 business days after you add me as a manager.',
-    package: 'Includes everything in Get Found on Google plus a one-page website built for phones (tap to call, quote form, services, service area, FAQ) linked to your Google profile. About 1 week.',
+    package: 'A one-page website built for phones (tap to call, quote form, services, service area, FAQ), linked to your Google profile if you have one. About 1 week.',
     refresh: 'A rebuilt website up to 5 pages: new design, phone-first, quote form, service pages, linked to Google. About 2 weeks, two rounds of changes included.',
     fresh: 'Every month: 4 Google posts, new job photos uploaded, review replies within 2 business days, holiday hours, and a short monthly report.',
     care: 'Hosting watch, form test, small text edits (up to 30 minutes a month), domain renewal reminders.',
@@ -195,25 +196,23 @@ export function buildJob(offer, info, today, answers) {
     S('you', 'Follow up once in 2 days if no reply. Then stop.', 2),
   ];
   if (offer === 'gfound') steps = GBP_CORE(d);
-  if (offer === 'package') steps = [...GBP_CORE(d).slice(0, -2),
+  if (offer === 'package') steps = [
+    S('you', 'Payment received before work (Square link)', 2, 'If it is not in Payments yet, send the Square link for this offer. No work before payment.'),
     S('auto', 'One-page website generated from the FlowBuilt template (opens in Website Builder)', 0),
     S('you', 'Fill the [placeholders] with their real info; never invent reviews or licenses', 30),
     S('client', 'Client approves the page (two rounds of changes included)', 0),
-    S('you', 'Put it live: client\'s domain or a free subdomain; connect the quote form to your alerts', 45, 'Hosting after launch: Site Care $89/mo, or hand them the file.'),
-    S('you', 'Link the site on their Google profile; test call, text and form on a phone', 10),
-    ...GBP_CORE(d).slice(-2)];
+    S('you', 'Put it live: client\'s domain or a free subdomain; connect the quote form to your alerts', 45, 'Hosting after launch: quote maintenance in writing, or hand them the file.'),
+    S('you', 'Link the site on their Google profile if they have one; test call, text and form on a phone', 10),
+    S('you', 'Send the finished page and tap Mark delivered', 5),
+  ];
   if (offer === 'refresh') steps = [
     S('you', 'Payment received before work (Square link)', 2),
-    S('you', '20-minute kickoff call: services, area, what to keep, what to change, colors, logo', 20, 'Questions are in "Kickoff questions" below.'),
-    S('auto', info.website ? 'Old site checked automatically (status below)' : 'No current site given', 0),
-    S('you', 'Screenshot every page of the old site (before)', 10),
-    S('auto', 'Website Builder project opened with this client\'s info', 0),
-    S('you', 'In Website Builder: "Make 3 options" (needs AI key) or start from the template page', 30),
-    S('client', 'Client picks one option', 0),
-    S('you', 'Build out up to 5 pages, two rounds of changes', 240),
-    S('you', 'Launch: point the domain, keep old page addresses working (redirects), test forms', 45),
-    S('you', 'Update the website link on their Google profile', 3),
-    S('you', 'Send before/after and tap Mark delivered. Offer Site Care $89/mo + Keep It Fresh $249/mo', 10),
+    S('client', 'Client says what is broken and gives access to fix it', 0, 'Questions are in "Kickoff questions" below. Never ask for passwords in chat.'),
+    S('auto', info.website ? 'Current site checked automatically (status below)' : 'No current site given', 0),
+    S('you', 'Screenshot the problem (before)', 5),
+    S('you', 'Make the agreed fix', 30),
+    S('you', 'Test on phone and computer: links, call button, forms', 10),
+    S('you', 'Send before/after and tap Mark delivered', 5),
   ];
   if (offer === 'fresh' || offer === 'care') steps = [
     S('you', 'Monthly payment set up (Square subscription link) before the first month', 2),
@@ -222,7 +221,7 @@ export function buildJob(offer, info, today, answers) {
   ];
   const schedule = offer === 'fresh' || offer === 'care' ? monthTasks(offer, info, today, 3) : [];
   const due = OFFERS[offer].monthly ? addDays(today, 30) : addBizDays(today, OFFERS[offer].due);
-  const kickoff = offer === 'refresh' ? ['What are the 3 jobs you most want more of?', 'Which cities or areas do you serve?', 'What should a visitor do first: call, text or request a quote?', 'What do you like and hate about the current site?', 'Colors and logo: keep or change?', 'Any real reviews, licenses, years in business we can show?', 'Who gets the form alerts (phone / email)?'] : [];
+  const kickoff = offer === 'refresh' ? ['What is broken or wrong on the site?', 'Which page or button, and on phone or computer?', 'Who manages the domain and website account?'] : [];
   return { steps, drafts: d, schedule, due, kickoff, report: offer === 'gcheck' ? checkReport(info, answers || {}) : null };
 }
 

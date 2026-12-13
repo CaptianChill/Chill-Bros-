@@ -95,7 +95,7 @@ export async function route(path, method, b, url, { event }) {
     info = cleanInfo(info);
     if (!info.business) bad(400, 'Add the business name.');
     const founding = offer === 'gfound' && Boolean(b.founding);
-    if (founding && (await foundingLeft()) < 1) bad(409, 'All 5 founding spots are used. Use the approved $399 retail price.');
+    if (founding && (await foundingLeft()) < 1) bad(409, 'All 10 founding spots are used. Use the $125 price.');
     const site = await siteStatus(info.website);
     const answers = offer === 'gcheck' ? prefill(lead, site) : {};
     const t = today(), built = buildJob(offer, info, t, answers);
@@ -104,7 +104,7 @@ export async function route(path, method, b, url, { event }) {
     const j = await one(`INSERT INTO jobs(offer,business,lead_id,payment_id,founding,info,answers,steps,schedule,drafts,extra,due) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
       offer, info.business, lead?.id || null, pay?.id || null, founding, JSON.stringify(info), JSON.stringify(answers), JSON.stringify(built.steps), JSON.stringify(built.schedule), JSON.stringify(built.drafts), JSON.stringify(extra), built.due);
     const job = await get(j.id);
-    if (offer === 'package' || offer === 'refresh') { Object.assign(job, await builderProject(job, offer === 'package')); await save(job, ['builder_id', 'site_draft_id']); }
+    if (offer === 'package') { Object.assign(job, await builderProject(job, offer === 'package')); await save(job, ['builder_id', 'site_draft_id']); }
     if (pay) job.steps.forEach(s => { if (/^Payment received|^Monthly payment set up/.test(s.t)) s.done = true; });
     await save(job, ['steps']);
     if (lead) await q(`UPDATE leads SET notes=left(notes || $1, 4000), updated_at=now()::text WHERE id=$2`, `\n${t}: started ${OFFERS[offer].name}`, lead.id);

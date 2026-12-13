@@ -1,4 +1,4 @@
-// Owner-approved retail catalog, December 11, 2026. Existing accepted quote amounts remain stored on their customer records.
+// Owner-approved retail catalog, December 13, 2026. Existing accepted quote amounts remain stored on their customer records.
 export const CURRENT_PLANS = [
   {
     "id": "gcheck",
@@ -6,47 +6,63 @@ export const CURRENT_PLANS = [
     "name": "Free preliminary Google check",
     "setup": 0,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "audit",
     "group": "services",
-    "name": "Detailed business audit",
+    "name": "Business audit",
+    "setup": 25,
+    "monthly": 0,
+    "note": "Free with any other paid service. Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
+  },
+  {
+    "id": "forms",
+    "group": "services",
+    "name": "Custom intake forms",
     "setup": 49,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Paid in full up front."
+  },
+  {
+    "id": "facebook",
+    "group": "services",
+    "name": "Facebook page refresh",
+    "setup": 99,
+    "monthly": 0,
+    "note": "Capacity and scope confirmed in writing. Paid in full up front."
   },
   {
     "id": "gfound",
     "group": "google",
-    "name": "Google Business Profile optimization",
-    "setup": 399,
+    "name": "Google listing setup",
+    "setup": 125,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "First 10 customers: $99, paid in full. Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "package",
     "group": "site",
-    "name": "Google optimization plus one-page website",
-    "setup": 999,
+    "name": "One-page website",
+    "setup": 299,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "First 10 customers: $249. Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "refresh",
     "group": "site",
-    "name": "Website refresh or rebrand",
-    "setup": 1499,
+    "name": "Minor website repair",
+    "setup": 75,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "fivepage",
     "group": "site",
-    "name": "Five-page business website",
-    "setup": 1799,
+    "name": "Starter website",
+    "setup": 600,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "page",
@@ -54,7 +70,7 @@ export const CURRENT_PLANS = [
     "name": "Additional website page",
     "setup": 125,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Not on the public price list: quote in writing. Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "fresh",
@@ -62,7 +78,7 @@ export const CURRENT_PLANS = [
     "name": "Google maintenance",
     "setup": 0,
     "monthly": 249,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Not on the public price list: quote in writing. Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "care",
@@ -70,7 +86,7 @@ export const CURRENT_PLANS = [
     "name": "Website maintenance",
     "setup": 0,
     "monthly": 89,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Not on the public price list: quote in writing. Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "standard_1",
@@ -78,7 +94,7 @@ export const CURRENT_PLANS = [
     "name": "Standard inquiries \u2014 1",
     "setup": 15,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "standard_5",
@@ -86,7 +102,7 @@ export const CURRENT_PLANS = [
     "name": "Standard inquiries \u2014 5",
     "setup": 65,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "standard_10",
@@ -94,7 +110,7 @@ export const CURRENT_PLANS = [
     "name": "Standard inquiries \u2014 10",
     "setup": 120,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "exclusive_1",
@@ -102,7 +118,7 @@ export const CURRENT_PLANS = [
     "name": "Verified exclusive leads \u2014 1",
     "setup": 35,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "exclusive_5",
@@ -110,7 +126,7 @@ export const CURRENT_PLANS = [
     "name": "Verified exclusive leads \u2014 5",
     "setup": 150,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "exclusive_10",
@@ -118,7 +134,7 @@ export const CURRENT_PLANS = [
     "name": "Verified exclusive leads \u2014 10",
     "setup": 280,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "appointment_1",
@@ -126,7 +142,7 @@ export const CURRENT_PLANS = [
     "name": "Premium secured appointments \u2014 1",
     "setup": 65,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "appointment_5",
@@ -134,7 +150,7 @@ export const CURRENT_PLANS = [
     "name": "Premium secured appointments \u2014 5",
     "setup": 295,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "appointment_10",
@@ -142,7 +158,7 @@ export const CURRENT_PLANS = [
     "name": "Premium secured appointments \u2014 10",
     "setup": 550,
     "monthly": 0,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "starter_subscription",
@@ -150,7 +166,7 @@ export const CURRENT_PLANS = [
     "name": "Starter",
     "setup": 0,
     "monthly": 119,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "growth_subscription",
@@ -158,7 +174,7 @@ export const CURRENT_PLANS = [
     "name": "Growth",
     "setup": 0,
     "monthly": 219,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "pro_subscription",
@@ -166,7 +182,7 @@ export const CURRENT_PLANS = [
     "name": "Pro",
     "setup": 0,
     "monthly": 399,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   },
   {
     "id": "appointment_subscription",
@@ -174,6 +190,6 @@ export const CURRENT_PLANS = [
     "name": "Appointment Plus",
     "setup": 0,
     "monthly": 549,
-    "note": "Capacity and scope confirmed in writing. 50% upfront / 50% on approval for one-time paid work; recurring terms separate."
+    "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   }
 ];
