@@ -600,6 +600,35 @@ export default async function handler(req, res) {
       await q('DELETE FROM sessions WHERE user_id=$1', r.user_id);
       await session(res, r.user_id); return json(200, { ok: true });
     }
+    // A one-use, account-bound private link plus four-digit PIN, never a permanent PIN password.
+    if (path === '/api/mmhm/activate' && req.method === 'POST') {
+      const token=clean(b.token,128), pin=clean(b.pin,4);
+      if (!/^[a-f0-9]{64}$/.test(token) || !/^\d{4}$/.test(pin)) fail(401,'Invalid or expired access.');
+      const row=await one(`UPDATE client_access_codes SET attempts=attempts+1,
+        used_at=CASE WHEN pin_hash=$2 THEN now() ELSE used_at END
+        WHERE token_hash=$1 AND used_at IS NULL AND expires_at>now() AND attempts<5
+        AND user_id IN (SELECT id FROM users WHERE role='client' AND client_id=5 AND active=1)
+        RETURNING user_id,(pin_hash=$2) AS valid`,hash(token),hash(token+':'+pin));
+      if (!row?.valid) fail(401,'Invalid or expired access. Ask FlowBuilt for a new code.');
+      await session(res,row.user_id); return json(200,{ok:true});
+    }
+    // Website inquiry: strictly limited to contact information and nonclinical housing preferences.
+    if (path === '/api/mmhm/inquiry' && req.method === 'POST') {
+      if (clean(b.company_site,200)) return json(200,{ok:true});
+      const ip=String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||'unknown';
+      const key='mmhm-inquiry:'+ip, now=Date.now();
+      const rate=await one('SELECT count(*)::int n FROM login_attempts WHERE key=$1 AND at>$2',key,now-600000);
+      if(rate.n>=5) fail(429,'Please call MMHM instead.');
+      await q('INSERT INTO login_attempts VALUES($1,$2)',key,now);
+      const name=clean(b.name,120), phone=clean(b.phone,40), email=clean(b.email,160).toLowerCase();
+      const category=clean(b.category,60), area=clean(b.area,60);
+      if(!name || (!phone&&!email) || (email&&!EMAIL.test(email)) || b.consent!==true ||
+        !['Room availability','Family inquiry','Professional referral'].includes(category) ||
+        !['Universal City','Live Oak','Converse','Schertz area','Any location'].includes(area)) fail(400,'Please complete the required fields.');
+      await q(`INSERT INTO leads(name,contact_name,phone,email,trade,kind,category,stage,source,source_system,assigned_client,summary)
+        VALUES($1,$1,$2,$3,'Independent living','job',$4,'assigned','MMHM website','mmhm_website',5,$5)`,name,phone,email,category,'Preferred area: '+area);
+      return json(200,{ok:true});
+    }
     if (path === '/api/auth/login' && req.method === 'POST') {
       const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
       const key = clean(b.email, 160).toLowerCase(), attemptKey = ip + ':' + key, since = Date.now() - 600000;
@@ -624,6 +653,20 @@ export default async function handler(req, res) {
     const user = cookie ? await one('SELECT u.id,u.name,u.email,u.role,u.client_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>$2 AND u.active=1', hash(cookie), Date.now()) : null;
     if (!user) fail(401, 'Sign in to FlowBuilt.');
 
+    if (path === '/api/mmhm/portal' && req.method === 'GET') {
+      if (!(user.role==='owner'||(user.role==='client'&&user.client_id===5))) fail(403,'Account not available.');
+      const rows=await q(`SELECT id,name,contact_name,phone,email,category,stage,source_system,created_at,
+        CASE WHEN source_system='mmhm_website' THEN summary ELSE '' END AS summary
+        FROM leads WHERE assigned_client=5 AND kind='job' AND dnc=0 ORDER BY id DESC LIMIT 300`);
+      return json(200,{name:user.role==='owner'?'Owner preview':user.name,preview:user.role==='owner',leads:rows});
+    }
+    if (path === '/api/mmhm/lead-status' && req.method === 'POST') {
+      if(user.role!=='client'||user.client_id!==5) fail(403,'Client access required.');
+      if(!Number.isSafeInteger(Number(b.id))||!['assigned','sent','won','dead'].includes(b.stage)) fail(400,'Choose a valid status.');
+      const rows=await q("UPDATE leads SET stage=$1,updated_at=now()::text WHERE id=$2 AND assigned_client=5 AND kind='job' AND dnc=0 RETURNING id",b.stage,Number(b.id));
+      if(!rows.length) fail(404,'Lead unavailable.');
+      return json(200,{ok:true});
+    }
     if (path === '/api/auth/logout' && req.method === 'POST') {
       await q('DELETE FROM sessions WHERE token_hash=$1', hash(cookie));
       res.setHeader('Set-Cookie', 'flowhq_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
