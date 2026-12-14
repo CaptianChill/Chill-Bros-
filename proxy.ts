@@ -35,6 +35,8 @@ const PUBLIC_PATH_PREFIXES = [
   "/api/hq",
   // Square relay for BookedUp / SA Fix List: no Neon session; checks its own SQUARE_RELAY_SECRET bearer token.
   "/api/square-relay",
+  // BookedUp alert relay: no Neon session; checks its own ALERT_RELAY_SECRET bearer token.
+  "/api/alert-relay",
   // BB Command Center: static owner home screen (no customer data; links + public weather only).
   "/command-center",
   // Lead business: per-order lead-pack pages /lp/o/<token> (64-hex token, revocable, checked in the database).
