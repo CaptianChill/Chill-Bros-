@@ -630,7 +630,7 @@ export default async function handler(req, res) {
       const name=clean(b.name,120), phone=clean(b.phone,40), email=clean(b.email,160).toLowerCase();
       const category=clean(b.category,60), area=clean(b.area,60);
       if(!name || (!phone&&!email) || (email&&!EMAIL.test(email)) || b.consent!==true ||
-        !['Room availability','Family inquiry','Professional referral'].includes(category) ||
+        !['Room availability','Family inquiry','Professional referral','Hospital discharge','Nursing facility','Church or nonprofit','Police or outreach team','Case manager'].includes(category) ||
         !['Universal City','Live Oak','Converse','Schertz area','Any location'].includes(area)) fail(400,'Please complete the required fields.');
       await q(`INSERT INTO leads(name,contact_name,phone,email,trade,kind,category,stage,source,source_system,assigned_client,summary)
         VALUES($1,$1,$2,$3,'Independent living','job',$4,'assigned','MMHM website','mmhm_website',5,$5)`,name,phone,email,category,'Preferred area: '+area);
