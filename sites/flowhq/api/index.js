@@ -7,7 +7,7 @@ import * as builder from '../lib/builder.js';
 import * as jobs from '../lib/jobs.js';
 import * as assistant from '../lib/assistant.js';
 import { productFor, squareSigOk } from '../lib/square.js';
-import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+import { randomBytes, randomInt, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { q, one } from '../lib/db.js';
 import { FORMS, validateSubmission } from '../lib/intake.js';
 import { policyInput, salesPlan, researchBusiness } from '../lib/flowbrain.js';
@@ -79,6 +79,13 @@ async function session(res, id) {
   res.setHeader('Set-Cookie', `flowhq_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`);
 }
 
+
+// Independent client session: never replace the master workspace cookie.
+async function mmhmSession(res,id) {
+  const token=secret();
+  await q('INSERT INTO sessions VALUES($1,$2,$3)',hash('mmhm:'+token),id,Date.now()+8*3600000);
+  res.setHeader('Set-Cookie', 'mmhm_session='+token+'; HttpOnly; Secure; SameSite=Strict; Path=/api/mmhm; Max-Age=28800');
+}
 
 // ---------- Lead finder (owner only) ----------
 const LANES = ['no_site', 'leads', 'hot', 'research'];
@@ -602,7 +609,7 @@ export default async function handler(req, res) {
     }
     // A one-use, account-bound private link plus four-digit PIN, never a permanent PIN password.
     if (path === '/api/mmhm/activate' && req.method === 'POST') {
-      const token=clean(b.token,128), pin=clean(b.pin,4);
+      const token=typeof b.token==='string'?b.token:'', pin=typeof b.pin==='string'?b.pin:'';
       if (!/^[a-f0-9]{64}$/.test(token) || !/^\d{4}$/.test(pin)) fail(401,'Invalid or expired access.');
       const row=await one(`UPDATE client_access_codes SET attempts=attempts+1,
         used_at=CASE WHEN pin_hash=$2 THEN now() ELSE used_at END
@@ -610,7 +617,7 @@ export default async function handler(req, res) {
         AND user_id IN (SELECT id FROM users WHERE role='client' AND client_id=5 AND active=1)
         RETURNING user_id,(pin_hash=$2) AS valid`,hash(token),hash(token+':'+pin));
       if (!row?.valid) fail(401,'Invalid or expired access. Ask FlowBuilt for a new code.');
-      await session(res,row.user_id); return json(200,{ok:true});
+      await mmhmSession(res,row.user_id); return json(200,{ok:true});
     }
     // Website inquiry: strictly limited to contact information and nonclinical housing preferences.
     if (path === '/api/mmhm/inquiry' && req.method === 'POST') {
@@ -649,10 +656,42 @@ export default async function handler(req, res) {
       await q('DELETE FROM login_attempts WHERE key=$1 OR key=$2', attemptKey, acct);
       await session(res, u.id); return json(200, { ok: true });
     }
+    if(path==='/api/mmhm/login' && req.method==='POST'){
+      const email=clean(b.email,160).toLowerCase(), password=b.password;
+      const ip=String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||'unknown';
+      const key='mmhm-login:'+ip, acct='mmhm-login:account', now=Date.now();
+      const counts=await one('SELECT count(*) FILTER (WHERE key=$1)::int AS ip_count,count(*) FILTER (WHERE key=$2)::int AS account_count FROM login_attempts WHERE key IN ($1,$2) AND at>$3',key,acct,now-600000);
+      if(counts.ip_count>=5||counts.account_count>=20)fail(429,'Too many attempts. Try again later.');
+      await q('INSERT INTO login_attempts VALUES($1,$3),($2,$3)',key,acct,now);
+      if(typeof password!=='string'||password.length>128)fail(401,'Email or password is incorrect.');
+      const u=await one("SELECT id,salt,password_hash FROM users WHERE email=$1 AND role='client' AND client_id=5 AND active=1",email);
+      const digest=scryptSync(password,u?.salt||'invalid-user-salt',64);
+      if(!u||!timingSafeEqual(digest,Buffer.from(u.password_hash,'hex')))fail(401,'Email or password is incorrect.');
+      await q('DELETE FROM login_attempts WHERE key IN ($1,$2)',key,acct);
+      await mmhmSession(res,u.id);return json(200,{ok:true});
+    }
+    if(path==='/api/mmhm/logout' && req.method==='POST'){
+      const token=String(req.headers.cookie||'').match(/(?:^|;\s*)mmhm_session=([A-Za-z0-9_-]+)/)?.[1];
+      if(token)await q('DELETE FROM sessions WHERE token_hash=$1',hash('mmhm:'+token));
+      res.setHeader('Set-Cookie','mmhm_session=; HttpOnly; Secure; SameSite=Strict; Path=/api/mmhm; Max-Age=0');
+      return json(200,{ok:true});
+    }
     const cookie = String(req.headers.cookie || '').match(/(?:^|;\s*)flowhq_session=([A-Za-z0-9_-]+)/)?.[1];
-    const user = cookie ? await one('SELECT u.id,u.name,u.email,u.role,u.client_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>$2 AND u.active=1', hash(cookie), Date.now()) : null;
+    const scoped=path.startsWith('/api/mmhm/')?String(req.headers.cookie||'').match(/(?:^|;\s*)mmhm_session=([A-Za-z0-9_-]+)/)?.[1]:null;
+    const sessionKey=scoped?hash('mmhm:'+scoped):cookie?hash(cookie):null;
+    const user = sessionKey ? await one('SELECT u.id,u.name,u.email,u.role,u.client_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>$2 AND u.active=1', sessionKey, Date.now()) : null;
     if (!user) fail(401, 'Sign in to FlowBuilt.');
 
+    if(path==='/api/mmhm/access-code' && req.method==='POST'){
+      // Only the master owner can issue a new code.
+      if(user.role!=='owner'||scoped)fail(403,'Owner access required.');
+      const u=await one("SELECT id FROM users WHERE client_id=5 AND role='client' AND active=1");
+      if(!u)fail(404,'Client account not available.');
+      const token=randomBytes(32).toString('hex'),pin=String(randomInt(0,10000)).padStart(4,'0');
+      await q('UPDATE client_access_codes SET used_at=now() WHERE user_id=$1 AND used_at IS NULL',u.id);
+      await q("INSERT INTO client_access_codes(token_hash,user_id,pin_hash,expires_at) VALUES($1,$2,$3,now()+interval '48 hours')",hash(token),u.id,hash(token+':'+pin));
+      return json(200,{link:'https://'+host+'/mmhm/#access='+token,pin,expires_hours:48});
+    }
     if (path === '/api/mmhm/portal' && req.method === 'GET') {
       if (!(user.role==='owner'||(user.role==='client'&&user.client_id===5))) fail(403,'Account not available.');
       const rows=await q(`SELECT id,name,contact_name,phone,email,category,stage,source_system,created_at,
