@@ -631,9 +631,9 @@ export default async function handler(req, res) {
       const category=clean(b.category,60), area=clean(b.area,60);
       if(!name || (!phone&&!email) || (email&&!EMAIL.test(email)) || b.consent!==true ||
         !['Room availability','Family inquiry','Professional referral','Hospital discharge','Nursing facility','Church or nonprofit','Police or outreach team','Case manager'].includes(category) ||
-        !['Universal City','Live Oak','Converse','Schertz area','Any location'].includes(area)) fail(400,'Please complete the required fields.');
+        area.length>60) fail(400,'Please complete the required fields.');
       await q(`INSERT INTO leads(name,contact_name,phone,email,trade,kind,category,stage,source,source_system,assigned_client,summary)
-        VALUES($1,$1,$2,$3,'Independent living','job',$4,'assigned','MMHM website','mmhm_website',5,$5)`,name,phone,email,category,'Preferred area: '+area);
+        VALUES($1,$1,$2,$3,'Independent living','job',$4,'assigned','MMHM website','mmhm_website',5,$5)`,name,phone,email,category,'Preferred area: '+(area||'Discuss with MMHM'));
       return json(200,{ok:true});
     }
     if (path === '/api/auth/login' && req.method === 'POST') {
@@ -695,7 +695,7 @@ export default async function handler(req, res) {
     if (path === '/api/mmhm/portal' && req.method === 'GET') {
       if (!(user.role==='owner'||(user.role==='client'&&user.client_id===5))) fail(403,'Account not available.');
       const rows=await q(`SELECT id,name,contact_name,phone,email,category,stage,source_system,created_at,
-        CASE WHEN source_system='mmhm_website' THEN summary ELSE '' END AS summary
+        CASE WHEN source_system IN ('mmhm_website','mmhm_partner') THEN summary ELSE '' END AS summary, CASE WHEN source_system='mmhm_partner' THEN website ELSE '' END AS website
         FROM leads WHERE assigned_client=5 AND kind='job' AND dnc=0 ORDER BY id DESC LIMIT 300`);
       return json(200,{name:user.role==='owner'?'Owner preview':user.name,preview:user.role==='owner',leads:rows});
     }
