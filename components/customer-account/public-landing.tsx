@@ -10,7 +10,7 @@ import {
 import "@/styles/ice-landing.css";
 import { PlatformLogo } from "@/components/platform-logo";
 import { BUSINESS } from "@/components/customer-portal/portal-frame";
-import { Icicles, TexasStar } from "@/components/customer-account/ice-brand";
+import { Icicles } from "@/components/customer-account/ice-brand";
 
 // Chunky street-sign lettering closest to the CHILL PROS logo type.
 const iceFont = Bangers({ weight: "400", subsets: ["latin"], variable: "--font-ice", display: "swap" });
@@ -71,8 +71,8 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
         <section className="relative overflow-hidden">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(30,144,255,0.35),transparent_62%)]" aria-hidden="true" />
           <div className="cp-frost pointer-events-none absolute inset-0" aria-hidden="true" />
-          <TexasStar className="pointer-events-none absolute -right-24 top-10 hidden h-[520px] w-[520px] opacity-60 lg:block" />
-          <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-12 sm:px-6 sm:pb-10 sm:pt-20">
+          <div className="relative mx-auto grid max-w-6xl gap-6 px-4 pb-8 pt-12 sm:px-6 sm:pb-10 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-center lg:gap-10">
+            <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-full border-2 border-[#1E90FF] bg-black/70 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#BFE3FF] shadow-[0_0_12px_rgba(30,144,255,0.5)]">
               <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />Same-day service · San Antonio, TX
             </p>
@@ -90,6 +90,10 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
               <a href={PHONE_SMS} className="inline-flex h-14 items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold text-[#9CCBFF] hover:text-white">
                 <MessageSquare className="h-5 w-5" aria-hidden="true" />Text us
               </a>
+            </div>
+            </div>
+            <div className="pointer-events-none mx-auto w-32 sm:w-40 lg:w-full" aria-hidden="true">
+              <Image src="/brand/texas-flag.webp" alt="" width={1024} height={1024} sizes="(min-width: 1024px) 260px, (min-width: 640px) 160px, 128px" className="h-auto w-full object-contain drop-shadow-[0_0_20px_rgba(30,144,255,0.3)]" />
             </div>
           </div>
           <figure className="relative m-0 bg-[#020407]">
@@ -138,7 +142,6 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
         {/* Emergency strip */}
         <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
           <div className="cp-ice-panel flex flex-col items-start justify-between gap-4 overflow-hidden p-5 sm:flex-row sm:items-center sm:p-7">
-            <TexasStar glow={false} className="pointer-events-none absolute -bottom-10 -right-6 h-40 w-40 opacity-30" />
             <div className="relative">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#FF8A80]">Emergency?</p>
               <h2 className="cp-ice-title mt-1">Product melting? Kitchen down?</h2>
@@ -195,7 +198,7 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
                   <MessageSquare className="h-5 w-5" aria-hidden="true" />Text {PHONE_DISPLAY}
                 </a>
               </div>
-              <TexasStar className="mx-auto mt-8 hidden h-56 w-56 lg:block" />
+
             </div>
             <div className="cp-ice-panel overflow-hidden p-5 sm:p-6">
               <Icicles className="absolute inset-x-0 top-0 h-5" seed={5} />
