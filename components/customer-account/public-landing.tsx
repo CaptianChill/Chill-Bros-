@@ -93,7 +93,7 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
             </div>
             </div>
             <div className="pointer-events-none mx-auto w-32 sm:w-40 lg:w-full" aria-hidden="true">
-              <Image src="/brand/texas-flag.webp" alt="" width={1024} height={1024} sizes="(min-width: 1024px) 260px, (min-width: 640px) 160px, 128px" className="h-auto w-full object-contain drop-shadow-[0_0_20px_rgba(30,144,255,0.3)]" />
+              <Image src="/brand/texas-flag.webp" alt="" width={800} height={743} sizes="(min-width: 1024px) 260px, (min-width: 640px) 160px, 128px" className="h-auto w-full object-contain drop-shadow-[0_0_20px_rgba(30,144,255,0.3)]" />
             </div>
           </div>
           <figure className="relative m-0 bg-[#020407]">
