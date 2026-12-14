@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image, { getImageProps } from "next/image";
 import type { ReactNode } from "react";
 import { Bangers } from "next/font/google";
 import {
@@ -9,7 +10,6 @@ import {
 import "@/styles/ice-landing.css";
 import { PlatformLogo } from "@/components/platform-logo";
 import { BUSINESS } from "@/components/customer-portal/portal-frame";
-import { SanAntonioSkyline } from "@/components/customer-account/sa-skyline";
 import { Icicles, TexasStar } from "@/components/customer-account/ice-brand";
 
 // Chunky street-sign lettering closest to the CHILL PROS logo type.
@@ -72,7 +72,7 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(30,144,255,0.35),transparent_62%)]" aria-hidden="true" />
           <div className="cp-frost pointer-events-none absolute inset-0" aria-hidden="true" />
           <TexasStar className="pointer-events-none absolute -right-24 top-10 hidden h-[520px] w-[520px] opacity-60 lg:block" />
-          <div className="relative mx-auto max-w-6xl px-4 pb-44 pt-12 sm:px-6 sm:pb-72 sm:pt-20 lg:pb-80">
+          <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-12 sm:px-6 sm:pb-10 sm:pt-20">
             <p className="inline-flex items-center gap-2 rounded-full border-2 border-[#1E90FF] bg-black/70 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#BFE3FF] shadow-[0_0_12px_rgba(30,144,255,0.5)]">
               <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />Same-day service · San Antonio, TX
             </p>
@@ -92,7 +92,29 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
               </a>
             </div>
           </div>
-          <SanAntonioSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full sm:h-56" />
+          <figure className="relative m-0 bg-[#020407]">
+            {/* A separate flow row guarantees the skyline stays below every CTA. */}
+            <div className="relative h-52 overflow-hidden sm:h-72 lg:h-96">
+              <picture>
+                <source media="(max-width: 639px)" srcSet={getImageProps({ src: "/brand/san-antonio-night-1200.webp", alt: "", width: 1200, height: 631, sizes: "100vw", priority: true }).props.srcSet} />
+                <Image
+                  src="/brand/san-antonio-night-2400.webp"
+                  alt="San Antonio at night, with the Tower of the Americas above downtown."
+                  fill
+                  sizes="100vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  className="object-cover object-[63%_38%] [filter:grayscale(1)_sepia(1)_hue-rotate(170deg)_saturate(2.5)_brightness(0.85)_contrast(1.15)] sm:object-[center_38%]"
+                />
+              </picture>
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#020407_0%,rgba(2,4,7,0.4)_15%,transparent_35%,transparent_65%,#020407_100%)]" />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#1E90FF]/15 mix-blend-color" />
+            </div>
+            <figcaption className="relative mx-auto max-w-6xl px-4 pb-3 text-right text-[10px] text-[#9CB7D6] sm:px-6">
+              Photo: <a className="underline hover:text-white" href="https://www.flickr.com/photos/joncutrer/12216535856/">Jonathan Cutrer</a>{" · "}
+              <a className="underline hover:text-white" href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>{" · cropped & blue toned"}
+            </figcaption>
+          </figure>
         </section>
 
         {/* Trust bar */}
