@@ -12,7 +12,7 @@ export function SanAntonioSkyline({ className = "" }: { className?: string }) {
           <stop offset="1" stopColor="#0B1A33" stopOpacity="0.95" />
         </linearGradient>
         <linearGradient id="sa-front-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0E2547" />
+          <stop offset="0" stopColor="#0A1424" />
           <stop offset="1" stopColor="#05070A" />
         </linearGradient>
         <linearGradient id="sa-river" x1="0" y1="0" x2="1" y2="0">
@@ -41,7 +41,7 @@ export function SanAntonioSkyline({ className = "" }: { className?: string }) {
 
       {/* Tower of the Americas: shaft, observation saucer, antenna */}
       <g filter="url(#sa-glow)">
-        <path d="M318 360 L326 132 L338 132 L346 360 Z" fill="url(#sa-front-fill)" stroke="#9CCBFF" strokeOpacity="0.7" strokeWidth="1.5" />
+        <path d="M318 360 L326 132 L338 132 L346 360 Z" fill="url(#sa-front-fill)" stroke="#1E90FF" strokeOpacity="0.9" strokeWidth="1.8" />
         <path d="M296 132 Q332 112 368 132 L362 146 Q332 156 302 146 Z" fill="#0E2547" stroke="#9CCBFF" strokeWidth="2" />
         <path d="M300 120 Q332 102 364 120 L360 132 Q332 140 304 132 Z" fill="#12305C" stroke="#9CCBFF" strokeWidth="1.5" />
         <line x1="332" y1="102" x2="332" y2="44" stroke="#9CCBFF" strokeWidth="2" />
