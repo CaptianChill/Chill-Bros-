@@ -92,3 +92,28 @@
   .cp-landing .cp-glint { animation: cp-glint 5s ease-in-out infinite; }
   @keyframes cp-glint { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 }
+
+/* A steady pole with a light breeze through the cloth. */
+.cp-wind-flag {
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  filter: drop-shadow(0 0 20px rgba(30, 144, 255, 0.3));
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.cp-wind-flag:focus-visible { outline: 2px solid #bfe3ff; outline-offset: 8px; }
+.cp-flag-cloth { transform-origin: 108px 210px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cp-flag-cloth { animation: cp-flag-breeze 2.8s ease-in-out infinite; }
+  .cp-wind-flag[data-windy="true"] .cp-flag-cloth { animation: cp-flag-gust 0.65s ease-in-out infinite; }
+  @keyframes cp-flag-breeze {
+    0%, 100% { transform: skewY(-0.5deg) scaleX(0.99); }
+    50% { transform: skewY(0.7deg) scaleX(1); }
+  }
+  @keyframes cp-flag-gust {
+    0%, 100% { transform: skewY(-1.2deg) scaleX(0.97); }
+    50% { transform: skewY(1.2deg) scaleX(1); }
+  }
+}

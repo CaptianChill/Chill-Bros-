@@ -10,6 +10,7 @@ import {
 import "@/styles/ice-landing.css";
 import { PlatformLogo } from "@/components/platform-logo";
 import { BUSINESS } from "@/components/customer-portal/portal-frame";
+import { InteractiveTexasFlag } from "@/components/customer-account/interactive-texas-flag";
 import { Icicles } from "@/components/customer-account/ice-brand";
 
 // Chunky street-sign lettering closest to the CHILL PROS logo type.
@@ -92,9 +93,7 @@ export function PublicLanding({ form, hoodActive }: { form: ReactNode; hoodActiv
               </a>
             </div>
             </div>
-            <div className="pointer-events-none mx-auto w-32 sm:w-40 lg:w-full" aria-hidden="true">
-              <Image src="/brand/texas-flag.webp" alt="" width={800} height={743} sizes="(min-width: 1024px) 260px, (min-width: 640px) 160px, 128px" className="h-auto w-full object-contain drop-shadow-[0_0_20px_rgba(30,144,255,0.3)]" />
-            </div>
+            <InteractiveTexasFlag />
           </div>
           <figure className="relative m-0 bg-[#020407]">
             {/* A separate flow row guarantees the skyline stays below every CTA. */}
