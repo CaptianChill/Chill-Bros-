@@ -44,12 +44,12 @@ function drawAsk(root) {
   const focused = document.activeElement?.id === 'ask-text', caret = focused ? document.activeElement.selectionStart : 0;
   const text = h('textarea', { id: 'ask-text', rows: 3, maxlength: 2000, placeholder: 'Tell Claude the trade, area, how many, and what kind of work…', oninput: e => { askUI.text = e.target.value; } }); text.value = askUI.text;
   const off = d && !d.connected;
-  root.replaceChildren(h('h2', { id: 'ask-title', text: 'Ask Claude' }), h('p', { class: 'muted', text: 'Type what your client needs. Claude searches the web and your Lead Hub, then hands back lead cards and a branded PDF pack. It never contacts anyone.' }),
-    off ? h('p', { class: 'ask-off', role: 'status', text: 'Claude is not connected yet. Add ANTHROPIC_API_KEY in Vercel (flowhq project, Settings, Environment Variables), then redeploy.' }) : null,
-    h('form', { class: 'ask-form', onsubmit: e => { e.preventDefault(); runAsk(); } }, h('label', { for: 'ask-text', text: 'What leads do you need?' }), text,
+  root.replaceChildren(...[h('h2', { id: 'ask-title', text: 'Ask Claude' }), h('p', { class: 'muted', text: 'Type what your client needs. Claude searches the web and your Lead Hub, then hands back lead cards and a branded PDF pack. It never contacts anyone.' }),
+    h('p', {}, h('a', { class: 'button small', href: 'https://flowbuilt-calldesk.vercel.app/?workspace=leads', target: '_blank', rel: 'noopener', text: 'Open Ask Claude in the Call Desk' })),
+    off ? null : h('form', { class: 'ask-form', onsubmit: e => { e.preventDefault(); runAsk(); } }, h('label', { for: 'ask-text', text: 'What leads do you need?' }), text,
       h('div', { class: 'ask-examples' }, ASK_EXAMPLES.map((x, i) => h('button', { type: 'button', class: 'ghost small', onclick: () => { askUI.text = x; drawAsk(root); document.getElementById('ask-text').focus(); } }, ['HVAC service + installs', 'Plumbing repairs', 'Refrigeration'][i]))),
       h('button', { type: 'submit', disabled: Boolean(working || off) }, working ? 'Claude is searching…' : 'Find leads')),
     working ? h('p', { role: 'status', text: 'Working on it. This can take up to 5 minutes. Results save here, so you can keep using the app.' }) : null,
-    d?.requests.length ? h('div', { class: 'ask-history' }, h('h3', { text: 'Your lead packs' }), d.requests.map(askPack)) : null);
+    d?.requests.length ? h('div', { class: 'ask-history' }, h('h3', { text: 'Your lead packs' }), d.requests.map(askPack)) : null].filter(Boolean));
   if (focused) { const t = document.getElementById('ask-text'); t?.focus(); t?.setSelectionRange(caret, caret); }
 }

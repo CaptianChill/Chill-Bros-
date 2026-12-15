@@ -74,14 +74,14 @@ export function checkLeads(list, seen) {
   return { leads: out, dropped };
 }
 
+// Sonnet 5.5 rejects a forced tool choice, so the wrap-up is an instruction in the system prompt.
 async function callClaude(messages, deadline, finish) {
   const left = deadline - Date.now();
   if (left < 5000) stop(504, 'This search ran out of time. Try fewer leads or a smaller area.');
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: process.env.FLOWHQ_LEADS_MODEL || 'claude-sonnet-5-5', max_tokens: 12000, system: `${SYSTEM}\n\nToday is ${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })}.`, messages,
-      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 15, user_location: { type: 'approximate', city: 'San Antonio', region: 'Texas', country: 'US', timezone: 'America/Chicago' } }, HUB, DELIVER],
-      ...(finish ? { tool_choice: { type: 'tool', name: 'deliver_leads' } } : {}) }),
+    body: JSON.stringify({ model: process.env.FLOWHQ_LEADS_MODEL || 'claude-sonnet-5-5', max_tokens: 12000, system: `${SYSTEM}\n\nToday is ${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })}.${finish ? ' Research time is over. Do not search again. Call deliver_leads now with the leads you can support.' : ''}`, messages,
+      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 15, user_location: { type: 'approximate', city: 'San Antonio', region: 'Texas', country: 'US', timezone: 'America/Chicago' } }, HUB, DELIVER] }),
     signal: AbortSignal.timeout(left) });
   const data = await r.json().catch(() => ({}));
   if (r.ok) return data;
