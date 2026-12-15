@@ -1,5 +1,6 @@
 // Owner-approved retail catalog, December 13, 2026. Existing accepted quote amounts remain stored on their customer records.
-export const CURRENT_PLANS = [
+import {leadPlans} from '../public/site/industry-pricing.js';
+const PREVIOUS_PLANS = [
   {
     "id": "gcheck",
     "group": "google",
@@ -193,3 +194,6 @@ export const CURRENT_PLANS = [
     "note": "Capacity and scope confirmed in writing. Under $120 paid in full up front, otherwise 50% down / 50% on approval; recurring terms separate."
   }
 ];
+
+// Retain old IDs for historical reads, but block their use for new sales.
+export const CURRENT_PLANS = [...PREVIOUS_PLANS.map(p=>p.group==='leads'||p.id.endsWith('_subscription')?{...p,group:'retired'}:p),...leadPlans()];

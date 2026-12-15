@@ -267,19 +267,23 @@ function leadDetail(l, d) {
 
 function pricing(l, plans, commission) {
   const groups = ['google', 'site', 'services', 'leads', 'monthly', 'custom'];
+  const industryOptions=[...new Map(plans.filter(p=>p.industry).map(p=>[p.industry,p.name.split(' · ')[0]])).entries()];
+  const industry=h('select',{'aria-label':'Lead industry'},h('option',{value:''},'Select lead industry'),...industryOptions.map(([id,label])=>h('option',{value:id},label)));
+  industry.value=leadUI.priceIndustry||'';
   const shown = plans.filter(p => groups.includes(p.group));
   if (!shown.some(p => p.id === leadUI.plan)) leadUI.plan = (shown.find(p => p.id === (['website', 'both'].includes(l.need) && l.site_status !== 'ok' ? 'package' : 'gfound') && !(p.founding && !p.spots_left)) || shown[0]).id;
   const setupIn = h('input', { type: 'number', min: 0, step: 1, placeholder: '0', 'aria-label': 'Up front, dollars' });
   const monthlyIn = h('input', { type: 'number', min: 0, step: 1, placeholder: '0', 'aria-label': 'Monthly, dollars' });
   const summary = h('p', { class: 'deal-summary', 'aria-live': 'polite' });
   const capacityVerified=h('input',{type:'checkbox'});
+  const leadCost=h('input',{type:'number',min:0,step:'0.01','aria-label':'Estimated total variable lead cost',placeholder:'Total cost ($)'});
   const createAcct = h('input', { type: 'checkbox', checked: !l.client_id && l.need !== 'leads' });
   const amounts = () => { const p = plans.find(x => x.id === leadUI.plan); return p.id === 'custom' ? [Math.round((Number(setupIn.value) || 0) * 100), Math.round((Number(monthlyIn.value) || 0) * 100)] : [p.setup * 100, p.monthly * 100]; };
   const update = () => {
     const [s, m] = amounts();
     summary.textContent = `They pay ${[s ? usd(s) + ' up front' : '', m ? usd(m) + '/mo' : ''].filter(Boolean).join(' + ') || 'nothing yet'}. Rep cut: ${usd(Math.round(s * commission.setup))} now${m ? ` + ${usd(Math.round(m * commission.monthly))}/mo` : ''}.`;
     custom.hidden = leadUI.plan !== 'custom';
-    boxes.querySelectorAll('.price-box').forEach(b => b.setAttribute('aria-checked', String(b.dataset.plan === leadUI.plan)));
+    boxes.querySelectorAll('.price-box').forEach(b => {const p=plans.find(x=>x.id===b.dataset.plan);b.hidden=!!p?.industry&&p.industry!==industry.value;b.setAttribute('aria-checked',String(b.dataset.plan===leadUI.plan));});
   };
   const GROUP = { services:'One-time services',leads:'Lead packages',google: 'Google listing', site: 'Websites', monthly: 'Monthly plans', custom: 'Something else' };
   const boxes = h('div', { class: 'price-groups', role: 'radiogroup', 'aria-label': 'What they are paying for' }, groups.map(g => h('div', { class: 'price-group' },
@@ -297,14 +301,15 @@ function pricing(l, plans, commission) {
   const close = h('button', { type: 'button', class: 'close-sale', onclick: action(async () => {
     const [s, m] = amounts(); const p = plans.find(x => x.id === leadUI.plan);
     if (!confirm(`Mark ${l.name} closed on ${p.name}? ${summary.textContent}`)) return;
-    await api('/api/lead/close', { lead_id: l.id, plan: p.id, setup: s / 100, monthly: m / 100, create_account: createAcct.checked, fulfillment_capacity_verified: capacityVerified.checked });
+    await api('/api/lead/close', { lead_id: l.id, plan: p.id, setup: s / 100, monthly: m / 100, create_account: createAcct.checked, fulfillment_capacity_verified: capacityVerified.checked, lead_cost:leadCost.value });
     leadUI.dirty = false; leadUI.stage = 'closed'; await refresh(); await loadLeads();
     toast(createAcct.checked ? 'Sale closed. Their FlowBuilt account is on Overview.' : 'Sale closed.');
   }) }, '✓ Won — mark closed');
   const reachable=/\d/.test(l.phone||'')||(l.email||'').includes('@');if(!reachable){close.disabled=true;close.title='Add a phone or email first.';}
-  const wrap = h('div', { class: 'pricing' }, h('h3', { text: 'What are they paying?' }), boxes, custom, summary,
+  const wrap = h('div', { class: 'pricing' }, h('h3', { text: 'What are they paying?' }), h('label',{},'Lead industry',industry), boxes, custom, summary,h('label',{},'Estimated total variable lead-package cost (required for lead packages)',leadCost),
     !reachable?h('p',{class:'hint',text:'Add a phone or email for this customer before marking it won.'}):null,
-    h('label',{class:'check'},capacityVerified,'For lead subscriptions: verified fulfillment capacity and written renewal / credit terms'),h('label', { class: 'check' }, createAcct, 'Also create their FlowBuilt account (starts at Prospect)'), close);
+    h('label',{class:'check'},capacityVerified,'For lead packages: verified quality, permission, capacity and written terms; for subscriptions also verify renewal / credit terms'),h('label', { class: 'check' }, createAcct, 'Also create their FlowBuilt account (starts at Prospect)'), close);
+  industry.addEventListener('change',()=>{leadUI.priceIndustry=industry.value;const selected=plans.find(p=>p.id===leadUI.plan);if(selected?.industry&&selected.industry!==industry.value)leadUI.plan='custom';update();});
   update();
   return wrap;
 }
