@@ -1,0 +1,50 @@
+{
+  "version": "2026-12-15.1-b2b",
+  "currency": "USD",
+  "kind": "B2B prospect research (not customer inquiries)",
+  "packages": [
+    {
+      "id": "prospects_25",
+      "name": "Targeted business prospects",
+      "quantity": 25,
+      "priceCents": 3500,
+      "deliveryBusinessDays": 1
+    },
+    {
+      "id": "prospects_50",
+      "name": "Targeted business prospects",
+      "quantity": 50,
+      "priceCents": 6500,
+      "deliveryBusinessDays": 2
+    },
+    {
+      "id": "prospects_100",
+      "name": "Targeted business prospects",
+      "quantity": 100,
+      "priceCents": 12000,
+      "deliveryBusinessDays": 3
+    },
+    {
+      "id": "researched_25",
+      "name": "Researched prospects with documented business gaps",
+      "quantity": 25,
+      "priceCents": 9900,
+      "deliveryBusinessDays": 2
+    },
+    {
+      "id": "researched_50",
+      "name": "Researched prospects with documented business gaps",
+      "quantity": 50,
+      "priceCents": 17900,
+      "deliveryBusinessDays": 3
+    }
+  ],
+  "terms": [
+    "Use permitted business sources; include source references and deduplicate. Contact details only where available and permitted; label verification status.",
+    "No implied purchase intent, consumer consent, exclusivity, booked appointment, or sales guarantee.",
+    "Confirm scope, delivery capacity and price before invoicing. Under $120 paid in full upfront; $120 or more 50% upfront and 50% on approved delivery. Honor existing accepted agreements.",
+    "50% minimum gross margin target after estimated variable costs including platform fees, commissions and replacements; if not achievable, obtain approval for custom scope rather than silently raising catalog price.",
+    "Same public sticker price for equivalent scope across channels; marketplace fees deducted from seller proceeds; follow marketplace payment rules.",
+    "Industry-specific inquiry pricing version 2026-12-15.1 remains separate. No publisher payout guarantees. No automatic checkout or charge."
+  ]
+}
