@@ -20,7 +20,6 @@ export function InteractiveTexasFlag() {
 
   useEffect(() => {
     if (!gust) return;
-    setBurst(true);
     const timer = window.setTimeout(() => setBurst(false), 1800);
     return () => window.clearTimeout(timer);
   }, [gust]);
@@ -37,7 +36,7 @@ export function InteractiveTexasFlag() {
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      onClick={() => setGust((value) => value + 1)}
+      onClick={() => { setBurst(true); setGust((value) => value + 1); }}
     >
       <svg viewBox="0 0 800 743" className="block h-auto w-full overflow-visible" aria-hidden="true">
         <defs>
