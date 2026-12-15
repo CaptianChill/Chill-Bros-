@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { checkLeads, linkOf, packHtml, phoneOf } from '../lib/lead-ask.js';
+const good = { name: 'Sample Cafe', type: 'Commercial', trade: 'HVAC', area: 'San Antonio', kind_of_lead: 'A/C leak', phone: '210-555-0142', contact: 'Manager', address: '1 Main St', why: 'Inspection noted a leak.', opening_line: 'Did that get fixed?', ask: 'Still leaking?', source: 'City inspection', source_url: 'https://example.com/a/' };
+const seen = new Set([linkOf('https://example.com/a')]);
+assert.equal(phoneOf('+1 (210) 555-0142'), '(210) 555-0142'); assert.equal(phoneOf('555-0142'), ''); assert.equal(linkOf('javascript:alert(1)'), '');
+assert.equal(checkLeads([good], seen).leads.length, 1);
+assert.deepEqual(checkLeads([{ ...good, source_url: 'https://made-up.example/x' }, { ...good, phone: 'call us' }, { ...good, why: '' }, null], seen), { leads: [], dropped: 4 });
+assert.equal(checkLeads([good, { ...good, name: 'SAMPLE CAFE' }], seen).dropped, 1);
+const html = packHtml({ title: '1 <Lead>', note: '', finished_at: '2026-12-14T12:00:00Z', leads: checkLeads([{ ...good, name: '<script>x</script>' }], seen).leads });
+assert.ok(!html.includes('<script>x')); assert.ok(html.includes('LEAD 1 OF 1')); assert.equal((html.match(/<section>/g) || []).length, 2);
+console.log('lead-ask tests: passed');

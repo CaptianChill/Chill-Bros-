@@ -7,7 +7,7 @@ const NEXT_DAYS = { contacted: 1, checked: 2, interested: 2, lost: 60 };
 const ctToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
 const plusDays = n => { const d = new Date(ctToday() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const JOB_STAGE_NAMES = { available: 'Available', assigned: 'Assigned', sent: 'Sent', won: 'Won', dead: 'Dead' };
-const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowBuilt website form', places_research: 'Business research', manual: 'Added by hand' };
+const SOURCE_NAMES = { official_procurement:'Official procurement',revenue_radar: 'Revenue Radar', new_construction: 'New construction', trade_lists: 'Trade contact lists', vehicle_radar: 'Vehicle Radar', leadbiz_buyers: 'Fix List buyer list', tx_licenses: 'TX license list', osm_trades: 'Map listings (OpenStreetMap)', website_fit_review: 'Website fit review', website_form: 'FlowBuilt website form', places_research: 'Business research', manual: 'Added by hand', ask_claude: 'Ask Claude' };
 // Who each lead is for (set by the lead bot). The offer, starter step and pay links come from the live pricing sheet.
 const FIT_NAMES = { all: 'Everyone', website: 'Needs a website', software: 'Has a website', flowfix: 'Contractors', chillpros: 'Chill Pros service' };
 const FIT_HINT = { website: 'No real website. Offer the one-page website ($299), or the $125 Google listing setup first. Unsure? Do the free Google check with them.', software: 'Has a website. Offer the Google listing setup ($125); quote monthly upkeep in writing.', flowfix: 'Contractors. Offer the Google listing setup ($125). Confirm current lead availability and permission before quoting.', chillpros: 'Restaurants, schools, hotels. Hand to Chill Pros for a service quote.' };
@@ -32,7 +32,7 @@ function leadsPanel() {
   if (leadUI.data) drawLeads(root); else root.append(h('p', { class: 'muted', text: 'Loading the hub…' }));
   loadLeads().catch(e => { if (e.status === 401) return showLogin(); toast(e.message, true); });
   startLeadPolling();
-  return root;
+  return h('div', {}, askPanel(), root);
 }
 async function loadLeads(offset = 0) {
   const p = new URLSearchParams({ kind: leadUI.section === 'job' ? 'job' : 'prospect', offset });
