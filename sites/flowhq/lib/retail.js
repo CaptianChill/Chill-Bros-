@@ -1,5 +1,6 @@
 // Owner-approved retail catalog, December 13, 2026. Existing accepted quote amounts remain stored on their customer records.
 import {leadPlans} from '../public/site/industry-pricing.js';
+import b2bCatalog from '../public/site/b2b-prospect-pricing.json' with {type:'json'};
 const PREVIOUS_PLANS = [
   {
     "id": "gcheck",
@@ -196,4 +197,4 @@ const PREVIOUS_PLANS = [
 ];
 
 // Retain old IDs for historical reads, but block their use for new sales.
-export const CURRENT_PLANS = [...PREVIOUS_PLANS.map(p=>p.group==='leads'||p.id.endsWith('_subscription')?{...p,group:'retired'}:p),...leadPlans()];
+export const CURRENT_PLANS = [...PREVIOUS_PLANS.map(p=>p.group==='leads'||p.id.endsWith('_subscription')?{...p,group:'retired'}:p),...leadPlans(),...b2bCatalog.packages.map(p=>({id:p.id,group:'leads',kind:'b2b_prospect',name:p.quantity+' '+p.name,setup:p.priceCents/100,monthly:0,note:'Research only; no confirmed buying intent. Confirm source rights, scope, costs and delivery capacity in writing.'}))];
