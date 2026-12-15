@@ -25,6 +25,7 @@ http.createServer(async (req, res) => {
     req.rawBody = raw;
     try { req.body = raw && String(req.headers['content-type']).startsWith('application/json') ? JSON.parse(raw) : raw; } catch { req.body = raw; }
     res.status = c => { res.statusCode = c; return res; };
+    res.send = d => { res.end(d); return res; };
     res.json = d => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(d)); return res; };
     return handler(req, res);
   }

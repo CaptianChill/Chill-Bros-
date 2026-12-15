@@ -6,6 +6,7 @@ import { checkSites, findWebsites } from '../lib/site-check.js';
 import * as builder from '../lib/builder.js';
 import * as jobs from '../lib/jobs.js';
 import * as assistant from '../lib/assistant.js';
+import * as leadAsk from '../lib/lead-ask.js';
 import { productFor, squareSigOk } from '../lib/square.js';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { q, one } from '../lib/db.js';
@@ -933,6 +934,18 @@ export default async function handler(req, res) {
       const id = Number(url.searchParams.get('id')); await requireClient(user, id);
       const c = await one('SELECT brand_logo FROM clients WHERE id=$1', id); const m = /^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/.exec(c?.brand_logo || '') || fail(404, 'No logo.');
       res.setHeader('Content-Type', m[1]); res.setHeader('Cache-Control', 'private, max-age=86400'); return res.status(200).send(Buffer.from(m[2], 'base64'));
+    }
+    // Ask Claude for leads: research, history, branded pack, save to hub (lib/lead-ask.js).
+    if (path === '/api/leads/ask' || path.startsWith('/api/leads/ask/')) {
+      owner(user);
+      if (path === '/api/leads/ask' && req.method === 'GET') return json(200, await leadAsk.list());
+      if (path === '/api/leads/ask' && req.method === 'POST') return json(200, await leadAsk.ask(user.id, clean(b.prompt, 2000) || fail(400, 'Tell Claude what leads you need.')));
+      if (path === '/api/leads/ask/save' && req.method === 'POST') return json(200, await leadAsk.save(Number(b.id)));
+      if (path === '/api/leads/ask/pack' && req.method === 'GET') {
+        const r = await leadAsk.get(Number(url.searchParams.get('id'))); if (r?.status !== 'done') fail(404, 'Lead pack not found.');
+        res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'private, no-store'); return res.status(200).send(leadAsk.packHtml(r));
+      }
+      fail(404, 'Not found.');
     }
     if (path === '/api/leads/version' && req.method === 'GET') { owner(user); return json(200, await one("SELECT count(*)||':'||coalesce(max(updated_at),'')||':'||coalesce(max(graded_at),'')||':'||floor(extract(epoch from now())/60) v FROM leads")); }
     if (path === '/api/leads' && req.method === 'GET') {

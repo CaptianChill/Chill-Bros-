@@ -204,3 +204,8 @@ details.hub-guide[open]>summary{margin-bottom:18px}
 .job-checks{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 .job-q{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #3a2d20;padding:6px 0}
 .job-q [aria-pressed=true]{background:#293523;border-color:#c6e86b}
+
+/* Ask Claude on the Lead Hub */
+.ask-claude{margin-bottom:24px}.ask-form{display:flex;flex-direction:column;gap:10px;margin:14px 0}.ask-form button[type=submit]{align-self:flex-start;min-height:46px}.ask-examples{display:flex;flex-wrap:wrap;gap:8px}
+.ask-off{padding:12px 14px;border:1px solid #e4b66c;border-radius:8px;color:#e4b66c}.ask-pack{border-top:1px solid #493928;padding:12px 0}.ask-pack summary{cursor:pointer;min-height:32px}.ask-pack .row{flex-wrap:wrap;margin:12px 0}
+.ask-leads{list-style:none;margin:0;padding:0;display:grid;gap:12px}.ask-lead{border:1px solid #493928;border-left:4px solid #c2d694;border-radius:8px;padding:14px 16px;background:#211911}.ask-lead p{margin:6px 0 0;overflow-wrap:anywhere}.ask-top{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}.ask-kind{color:#c2d694}
