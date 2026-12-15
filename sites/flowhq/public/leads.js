@@ -84,7 +84,7 @@ function drawLeads(root, keepDetail = false) {
     h('ol', {},
       h('li', {}, h('b', { text: '1. Free Google check' }), h('span', { text: 'Walk in or open a lead, pull up their Google listing with them, and go to Delivery > Free Google check. Tap through the 12 questions; the report names the 3 things costing them calls.' })),
       h('li', {}, h('b', { text: '2. Offer one price' }), h('span', { text: 'Google listing setup, $125 (50% down; balance on approval). No website? The $299 one-page site. Something broken? The $75 repair.' })),
-      h('li', {}, h('b', { text: '3. Get paid first' }), h('span', { text: 'Text the Square link for that package while you are there. Never start work before payment. Then press Close sale here and pick the plan.' })),
+      h('li', {}, h('b', { text: '3. Get paid first' }), h('span', { text: 'Send a verified Square invoice for the agreed scope and correct upfront amount. Never start work before payment. Then press Close sale here and pick the plan.' })),
       h('li', {}, h('b', { text: '4. Deliver' }), h('span', { text: 'Delivery builds the job: steps, texts to paste and, for websites, a starter site. They add FlowBuilt as a Manager; never take their password.' })),
       h('li', {}, h('b', { text: '5. Keep it working' }), h('span', { text: 'On delivery day, show the before-and-after and quote monthly upkeep in writing. Ask who else you should talk to.' }))));
   const tools = h('details', { class: 'hub-tools' }, h('summary', { text: 'Lead bots: run now, schedule, markets' }),
@@ -281,7 +281,7 @@ function pricing(l, plans, commission) {
   const amounts = () => { const p = plans.find(x => x.id === leadUI.plan); return p.id === 'custom' ? [Math.round((Number(setupIn.value) || 0) * 100), Math.round((Number(monthlyIn.value) || 0) * 100)] : [p.setup * 100, p.monthly * 100]; };
   const update = () => {
     const [s, m] = amounts();
-    summary.textContent = `They pay ${[s ? usd(s) + ' up front' : '', m ? usd(m) + '/mo' : ''].filter(Boolean).join(' + ') || 'nothing yet'}. Rep cut: ${usd(Math.round(s * commission.setup))} now${m ? ` + ${usd(Math.round(m * commission.monthly))}/mo` : ''}.`;
+    summary.textContent = `They pay ${[s ? usd(s) + ' total (' + usd(s<12000?s:Math.round(s/2)) + ' upfront)' : '', m ? usd(m) + '/mo' : ''].filter(Boolean).join(' + ') || 'nothing yet'}. Rep cut: ${usd(Math.round(s * commission.setup))} now${m ? ` + ${usd(Math.round(m * commission.monthly))}/mo` : ''}.`;
     custom.hidden = leadUI.plan !== 'custom';
     boxes.querySelectorAll('.price-box').forEach(b => {const p=plans.find(x=>x.id===b.dataset.plan);b.hidden=!!p?.industry&&p.industry!==industry.value;b.setAttribute('aria-checked',String(b.dataset.plan===leadUI.plan));});
   };
@@ -308,7 +308,7 @@ function pricing(l, plans, commission) {
   const reachable=/\d/.test(l.phone||'')||(l.email||'').includes('@');if(!reachable){close.disabled=true;close.title='Add a phone or email first.';}
   const wrap = h('div', { class: 'pricing' }, h('h3', { text: 'What are they paying?' }), h('label',{},'Lead industry',industry), boxes, custom, summary,h('label',{},'Estimated total variable lead-package cost (required for lead packages)',leadCost),
     !reachable?h('p',{class:'hint',text:'Add a phone or email for this customer before marking it won.'}):null,
-    h('label',{class:'check'},capacityVerified,'For lead packages: verified quality, permission, capacity and written terms; for subscriptions also verify renewal / credit terms'),h('label', { class: 'check' }, createAcct, 'Also create their FlowBuilt account (starts at Prospect)'), close);
+    h('label',{class:'check'},capacityVerified,'For lead packages: verified quality, source rights, appropriate permission, capacity and written terms; for subscriptions also verify renewal / credit terms'),h('label', { class: 'check' }, createAcct, 'Also create their FlowBuilt account (starts at Prospect)'), close);
   industry.addEventListener('change',()=>{leadUI.priceIndustry=industry.value;const selected=plans.find(p=>p.id===leadUI.plan);if(selected?.industry&&selected.industry!==industry.value)leadUI.plan='custom';update();});
   update();
   return wrap;
