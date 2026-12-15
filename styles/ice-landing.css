@@ -1,0 +1,119 @@
+/* Chill Pros public page: style language of the Texas ice logo.
+   Black base, cracked-ice lettering with a heavy black outline, electric-blue
+   neon glow, frost textures and icicle edges. Scoped to .cp-landing. */
+
+.cb-platform.cp-landing { background: #020407; }
+
+/* Cracked-ice display lettering, like CHILL PROS in the logo. */
+.cb-platform.cp-landing :is(h1, h2, h3, span, p).cp-ice-title {
+  font-family: var(--font-ice), var(--font-barlow), sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 0.98;
+  color: #dff1ff;
+  background-image:
+    linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.65) 41%, transparent 44%),
+    linear-gradient(65deg, transparent 58%, rgba(255, 255, 255, 0.45) 60%, transparent 62%),
+    linear-gradient(180deg, #ffffff 0%, #e3f3ff 30%, #8fcaff 58%, #2b86ff 82%, #1250c4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2px #010307;
+  paint-order: stroke fill;
+  filter:
+    drop-shadow(0 3px 0 #010307)
+    drop-shadow(0 0 6px rgba(30, 144, 255, 0.95))
+    drop-shadow(0 0 22px rgba(30, 144, 255, 0.55));
+}
+.cb-platform.cp-landing h1.cp-ice-title { font-size: clamp(2.7rem, 8vw, 5.6rem); }
+.cb-platform.cp-landing h2.cp-ice-title { font-size: clamp(2.2rem, 5.5vw, 3.6rem); -webkit-text-stroke-width: 1.6px; }
+.cb-platform.cp-landing h3.cp-ice-title { font-size: 1.6rem; -webkit-text-stroke-width: 1.2px; }
+
+/* Panels: black slab with a neon-blue rim and a frosted inner edge. */
+.cp-landing .cp-ice-panel {
+  position: relative;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(156, 203, 255, 0.16), transparent 55%),
+    linear-gradient(180deg, #0b1626 0%, #04080f 100%);
+  border: 2px solid #1e90ff;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 2px #010307,
+    0 0 18px rgba(30, 144, 255, 0.45),
+    inset 0 0 24px rgba(156, 203, 255, 0.12);
+}
+
+/* Frost texture: the brand ice bricks, kept faint. */
+.cp-landing .cp-frost {
+  background-image: url("/brand/chill-pros-ice-bricks.webp");
+  background-size: 640px auto;
+  opacity: 0.08;
+  mix-blend-mode: screen;
+}
+
+/* Buttons cut like ice blocks with the logo's black outline and blue glow. */
+.cp-landing .cp-ice-btn {
+  color: #02060c;
+  font-weight: 800;
+  background: linear-gradient(180deg, #ffffff 0%, #cfe9ff 30%, #7cc0ff 62%, #1e90ff 100%);
+  border: 2px solid #010307;
+  box-shadow: 0 0 0 2px #1e90ff, 0 0 20px rgba(30, 144, 255, 0.75), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cp-landing .cp-ice-btn:hover { transform: translateY(-1px); box-shadow: 0 0 0 2px #1e90ff, 0 0 30px rgba(30, 144, 255, 0.95), inset 0 2px 0 rgba(255, 255, 255, 0.9); }
+.cp-landing .cp-ice-btn svg { color: #02060c; }
+
+.cp-landing .cp-ghost-btn {
+  color: #e3f3ff;
+  border: 2px solid #1e90ff;
+  background: rgba(2, 4, 7, 0.7);
+  box-shadow: 0 0 14px rgba(30, 144, 255, 0.45);
+}
+.cp-landing .cp-ghost-btn:hover { background: rgba(30, 144, 255, 0.15); }
+
+/* Neon rim line used under the header and above the footer. */
+.cp-landing .cp-neon-rule {
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #1e90ff 15%, #bfe3ff 50%, #1e90ff 85%, transparent);
+  box-shadow: 0 0 12px rgba(30, 144, 255, 0.9);
+}
+
+/* Icon chips: little ice cubes. */
+.cp-landing .cp-ice-chip {
+  color: #02060c;
+  background: linear-gradient(160deg, #ffffff 0%, #bfe3ff 45%, #5aa9ff 100%);
+  border: 2px solid #010307;
+  box-shadow: 0 0 0 1.5px #1e90ff, 0 0 12px rgba(30, 144, 255, 0.6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cp-landing .cp-glint { animation: cp-glint 5s ease-in-out infinite; }
+  @keyframes cp-glint { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+}
+
+/* A steady pole with a light breeze through the cloth. */
+.cp-wind-flag {
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  filter: drop-shadow(0 0 20px rgba(30, 144, 255, 0.3));
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.cp-wind-flag:focus-visible { outline: 2px solid #bfe3ff; outline-offset: 8px; }
+.cp-flag-cloth { transform-origin: 108px 210px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cp-flag-cloth { animation: cp-flag-breeze 2.8s ease-in-out infinite; }
+  .cp-wind-flag[data-windy="true"] .cp-flag-cloth { animation: cp-flag-gust 0.65s ease-in-out infinite; }
+  @keyframes cp-flag-breeze {
+    0%, 100% { transform: skewY(-0.5deg) scaleX(0.99); }
+    50% { transform: skewY(0.7deg) scaleX(1); }
+  }
+  @keyframes cp-flag-gust {
+    0%, 100% { transform: skewY(-1.2deg) scaleX(0.97); }
+    50% { transform: skewY(1.2deg) scaleX(1); }
+  }
+}
