@@ -1028,8 +1028,8 @@ export default async function handler(req, res) {
       if(!String(l.phone||'').replace(/\D/g,'')&&!String(l.email||'').includes('@'))fail(409,'Add a phone or email for this customer before marking it won.');
       const plan = PLANS.find(p => p.id === b.plan) || fail(400, 'Pick what they are paying for.');
       if(plan.group==='retired')fail(409,'This offer is retired. Use current retail or an approved custom quote that honors an accepted agreement.');
-      if(plan.industry){
-        if(b.fulfillment_capacity_verified!==true)fail(409,'Confirm lead availability, qualification, consent and written terms before closing.');
+      if(plan.industry||plan.kind==='b2b_prospect'){
+        if(b.fulfillment_capacity_verified!==true)fail(409,'Confirm permitted sources, appropriate qualification, delivery capacity and written terms before closing.');
         if(b.lead_cost===undefined||b.lead_cost===null||String(b.lead_cost).trim()==='')fail(400,'Enter estimated total variable fulfillment cost for the package.');
         const cost=dollarsToCents(b.lead_cost), price=Math.round((plan.setup||plan.monthly)*100);
         if(price<minimumPriceCents(cost,0.5))fail(409,'Package is below the 50% gross margin floor. Request a separately approved quote.');
