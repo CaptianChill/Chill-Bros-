@@ -118,6 +118,7 @@ async function refresh() {
 async function loadApp() {
   await refresh();
   const { user } = state.dash;
+  if(user.role==='client' && user.client_id===5){location.replace('/mmhm/');return;}
   $('topnav').hidden = false;
   practiceControls();
   $('who').textContent = `${user.name} · ${user.role === 'rep' ? 'Salesperson' : user.role === 'owner' ? 'Owner' : 'Client'}`;
@@ -368,7 +369,7 @@ function overviewTab({ client, messages, intakes }) {
   const progress = [h('div', { class: 'section-head' }, h('h2', { text: 'Progress' }), h('span', { class: 'muted', text: `Stage ${Math.max(at, 0) + 1} of ${STAGES.length}` })),
     client.status === 'cancelled' ? h('p', { class: 'muted', text: 'Cancelled' }) : steps,
     h('aside', { class: 'system-guidance' },h('span',{class:'system-label-inline',text:'FLOWBUILT GUIDANCE'}),h('p',{text:hints[client.status] || ''})), stats];
-  const out=role==='owner'?[ownerNextStep({client,messages,intakes},approved),h('details',{class:'progress-details'},h('summary',{text:'View all progress and activity counts'}),progress)]:progress;
+  const out=role==='owner'?[...(client.id===5?[h('a',{class:'button',href:'/mmhm/',target:'_blank',rel:'noopener',text:'Open MMHM owner dashboard ↗'})]:[]),ownerNextStep({client,messages,intakes},approved),h('details',{class:'progress-details'},h('summary',{text:'View all progress and activity counts'}),progress)]:progress;
   if (role === 'owner' && client.status !== 'cancelled') {
     const next = STAGES[STAGES.indexOf(client.status) + 1];
     const evidence = h('textarea', { name: 'evidence', required: true, placeholder: 'What happened that supports this move? e.g. "Intake form received and checked."' });
