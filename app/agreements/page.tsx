@@ -21,15 +21,14 @@ export default async function AgreementsPage({ searchParams }: Props) {
   const monthly = agreements.filter((a) => a.status === "active").reduce((sum, a) => sum + a.monthlyTotal, 0);
   return <AppShell
     title="Service plans"
-    description="Build a customer-ready Silver, Gold, or Diamond service proposal, calculate a protected package price, and send the approval link from the existing Chill Pros workflow."
-    highlight={<div className="space-y-3"><p className="text-sm uppercase tracking-[0.3em] text-[#8ffafa]">Service plans</p><StatusPill tone="emerald">{active} active · {monthly.toLocaleString("en-US", { style: "currency", currency: "USD" })}/mo</StatusPill><StatusPill tone="amber">{waiting} open</StatusPill></div>}
+    highlight={<div className="space-y-3"><StatusPill tone="emerald">{active} active · {monthly.toLocaleString("en-US", { style: "currency", currency: "USD" })}/mo</StatusPill><StatusPill tone="amber">{waiting} open</StatusPill></div>}
   >
     <div className="space-y-5">
-      <SectionCard eyebrow="Sales proposal" title="Package Plan Customizer" description="Customer is preselected when you open this from their record. Start at $80/hour, include scheduled trips, price parts internally at 2× company cost, protect the package with a reserve and target margin, then create the live customer proposal.">
+      <SectionCard eyebrow="Sales proposal" title="Package Plan Customizer">
         <ServicePlanSalesProposalBuilder customers={customers} initialCustomerId={customer} />
       </SectionCard>
 
-      <SectionCard eyebrow="Monthly packages" title="Saved plans & advanced editor" description="Manage existing service plans, customer approval, text/email links, printable documents, scheduling, and custom terms.">
+      <SectionCard eyebrow="Monthly packages" title="Saved plans & advanced editor">
         <ServiceAgreementAdmin customers={customers} agreements={agreements} initialCustomerId={customer} focusPlanId={plan} />
       </SectionCard>
     </div>

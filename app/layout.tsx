@@ -4,6 +4,7 @@ import "./globals.css";
 import "../styles/staff-theme.css";
 import "../styles/platform-theme.css";
 import "../styles/platform-compat.css";
+import "../styles/design-system.css";
 
 // One readable font across customer and staff workspaces.
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-barlow", display: "swap" });

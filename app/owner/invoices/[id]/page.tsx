@@ -31,11 +31,11 @@ export default async function SentInvoiceCopyPage({ params }: Props) {
   const label = copy.kind === "quote" ? "Quote" : "Invoice";
 
   return (
-    <AppShell title={`${label} ${copy.invoiceNumber}`} description={`Sent copy for ${copy.customerName}.`}>
+    <AppShell title={`${label} ${copy.invoiceNumber}`}>
       <div className="space-y-4 text-left">
         <Link href="/owner/invoices" className="inline-block text-sm text-zinc-400">← All sent invoices</Link>
 
-        {copy.state === "void" ? <p className="rounded-2xl border border-zinc-500/40 bg-zinc-500/10 p-3 text-sm text-zinc-300">This {label.toLowerCase()} was voided. It&apos;s kept here as a record of what was sent; the customer&apos;s link no longer works.</p> : null}
+        {copy.state === "void" ? <p className="rounded-2xl border border-zinc-500/40 bg-zinc-500/10 p-3 text-sm text-zinc-300">This {label.toLowerCase()} was voided. Customer link no longer works.</p> : null}
 
         <section className="rounded-2xl border border-[#2d7dff]/25 bg-zinc-950/80 p-4">
           <div className="flex items-start justify-between gap-3">
@@ -105,7 +105,7 @@ export default async function SentInvoiceCopyPage({ params }: Props) {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-zinc-400">Issued {date(copy.issuedAt)}. No email or text send was recorded — it may have been shared by link.</p>}
+          ) : <p className="text-sm text-zinc-400">Issued {date(copy.issuedAt)}. No email or text recorded.</p>}
         </SectionCard>
       </div>
     </AppShell>

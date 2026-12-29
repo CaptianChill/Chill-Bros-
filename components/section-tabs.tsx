@@ -13,7 +13,7 @@ export function SectionTabs({ role }: { role: StaffRole }) {
   const section = sectionTabsFor(pathname, role);
   if (!section) return null;
   return (
-    <nav aria-label="Section" className="mb-3.5 flex gap-1 overflow-x-auto rounded-2xl border border-[#0A1A33]/10 bg-white/80 p-1 backdrop-blur">
+    <nav aria-label="Section" className="ds-card mb-3.5 flex gap-1 overflow-x-auto p-1">
       {section.tabs.map((tab) => {
         const active = tab.href === section.activeHref;
         return (

@@ -229,7 +229,7 @@ function MoreOptions({ state, setState }: { state: FormState; setState: (next: F
   const toggleDay = (day: string) => set({ preferredDays: state.preferredDays.includes(day) ? state.preferredDays.filter((d) => d !== day) : [...state.preferredDays, day] });
   const t = calculatePlanPricing(toInput(state));
   return <details className="group rounded-xl border border-[#2d7dff]/15 p-3">
-    <summary className="flex cursor-pointer list-none items-center justify-between text-sm text-zinc-300">More options <span className="text-xs text-zinc-500">title, schedule, dates, discount, setup fee, terms</span><ChevronDown className="h-4 w-4 transition group-open:rotate-180" /></summary>
+    <summary className="flex cursor-pointer list-none items-center justify-between text-sm text-zinc-300">More options<ChevronDown className="h-4 w-4 transition group-open:rotate-180" /></summary>
     <div className="mt-3 space-y-3">
       <Field label="Plan title"><input value={state.title} onChange={(e) => set({ title: e.target.value })} className={input} /></Field>
       <div><p className="mb-1 text-[11px] uppercase tracking-[0.12em] text-zinc-500">Preferred days</p><div className="flex flex-wrap gap-2">{DAYS.map((day) => <button type="button" key={day} onClick={() => toggleDay(day)} className={`rounded-full border px-3 py-1.5 text-xs ${state.preferredDays.includes(day) ? "border-[#8ffafa]/50 bg-[#2d7dff]/15 text-[#d9fbff]" : "border-[#2d7dff]/20 text-zinc-400"}`}>{day.slice(0, 3)}</button>)}</div></div>

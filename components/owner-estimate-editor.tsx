@@ -111,8 +111,8 @@ export function OwnerEstimateEditor({ invoice, equipment = [], currentEquipmentI
         const { newTotal, downPaymentAmount, downPaymentPaid, warning } = result.data;
         setMessage([
           `Saved. Total is now ${money(newTotal)}.`,
-          downPaymentAmount > 0 ? (downPaymentPaid ? `Down payment of ${money(downPaymentAmount)} already received.` : `Customer can pay the ${money(downPaymentAmount)} down payment right now from their link.`) : null,
-          ready ? "Still ready to pay — no re-approval needed." : null,
+          downPaymentAmount > 0 ? (downPaymentPaid ? `Down payment of ${money(downPaymentAmount)} already received.` : `${money(downPaymentAmount)} down payment is payable now from their link.`) : null,
+          ready ? "Still ready to pay." : null,
           warning ?? null,
         ].filter(Boolean).join(" "));
         router.refresh();
@@ -120,69 +120,68 @@ export function OwnerEstimateEditor({ invoice, equipment = [], currentEquipmentI
     });
   };
 
-  const field = "rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-white";
+  const field = "ds-field";
 
-  return <section className="rounded-2xl border border-[#8ffafa]/35 bg-[#08131a]/70 p-4">
+  return <section className="ds-card ds-card-pad">
     <div className="flex items-start justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8ffafa]">Edit {issued ? "invoice" : "quote"} {invoice.invoiceNumber}</p>
-        <p className="mt-1 font-medium text-white">Parts, equipment, prices & down payment</p>
-        <p className="mt-1 text-xs text-zinc-400">{ready ? "This stays ready to pay when you save. The customer's link updates right away." : "Save changes, then finalize or send it below."}</p>
+        <h2 className="ds-title">Edit {issued ? "invoice" : "quote"} {invoice.invoiceNumber}</h2>
+        {ready ? <p className="ds-muted mt-1 text-xs">Saving updates the customer&apos;s link. Stays ready to pay.</p> : null}
       </div>
-      <p className="text-lg font-semibold text-[#bafcfc]">{money(totals.total)}</p>
+      <p className="text-2xl font-bold tabular-nums">{money(totals.total)}</p>
     </div>
 
     <div className="mt-4 space-y-3">
       {error ? <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">{error}</p> : null}
       {message ? <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">{message}</p> : null}
 
-      {newJobParts.length ? <button type="button" onClick={addJobParts} disabled={pending} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#8ffafa]/50 bg-[#2d7dff]/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40"><PackagePlus className="h-4 w-4" />Add {newJobParts.length} part{newJobParts.length === 1 ? "" : "s"} from this call</button> : null}
+      {newJobParts.length ? <button type="button" onClick={addJobParts} disabled={pending} className="ds-btn w-full"><PackagePlus className="h-4 w-4" />Add {newJobParts.length} part{newJobParts.length === 1 ? "" : "s"} from this call</button> : null}
 
-      {lines.map((line, index) => <div key={line.id} className="rounded-xl border border-[#2d7dff]/15 bg-black/45 p-3">
-        <div className="mb-2 flex items-center justify-between"><span className="text-[10px] uppercase tracking-[0.16em] text-zinc-500">Line {index + 1} · {money(round2((Number(line.quantity) || 0) * (Number(line.unitPrice) || 0)))}</span><button type="button" onClick={() => removeLine(line.id)} disabled={pending || lines.length <= 1} className="rounded-lg p-1.5 text-rose-300 disabled:opacity-30" aria-label={`Remove line ${index + 1}`}><Trash2 className="h-4 w-4" /></button></div>
-        <div className="grid gap-2 sm:grid-cols-[1fr_90px_130px]">
-          <input aria-label={`Line ${index + 1} item`} value={line.label} onChange={(e) => updateLine(line.id, { label: e.target.value })} maxLength={200} placeholder="Part, equipment, labor…" className={field} />
+      {lines.map((line, index) => <div key={line.id} className="rounded-xl border border-[var(--ds-line)] bg-[var(--cp-field)] p-3">
+        <div className="flex items-center justify-between"><span className="ds-label">Line {index + 1} · {money(round2((Number(line.quantity) || 0) * (Number(line.unitPrice) || 0)))}</span><button type="button" onClick={() => removeLine(line.id)} disabled={pending || lines.length <= 1} className="rounded-lg p-2.5 text-rose-300 disabled:opacity-30" aria-label={`Remove line ${index + 1}`}><Trash2 className="h-4 w-4" /></button></div>
+        <div className="grid grid-cols-2 gap-x-2 sm:grid-cols-[1fr_90px_130px]">
+          <input aria-label={`Line ${index + 1} item`} value={line.label} onChange={(e) => updateLine(line.id, { label: e.target.value })} maxLength={200} placeholder="Part, equipment, labor…" className={`${field} col-span-2 sm:col-span-1`} />
           <input aria-label={`Line ${index + 1} quantity`} type="number" inputMode="decimal" min="0.01" step="0.01" value={line.quantity} onChange={(e) => updateLine(line.id, { quantity: e.target.value })} className={field} />
           <input aria-label={`Line ${index + 1} unit price`} type="number" inputMode="decimal" min="0" step="0.01" value={line.unitPrice} onChange={(e) => updateLine(line.id, { unitPrice: e.target.value })} placeholder="$ each" className={field} />
         </div>
-        <textarea value={line.description} onChange={(e) => updateLine(line.id, { description: e.target.value })} maxLength={1000} rows={2} placeholder="Description / model / serial (optional)" className="mt-2 w-full rounded-xl border border-[#2d7dff]/15 bg-zinc-950 px-3 py-2 text-sm text-zinc-300" />
-        <label className="mt-2 inline-flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={line.taxable} onChange={(e) => updateLine(line.id, { taxable: e.target.checked })} />Taxable</label>
+        <textarea value={line.description} onChange={(e) => updateLine(line.id, { description: e.target.value })} maxLength={1000} rows={2} placeholder="Description (optional)" className={field} />
+        <label className="mt-2 inline-flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" checked={line.taxable} onChange={(e) => updateLine(line.id, { taxable: e.target.checked })} />Taxable</label>
       </div>)}
 
       <div className="grid gap-2 sm:grid-cols-2">
-        <button type="button" onClick={() => addLine()} disabled={pending || lines.length >= MAX_LINES} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#2d7dff]/30 px-3 py-2 text-sm text-[#d9fbff] disabled:opacity-40"><Plus className="h-4 w-4" />Add line (part, equipment, labor)</button>
-        {catalog.length ? <label className="relative block"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-zinc-500" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search parts list" className={`${field} w-full pl-9`} /></label> : null}
+        <button type="button" onClick={() => addLine()} disabled={pending || lines.length >= MAX_LINES} className="ds-btn mt-1.5"><Plus className="h-4 w-4" />Add line</button>
+        {catalog.length ? <label className="relative block"><Search className="pointer-events-none absolute left-3 top-[22px] h-4 w-4 text-[var(--cp-muted)]" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search parts" aria-label="Search parts" className={`${field} !pl-10`} /></label> : null}
       </div>
-      {matches.length ? <div className="space-y-1 rounded-xl border border-[#2d7dff]/20 bg-black/50 p-2">{matches.map((part) => <button key={part.id} type="button" onClick={() => { addLine(makeLine({ label: partLabel(part), quantity: 1, unitPrice: part.retailPrice, taxable: true })); setSearch(""); }} className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm text-white hover:bg-[#2d7dff]/15"><span className="min-w-0 truncate">{partLabel(part)}</span><span className="shrink-0 text-[#bafcfc]">{money(part.retailPrice)}</span></button>)}</div> : null}
+      {matches.length ? <div className="space-y-1 rounded-xl border border-[var(--ds-line)] bg-[var(--cp-field)] p-2">{matches.map((part) => <button key={part.id} type="button" onClick={() => { addLine(makeLine({ label: partLabel(part), quantity: 1, unitPrice: part.retailPrice, taxable: true })); setSearch(""); }} className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm text-white hover:bg-[#2d7dff]/15"><span className="min-w-0 truncate">{partLabel(part)}</span><span className="shrink-0 tabular-nums text-[var(--cp-accent)]">{money(part.retailPrice)}</span></button>)}</div> : null}
 
       <div className="rounded-xl border border-amber-300/30 bg-amber-500/[0.06] p-3">
         <p className="text-sm font-semibold text-amber-100">Down payment</p>
-        {dpLocked ? <p className="mt-1 text-sm text-emerald-200">{money(invoice.downPaymentAmount)} already received{invoice.downPaymentMethod ? ` by ${invoice.downPaymentMethod.replace(/_/g, " ")}` : ""}. It comes off the balance automatically.</p> : <>
-          <p className="mt-1 text-xs text-zinc-400">The customer can pay this right away from their link. It comes off the total.</p>
-          <div className="mt-2 grid grid-cols-[140px_1fr] gap-2">
+        {dpLocked ? <p className="mt-1 text-sm text-emerald-200">{money(invoice.downPaymentAmount)} already received{invoice.downPaymentMethod ? ` by ${invoice.downPaymentMethod.replace(/_/g, " ")}` : ""}.</p> : <>
+          <p className="ds-muted mt-1 text-xs">Customer can pay this now. Comes off the total.</p>
+          <div className="grid grid-cols-[120px_1fr] gap-2">
             <select aria-label="Down payment type" value={dpType} onChange={(e) => setDpType(e.target.value as typeof dpType)} className={field}><option value="">None</option><option value="dollar">Dollar $</option><option value="percent">Percent %</option></select>
             <input aria-label="Down payment amount" type="number" inputMode="decimal" min="0" step="0.01" value={dpValue} onChange={(e) => setDpValue(e.target.value)} disabled={!dpType} placeholder={dpType === "percent" ? "e.g. 50" : "e.g. 500"} className={`${field} disabled:opacity-40`} />
           </div>
         </>}
       </div>
 
-      <div className="rounded-xl border border-[#8ffafa]/25 bg-black/50 p-3 text-sm">
-        <div className="flex justify-between text-zinc-300"><span>Subtotal</span><span>{money(totals.subtotal)}</span></div>
+      <div className="rounded-xl border border-[var(--ds-line-strong)] bg-[var(--cp-field)] p-3 text-sm tabular-nums">
+        <div className="flex justify-between ds-muted"><span>Subtotal</span><span>{money(totals.subtotal)}</span></div>
         {totals.discount > 0 ? <div className="mt-1 flex justify-between text-emerald-200"><span>Discount</span><span>-{money(totals.discount)}</span></div> : null}
-        <div className="mt-1 flex justify-between text-zinc-300"><span>Sales tax ({invoice.taxRate}%)</span><span>{money(totals.tax)}</span></div>
+        <div className="mt-1 flex justify-between ds-muted"><span>Sales tax ({invoice.taxRate}%)</span><span>{money(totals.tax)}</span></div>
         {invoice.creditAmount > 0 ? <div className="mt-1 flex justify-between text-emerald-200"><span>Credits</span><span>-{money(invoice.creditAmount)}</span></div> : null}
-        <div className="mt-2 flex justify-between border-t border-[#2d7dff]/20 pt-2 text-lg font-bold text-white"><span>Total</span><span className="text-[#bafcfc]">{money(Math.max(0, totals.total - invoice.creditAmount))}</span></div>
+        <div className="mt-2 flex justify-between border-t border-[var(--ds-line)] pt-2 text-lg font-bold text-white"><span>Total</span><span>{money(Math.max(0, totals.total - invoice.creditAmount))}</span></div>
         {totals.downPayment > 0 ? <>
           <div className="mt-1 flex justify-between font-semibold text-amber-100"><span>{dpLocked ? "Down payment received" : "Down payment due now"}</span><span>{money(totals.downPayment)}</span></div>
-          <div className="mt-1 flex justify-between text-zinc-300"><span>Balance after down payment</span><span>{money(totals.balance)}</span></div>
+          <div className="mt-1 flex justify-between ds-muted"><span>Balance after down payment</span><span>{money(totals.balance)}</span></div>
         </> : null}
       </div>
 
-      {equipment.length ? <label className="block space-y-1"><span className="text-xs text-zinc-400">Equipment being serviced</span><select value={equipmentId} onChange={(e) => setEquipmentId(e.target.value)} className={`${field} w-full`}><option value="">No specific unit</option>{equipment.map((unit) => <option key={unit.id} value={unit.id}>{unit.label}</option>)}</select></label> : null}
+      {equipment.length ? <label className="ds-field-label">Equipment<select value={equipmentId} onChange={(e) => setEquipmentId(e.target.value)} className={field}><option value="">No specific unit</option>{equipment.map((unit) => <option key={unit.id} value={unit.id}>{unit.label}</option>)}</select></label> : null}
 
-      <label className="block space-y-1"><span className="text-xs text-zinc-400">Customer notes (shown on the document)</span><textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} rows={3} className={`${field} w-full`} /><div className="flex flex-wrap items-center gap-2"><VoiceDictationButton getValue={() => notes} setValue={(next) => setNotes(next.slice(0, 2000))} /><AiTextAssist getValue={() => notes} setValue={(next) => setNotes(next.slice(0, 2000))} /></div></label>
+      <label className="ds-field-label space-y-2">Customer notes (shown on document)<textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} rows={3} className={field} /><div className="flex flex-wrap items-center gap-2"><VoiceDictationButton getValue={() => notes} setValue={(next) => setNotes(next.slice(0, 2000))} /><AiTextAssist getValue={() => notes} setValue={(next) => setNotes(next.slice(0, 2000))} /></div></label>
 
-      <button type="button" onClick={save} disabled={pending || totals.subtotal <= 0} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#8ffafa]/45 bg-[#2d7dff]/20 px-4 py-3 font-semibold text-white disabled:opacity-50"><Save className="h-4 w-4" />{pending ? "Saving…" : "Save changes"}</button>
+      <button type="button" onClick={save} disabled={pending || totals.subtotal <= 0} className="ds-btn ds-btn-primary ds-btn-lg w-full disabled:opacity-50"><Save className="h-4 w-4" />{pending ? "Saving…" : "Save changes"}</button>
     </div>
   </section>;
 }

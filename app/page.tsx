@@ -1,6 +1,7 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertCircle, BellRing, Briefcase, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, CreditCard, Package, PackageCheck, PhoneCall, Plus, X } from "lucide-react";
+import { AlertCircle, BellRing, Briefcase, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, CreditCard, FilePlus, FileText, Package, PackageCheck, PhoneCall, Plus, X } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { EN_ROUTE_STATUSES, JobStatusChip, ON_SITE_STATUSES } from "@/components/job-status-chip";
@@ -18,22 +19,24 @@ const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD
 const CLOSED_STATUSES = ["paid", "completed", "cancelled"];
 
 function attentionMeta(stage: string, status: string) {
-  if (stage === "approved_needs_action" || stage === "approved") return { priority: 1, label: "Approved · choose work or return visit", tone: "text-[#0A7FC2]", icon: CheckCircle2 };
-  if (stage === "payment_method_selected") return { priority: 2, label: "Manual payment needs verification", tone: "text-[#1B3FD0]", icon: CreditCard };
-  if (stage === "invoice_issued") return { priority: 3, label: "Invoice issued · awaiting payment", tone: "text-[#1B3FD0]", icon: CreditCard };
-  if (stage === "estimate_published" || stage === "awaiting_approval") return { priority: 4, label: "Estimate awaiting customer approval", tone: "text-[#1B3FD0]", icon: ClipboardList };
-  if (stage === "return_scheduled") return { priority: 5, label: "Return visit scheduled", tone: "text-[#1B3FD0]", icon: CalendarDays };
-  if (stage === "approved_work_now") return { priority: 6, label: "Approved work in progress", tone: "text-[#1B3FD0]", icon: ClipboardList };
-  if (status === "completed" && stage === "completed") return { priority: 7, label: "Completed call · review billing", tone: "text-[#2B3F5C]", icon: AlertCircle };
+  const blue = "text-[var(--cp-accent)]";
+  const amber = "text-[var(--cp-warning)]";
+  if (stage === "approved_needs_action" || stage === "approved") return { priority: 1, label: "Approved · pick next step", tone: "text-[var(--cp-success)]", icon: CheckCircle2 };
+  if (stage === "payment_method_selected") return { priority: 2, label: "Verify manual payment", tone: amber, icon: CreditCard };
+  if (stage === "invoice_issued") return { priority: 3, label: "Awaiting payment", tone: blue, icon: CreditCard };
+  if (stage === "estimate_published" || stage === "awaiting_approval") return { priority: 4, label: "Awaiting approval", tone: blue, icon: ClipboardList };
+  if (stage === "return_scheduled") return { priority: 5, label: "Return visit scheduled", tone: blue, icon: CalendarDays };
+  if (stage === "approved_work_now") return { priority: 6, label: "Work in progress", tone: blue, icon: ClipboardList };
+  if (status === "completed" && stage === "completed") return { priority: 7, label: "Review billing", tone: amber, icon: AlertCircle };
   return null;
 }
 
-function StatCard({ href, label, value, valueClass = "text-[#0A1A33]", hint, hintClass = "text-[#2B3F5C]" }: { href: string; label: string; value: string; valueClass?: string; hint: string; hintClass?: string }) {
+function Stat({ href, label, value, hint }: { href: string; label: string; value: string; hint: string }) {
   return (
-    <Link href={href} className="cb-card block min-h-[112px] p-3.5 transition hover:border-[#1B3FD0]">
-      <p className="text-[13px] font-medium text-[#2B3F5C]">{label}</p>
-      <p className={`cb-display mt-1 text-[34px] leading-none ${valueClass}`}>{value}</p>
-      <p className={`mt-1.5 text-[13px] font-medium ${hintClass}`}>{hint}</p>
+    <Link href={href} className="ds-card ds-stat">
+      <p className="ds-label">{label}</p>
+      <p className="ds-stat-value">{value}</p>
+      <p className="ds-stat-hint">{hint}</p>
     </Link>
   );
 }
@@ -111,191 +114,177 @@ export default async function HomePage() {
     .sort((a, b) => a.meta.priority - b.meta.priority)
     .slice(0, 12);
 
-  return (
-    <AppShell title="Home" description="One service call record from intake through payment." notificationCount={attention.length + approvedQuoteQueue.length + paidNotifications.length}>
-      <div className="cb-new space-y-3.5">
-        <div className="grid grid-cols-2 gap-3">
-          <StatCard href="/technician" label="Jobs today" value={String(todaySchedule.length)} hint={`${inProgressToday} in progress`} />
-          <StatCard
-            href="/dispatch"
-            label="Unassigned"
-            value={String(unassignedCount)}
-            valueClass={unassignedCount > 0 ? "text-[#1B3FD0]" : "text-[#0A1A33]"}
-            hint={unassignedCount > 0 ? "Assign now" : "All assigned"}
-            hintClass={unassignedCount > 0 ? "text-[#1B3FD0] font-semibold" : "text-[#2B3F5C]"}
-          />
-          <StatCard
-            href="/invoices?status=overdue"
-            label="Overdue"
-            value={money.format(billingMetrics.overdueValue)}
-            valueClass={overdueCount > 0 ? "text-[#1B3FD0]" : "text-[#0A1A33]"}
-            hint={`${overdueCount} invoice${overdueCount === 1 ? "" : "s"}`}
-          />
-          <StatCard href="/invoices" label="Collected this month" value={money.format(billingMetrics.collectedThisMonth)} hint="Paid invoices" />
-        </div>
+  // Pipeline strip: the same jobs and invoices, counted by where each one stands.
+  const openAssigned = lifecycleJobs.filter((job) => !CLOSED_STATUSES.includes(job.status) && job.assignedTechId);
+  const countIn = (statuses: readonly string[]) => openAssigned.filter((job) => statuses.includes(job.status)).length;
+  const unpaidCount = invoiceRows.filter((row) => row.status === "approved" && Boolean(row.issuedAt) && row.paymentStatus !== "paid").length;
+  const pipeline = [
+    { label: "Unassigned", value: unassignedCount, href: "/dispatch", color: "var(--cp-warning)" },
+    { label: "Scheduled", value: countIn(["new", "needs_scheduling", "scheduled"]), href: "/schedule", color: "var(--cp-action)" },
+    { label: "In field", value: countIn([...EN_ROUTE_STATUSES, ...ON_SITE_STATUSES]), href: "/dispatch", color: "var(--cp-success)" },
+    { label: "Waiting", value: countIn(["awaiting_approval", "approved", "parts_required", "return_visit_needed"]), href: "/work", color: "#c4a6ff" },
+    { label: "To invoice", value: countIn(["work_complete", "ready_to_invoice"]), href: "/work", color: "var(--cp-accent)" },
+    { label: "Unpaid", value: unpaidCount, href: "/invoices", color: "var(--cp-danger)" },
+  ];
 
-        <section className="cb-card overflow-hidden" aria-labelledby="todays-schedule">
-          <div className="flex items-center justify-between gap-3 border-b border-[#0A1A33]/10 px-3.5 py-3">
-            <h2 id="todays-schedule" className="text-[28px] leading-none">Today&apos;s schedule</h2>
-            <Link href="/schedule" className="inline-flex min-h-11 items-center gap-0.5 px-1 text-sm font-semibold text-[#1B3FD0] hover:text-[#1530A8]">
-              View all
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+  return (
+    <AppShell title="Home" notificationCount={attention.length + approvedQuoteQueue.length + paidNotifications.length}>
+      <div className="space-y-4">
+        <Link href="/jobs/new" className="ds-btn ds-btn-primary ds-btn-lg w-full">
+          <Plus className="h-6 w-6" aria-hidden="true" />
+          New call
+        </Link>
+
+        <nav aria-label="Job pipeline" className="ds-pipeline">
+          {pipeline.map((step) => (
+            <Link key={step.label} href={step.href} className="ds-step" style={{ "--ds-step": step.color } as CSSProperties}>
+              <span className="ds-step-value block">{step.value}</span>
+              <span className="ds-label block">{step.label}</span>
             </Link>
-          </div>
-          {todaySchedule.length === 0 ? (
-            <p className="px-3.5 py-5 text-sm text-[#2B3F5C]">Nothing scheduled for today.</p>
-          ) : (
-            <ul className="divide-y divide-[#0A1A33]/10">
-              {todaySchedule.map(({ job, slot }) => (
-                <li key={job.id}>
-                  <Link href={`/jobs/${job.id}`} className="flex min-h-[64px] items-center gap-3 px-3.5 py-2.5 transition hover:bg-[#F5F8FC]">
-                    <span className="w-[62px] shrink-0 text-sm font-semibold text-[#0A1A33]">{displayTime(slot!.start)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-[#0A1A33]">{job.customerName}</span>
-                      <span className="block truncate text-[13px] text-[#2B3F5C]">{job.scope?.trim() || "No complaint recorded"}</span>
+          ))}
+        </nav>
+
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <section className="ds-card ds-card-pad" aria-labelledby="todays-schedule">
+            <div className="ds-section-head">
+              <h2 id="todays-schedule" className="ds-title">Today · {todaySchedule.length}</h2>
+              <span className="flex gap-4">
+                <Link href="/technician" className="ds-link">{inProgressToday} in progress</Link>
+                <Link href="/schedule" className="ds-link">Schedule<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>
+              </span>
+            </div>
+            {todaySchedule.length === 0 ? (
+              <p className="ds-empty">Nothing scheduled</p>
+            ) : (
+              <div className="ds-list">
+                {todaySchedule.map(({ job, slot }) => (
+                  <Link key={job.id} href={`/jobs/${job.id}`} className="ds-row">
+                    <span className="w-[68px] shrink-0 text-sm font-bold tabular-nums text-[var(--cp-accent)]">{displayTime(slot!.start)}</span>
+                    <span aria-hidden="true" className="w-[3px] shrink-0 self-stretch rounded-full bg-[var(--ds-line-strong)]" />
+                    <span className="ds-row-main">
+                      <span className="ds-row-title block">{job.customerName}</span>
+                      <span className="ds-row-sub block">{job.scope?.trim() || "No complaint"}</span>
                     </span>
                     <JobStatusChip status={job.status} assigned={Boolean(job.assignedTechId)} />
                   </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                ))}
+              </div>
+            )}
+          </section>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <Link
-            href="/jobs/new"
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#1B3FD0] px-2 text-center text-base font-semibold leading-tight text-white shadow-[0_2px_8px_rgba(10,26,51,0.25)] transition [text-shadow:none] hover:bg-[#1530A8]"
-          >
-            <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
-            New service call
+          <section id="needs-attention" className="ds-card ds-card-pad scroll-mt-4" aria-labelledby="needs-attention-title">
+            <div className="ds-section-head">
+              <h2 id="needs-attention-title" className="ds-title">Needs attention</h2>
+              <span className={`ds-badge ${attention.length ? "ds-badge-amber" : "ds-badge-green"}`}>{attention.length}</span>
+            </div>
+            {attention.length === 0 ? (
+              <p className="ds-empty">All clear</p>
+            ) : (
+              <div className="ds-list">
+                {attention.map(({ job, meta }) => {
+                  const Icon = meta.icon;
+                  return (
+                    <Link key={job.id} href={`/jobs/${job.id}`} className="ds-row">
+                      <Icon className={`h-5 w-5 shrink-0 ${meta.tone}`} aria-hidden="true" />
+                      <span className="ds-row-main">
+                        <span className="ds-row-title block">{job.customerName}</span>
+                        <span className={`block text-[13px] font-semibold ${meta.tone}`}>{meta.label}</span>
+                        <span className="ds-row-sub block">{job.location || "No location"} · {job.assignedTechName || "Unassigned"}</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 ds-muted" aria-hidden="true" />
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div className="ds-stat-grid">
+          <Stat href="/invoices" label="Collected" value={money.format(billingMetrics.collectedThisMonth)} hint="This month" />
+          <Stat href="/invoices?status=overdue" label="Overdue" value={money.format(billingMetrics.overdueValue)} hint={`${overdueCount} invoice${overdueCount === 1 ? "" : "s"}`} />
+          <Stat href="/technician" label="Jobs today" value={String(todaySchedule.length)} hint={`${inProgressToday} in progress`} />
+          <Stat href="/dispatch" label="Unassigned" value={String(unassignedCount)} hint={unassignedCount > 0 ? "Assign now" : "All assigned"} />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <Link href="/invoices/new?type=quote" className="ds-btn">
+            <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+            New quote
           </Link>
-          <Link
-            href="/agreements"
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#1B3FD0] px-2 text-center text-base font-semibold leading-tight text-white shadow-[0_2px_8px_rgba(10,26,51,0.25)] transition [text-shadow:none] hover:bg-[#1530A8]"
-          >
-            <Package className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <Link href="/invoices/new?type=invoice" className="ds-btn">
+            <FilePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            New invoice
+          </Link>
+          <Link href="/agreements" className="ds-btn">
+            <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
             Package deal
           </Link>
-        </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          <Link href="/invoices/new?type=quote" className="flex min-h-[50px] items-center justify-center rounded-xl border-2 border-[#1B3FD0] bg-[#F8FAFD] px-3 text-center text-sm font-bold text-[#1B3FD0] transition hover:bg-[#EAF2FC]">
-            + New quote
-          </Link>
-          <Link href="/invoices/new?type=invoice" className="flex min-h-[50px] items-center justify-center rounded-xl border-2 border-[#1B3FD0] bg-[#F8FAFD] px-3 text-center text-sm font-bold text-[#1B3FD0] transition hover:bg-[#EAF2FC]">
-            + New invoice
-          </Link>
-        </div>
-        {/* Owner shortcuts to the lead business (also in Sales > Lead Buyers and Owner Access). */}
-        <div className={`grid gap-2.5 ${isOwner ? "grid-cols-2" : "grid-cols-1"}`}>
-          <Link href="/revenue-radar/buyers" className="flex min-h-[50px] items-center justify-center gap-2 rounded-xl border-2 border-[#1B3FD0] bg-[#F8FAFD] px-3 text-center text-sm font-bold text-[#1B3FD0] transition hover:bg-[#EAF2FC]">
+          {/* Owner shortcuts to the lead business (also in Sales > Lead Buyers and Owner Access). */}
+          <Link href="/revenue-radar/buyers" className="ds-btn">
             <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
             Lead Buyers
           </Link>
           {isOwner ? (
-            <Link href="/owner/lead-business" className="flex min-h-[50px] items-center justify-center gap-2 rounded-xl border-2 border-[#1B3FD0] bg-[#F8FAFD] px-3 text-center text-sm font-bold text-[#1B3FD0] transition hover:bg-[#EAF2FC]">
+            <Link href="/owner/lead-business" className="ds-btn">
               <Briefcase className="h-4 w-4 shrink-0" aria-hidden="true" />
               Lead business
             </Link>
           ) : null}
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-2">
-          <section className="cb-card overflow-hidden" aria-labelledby="approved-quote-queue">
-            <div className="flex items-center justify-between gap-3 border-b border-[#0A1A33]/10 px-3.5 py-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1B3FD0]">Approved quotes</p>
-                <h2 id="approved-quote-queue" className="text-[24px] leading-none">Parts / return scheduling</h2>
-              </div>
-              <span className="rounded-full bg-[#EAF2FC] px-2.5 py-1 text-sm font-bold text-[#1B3FD0]">{approvedQuoteQueue.length}</span>
-            </div>
-            {approvedQuoteQueue.length === 0 ? (
-              <p className="px-3.5 py-5 text-sm text-[#2B3F5C]">No approved quotes are waiting on parts or a return visit.</p>
-            ) : (
-              <ul className="divide-y divide-[#0A1A33]/10">
-                {approvedQuoteQueue.map(({ job, invoice }) => {
-                  const waitingParts = job.status === "parts_required";
-                  const reason = waitingParts ? "Waiting for parts" : "Return visit needs scheduling";
-                  return (
-                    <li key={job.id}>
-                      <Link href={`/jobs/${job.id}`} className="flex min-h-[66px] items-start gap-3 px-3.5 py-2.5 transition hover:bg-[#F5F8FC]">
-                        <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1B3FD0]" aria-hidden="true" />
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center justify-between gap-2">
-                            <span className="truncate font-semibold text-[#0A1A33]">{job.customerName}</span>
-                            <span className="shrink-0 text-xs font-bold text-[#1B3FD0]">{invoice?.invoiceNumber}</span>
-                          </span>
-                          <span className="block text-[13px] font-semibold text-[#0A7FC2]">{reason}</span>
-                          <span className="block truncate text-[13px] text-[#2B3F5C]">{job.scope?.trim() || invoice?.equipment?.[0] || "Open job for details"}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-
-          <section className="cb-card overflow-hidden" aria-labelledby="owner-invoice-queue">
-            <div className="flex items-center justify-between gap-3 border-b border-[#0A1A33]/10 px-3.5 py-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1B3FD0]">Invoices</p>
-                <h2 id="owner-invoice-queue" className="text-[24px] leading-none">Payment status</h2>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-bold">
-                <span className="rounded-full bg-[#FFF4D6] px-2.5 py-1 text-[#7A5400]">{waitingForPayment.length} waiting</span>
-                {paidNotifications.length > 0 ? <span className="rounded-full bg-[#E6F7EF] px-2.5 py-1 text-[#087A4B]">{paidNotifications.length} paid</span> : null}
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <section className="ds-card ds-card-pad" aria-labelledby="owner-invoice-queue">
+            <div className="ds-section-head">
+              <h2 id="owner-invoice-queue" className="ds-title">Payments</h2>
+              <div className="flex items-center gap-2">
+                <span className="ds-badge ds-badge-amber">{waitingForPayment.length} waiting</span>
+                {paidNotifications.length > 0 ? <span className="ds-badge ds-badge-green">{paidNotifications.length} paid</span> : null}
               </div>
             </div>
 
             {waitingForPayment.length === 0 && paidNotifications.length === 0 ? (
-              <p className="px-3.5 py-5 text-sm text-[#2B3F5C]">No payment items need your attention.</p>
+              <p className="ds-empty">Nothing to collect</p>
             ) : (
-              <div>
+              <div className="space-y-4">
                 {waitingForPayment.length > 0 ? (
                   <div>
-                    <p className="border-b border-[#0A1A33]/10 bg-[#FFF9E8] px-3.5 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[#7A5400]">Waiting for payment</p>
-                    <ul className="divide-y divide-[#0A1A33]/10">
+                    <p className="ds-label">Waiting</p>
+                    <div className="ds-list">
                       {waitingForPayment.map((invoice) => (
-                        <li key={invoice.id}>
-                          <Link href={`/invoices?focus=${invoice.id}`} className="flex min-h-[62px] items-start gap-3 px-3.5 py-2.5 transition hover:bg-[#F5F8FC]">
-                            <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-[#1B3FD0]" aria-hidden="true" />
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center justify-between gap-2">
-                                <span className="truncate font-semibold text-[#0A1A33]">{invoice.customerName}</span>
-                                <span className="shrink-0 font-bold text-[#0A1A33]">{money.format(invoice.total)}</span>
-                              </span>
-                              <span className="block text-[13px] text-[#2B3F5C]">{invoice.invoiceNumber} · {invoice.daysOverdue > 0 ? `${invoice.daysOverdue} day${invoice.daysOverdue === 1 ? "" : "s"} overdue` : "Awaiting payment"}</span>
-                            </span>
-                          </Link>
-                        </li>
+                        <Link key={invoice.id} href={`/invoices?focus=${invoice.id}`} className="ds-row">
+                          <CreditCard className="h-5 w-5 shrink-0 text-[var(--cp-warning)]" aria-hidden="true" />
+                          <span className="ds-row-main">
+                            <span className="ds-row-title block">{invoice.customerName}</span>
+                            <span className="ds-row-sub block">{invoice.invoiceNumber} · {invoice.daysOverdue > 0 ? `${invoice.daysOverdue} day${invoice.daysOverdue === 1 ? "" : "s"} overdue` : "Unpaid"}</span>
+                          </span>
+                          <span className="shrink-0 font-bold tabular-nums">{money.format(invoice.total)}</span>
+                        </Link>
                       ))}
-                    </ul>
+                    </div>
                   </div>
                 ) : null}
 
                 {paidNotifications.length > 0 ? (
                   <div>
-                    <div className="flex items-center justify-between border-y border-[#0A1A33]/10 bg-[#EEF9F4] px-3.5 py-2">
-                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#087A4B]">Payment complete</p>
+                    <div className="flex items-center justify-between">
+                      <p className="ds-label">Paid</p>
                       <form action={clearAllOwnerPaymentNotificationsAction}>
-                        <button type="submit" className="text-xs font-bold text-[#1B3FD0] hover:underline">Clear all</button>
+                        <button type="submit" className="ds-link">Clear all</button>
                       </form>
                     </div>
-                    <ul className="divide-y divide-[#0A1A33]/10">
+                    <ul className="ds-list">
                       {paidNotifications.map((invoice) => (
-                        <li key={invoice.id} className="flex min-h-[62px] items-start gap-2 px-3.5 py-2.5">
-                          <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-[#087A4B]" aria-hidden="true" />
-                          <Link href={`/invoices?focus=${invoice.id}`} className="min-w-0 flex-1">
-                            <span className="flex items-center justify-between gap-2">
-                              <span className="truncate font-semibold text-[#0A1A33]">{invoice.customerName}</span>
-                              <span className="shrink-0 font-bold text-[#087A4B]">{money.format(invoice.total)}</span>
-                            </span>
-                            <span className="block text-[13px] text-[#2B3F5C]">{invoice.invoiceNumber} · Payment complete</span>
+                        <li key={invoice.id} className="ds-row">
+                          <BellRing className="h-5 w-5 shrink-0 text-[var(--cp-success)]" aria-hidden="true" />
+                          <Link href={`/invoices?focus=${invoice.id}`} className="ds-row-main">
+                            <span className="ds-row-title block">{invoice.customerName}</span>
+                            <span className="ds-row-sub block">{invoice.invoiceNumber}</span>
                           </Link>
+                          <span className="shrink-0 font-bold tabular-nums text-[var(--cp-success)]">{money.format(invoice.total)}</span>
                           <form action={clearOwnerPaymentNotificationAction}>
                             <input type="hidden" name="invoiceId" value={invoice.id} />
-                            <button type="submit" title="Clear payment notification" aria-label={`Clear paid notification for ${invoice.invoiceNumber}`} className="rounded-lg p-2 text-[#2B3F5C] transition hover:bg-[#EAF2FC] hover:text-[#1B3FD0]">
+                            <button type="submit" title="Clear payment notification" aria-label={`Clear paid notification for ${invoice.invoiceNumber}`} className="flex h-11 w-11 items-center justify-center ds-muted rounded-lg">
                               <X className="h-4 w-4" aria-hidden="true" />
                             </button>
                           </form>
@@ -307,35 +296,35 @@ export default async function HomePage() {
               </div>
             )}
           </section>
-        </div>
 
-        <section id="needs-attention" className="cb-card hidden scroll-mt-4 overflow-hidden target:block" aria-labelledby="needs-attention-title">
-          <h2 id="needs-attention-title" className="border-b border-[#0A1A33]/10 px-3.5 py-3 text-[28px] leading-none">Needs attention</h2>
-          {attention.length === 0 ? (
-            <p className="flex items-center gap-2 px-3.5 py-5 text-sm text-[#0A7FC2]">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              No workflow handoffs are waiting on you.
-            </p>
-          ) : (
-            <ul className="divide-y divide-[#0A1A33]/10">
-              {attention.map(({ job, meta }) => {
-                const Icon = meta.icon;
-                return (
-                  <li key={job.id}>
-                    <Link href={`/jobs/${job.id}`} className="flex min-h-[64px] items-start gap-3 px-3.5 py-2.5 transition hover:bg-[#F5F8FC]">
-                      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${meta.tone}`} aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold text-[#0A1A33]">{job.customerName}</span>
-                        <span className={`block text-[13px] font-medium ${meta.tone}`}>{meta.label}</span>
-                        <span className="block truncate text-[13px] text-[#2B3F5C]">{job.location || "No location"} · {job.assignedTechName || "Unassigned"}</span>
+          <section className="ds-card ds-card-pad" aria-labelledby="approved-quote-queue">
+            <div className="ds-section-head">
+              <h2 id="approved-quote-queue" className="ds-title">Parts / return</h2>
+              <span className="ds-badge ds-badge-blue">{approvedQuoteQueue.length}</span>
+            </div>
+            {approvedQuoteQueue.length === 0 ? (
+              <p className="ds-empty">Nothing waiting</p>
+            ) : (
+              <div className="ds-list">
+                {approvedQuoteQueue.map(({ job, invoice }) => {
+                  const waitingParts = job.status === "parts_required";
+                  const reason = waitingParts ? "Waiting for parts" : "Schedule return";
+                  return (
+                    <Link key={job.id} href={`/jobs/${job.id}`} className="ds-row">
+                      <PackageCheck className="h-5 w-5 shrink-0 text-[var(--cp-accent)]" aria-hidden="true" />
+                      <span className="ds-row-main">
+                        <span className="ds-row-title block">{job.customerName}</span>
+                        <span className="block text-[13px] font-semibold text-[var(--cp-accent)]">{reason}</span>
+                        <span className="ds-row-sub block">{job.scope?.trim() || invoice?.equipment?.[0] || "Open job"}</span>
                       </span>
+                      <span className="ds-badge ds-badge-gray">{invoice?.invoiceNumber}</span>
                     </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
     </AppShell>
   );

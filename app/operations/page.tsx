@@ -37,7 +37,7 @@ export default async function OperationsPage({ searchParams }: Props) {
   ];
 
   return (
-    <AppShell title="Operational Pulse Review" description="Open any category, review the live records behind the dashboard count, and jump straight to the page where that category can be adjusted.">
+    <AppShell title="Pulse">
       <div className="space-y-4">
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
           {tabs.map((tab) => (
@@ -50,7 +50,7 @@ export default async function OperationsPage({ searchParams }: Props) {
         </div>
 
         {view === "dispatch" ? (
-          <SectionCard eyebrow="Dispatch" title="Open and scheduled service calls" description="Review saved calls, technician assignments, locations, and schedule windows.">
+          <SectionCard eyebrow="Dispatch" title="Open and scheduled service calls">
             <div className="mb-4 flex flex-wrap gap-2"><Link href="/schedule" className={actionClass}>Adjust Schedule</Link><Link href="/dispatch" className={actionClass}>Open Dispatch</Link></div>
             <div className="grid gap-3">
               {jobs.length === 0 ? <p className="text-sm text-zinc-400">No scheduled or in-progress calls.</p> : jobs.map((job) => (
@@ -64,14 +64,14 @@ export default async function OperationsPage({ searchParams }: Props) {
         ) : null}
 
         {view === "approvals" ? (
-          <SectionCard eyebrow="Approvals" title="Customer approvals and billing review" description="The pulse count tracks approvals recorded today. Use the billing workspace to review, revise, resend, or follow up.">
+          <SectionCard eyebrow="Approvals" title="Customer approvals and billing review">
             <div className="flex flex-wrap gap-2"><Link href="/invoices" className={actionClass}>Review Invoices & Quotes</Link><Link href="/create" className={actionClass}>Create / Adjust Document</Link></div>
-            <p className="mt-4 rounded-2xl border border-[#2d7dff]/20 bg-black/35 p-4 text-sm text-zinc-300">Approved today: <strong className="text-white">{metrics.approvalsToday}</strong>. Open the invoice workspace for the individual approval records and customer document controls.</p>
+            <p className="mt-4 rounded-2xl border border-[#2d7dff]/20 bg-black/35 p-4 text-sm text-zinc-300">Approved today: <strong className="text-white">{metrics.approvalsToday}</strong></p>
           </SectionCard>
         ) : null}
 
         {view === "inventory" ? (
-          <SectionCard eyebrow="Inventory" title="Low-stock parts" description="Every item below five units is shown here. Open Inventory to change stock, pricing, or part details.">
+          <SectionCard eyebrow="Inventory" title="Low-stock parts">
             <div className="mb-4"><Link href="/inventory" className={actionClass}>Adjust Inventory</Link></div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {lowStock.length === 0 ? <p className="text-sm text-zinc-400">No low-stock parts.</p> : lowStock.map((part) => (
@@ -82,14 +82,14 @@ export default async function OperationsPage({ searchParams }: Props) {
         ) : null}
 
         {view === "communications" ? (
-          <SectionCard eyebrow="Communications" title="Recent communication workflow" description="Review recent customer approval and payment communication events.">
+          <SectionCard eyebrow="Communications" title="Recent communication workflow">
             <div className="mb-4"><Link href="/invoices" className={actionClass}>Open Customer Documents</Link></div>
             <div className="grid gap-3">{communications.length === 0 ? <p className="text-sm text-zinc-400">No communication events.</p> : communications.map((entry) => <div key={entry.id} className="rounded-2xl border border-[#2d7dff]/20 bg-black/35 p-4"><p className="font-semibold text-white">{entry.subject}</p><p className="mt-1 text-xs text-zinc-500">{entry.recipients}</p><p className="mt-2 text-xs text-[#bafcfc]">{entry.status} · {new Date(entry.createdAt).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</p></div>)}</div>
           </SectionCard>
         ) : null}
 
         {view === "customers" ? (
-          <SectionCard eyebrow="Customers" title="Customer records" description="Open a customer to review service history, jobs, documents, and saved contact information.">
+          <SectionCard eyebrow="Customers" title="Customer records">
             <div className="mb-4"><Link href="/customers" className={actionClass}>Open Customer Center</Link></div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{customers.map((customer) => <Link key={customer.id} href={`/customers/${customer.id}`} className="rounded-2xl border border-[#2d7dff]/20 bg-black/35 p-4 transition hover:border-[#8ffafa]/35"><p className="font-semibold text-white">{customer.name}</p><p className="mt-2 text-sm text-zinc-400">{customer.address ?? "No address"}</p><p className="mt-2 text-xs text-[#bafcfc]">Review customer</p></Link>)}</div>
           </SectionCard>

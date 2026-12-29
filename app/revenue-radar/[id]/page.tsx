@@ -59,7 +59,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
   const canCloseLead = profile.role === "manager" || profile.role === "salesperson";
   const field = (label: string, name: string, type = "text") => <label key={name}>{label}<input className={input} name={name} type={type} defaultValue={p[name] ?? ""} /></label>;
 
-  return <AppShell title={p.business_name} description="Revenue Radar sales execution, follow-up, and technical handoff."><div className="mx-auto max-w-3xl space-y-4 text-left">
+  return <AppShell title={p.business_name}><div className="mx-auto max-w-3xl space-y-4 text-left">
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm"><Link href="/revenue-radar" className="text-cyan-200">← Revenue Radar</Link><span className="rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-100">Radar 2.1 · Sales View</span></div>
 
     <section className="rounded-2xl border border-cyan-400/25 bg-black/40 p-4">
@@ -68,7 +68,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
         <span className="rounded-full border border-cyan-300/30 px-3 py-1 text-sm text-cyan-200">{String(salesStatus).replaceAll("_", " ")}</span>
       </div>
       <p className="mt-2">{p.signal_summary}</p>
-      <p className="mt-2 text-sm text-amber-200">{p.signal_verified ? "Verified directly" : "Unverified public signal; research before outreach"}</p>
+      <p className="mt-2 text-sm text-amber-200">{p.signal_verified ? "Verified directly" : "Unverified. Research before outreach"}</p>
       <p className="mt-2 text-sm text-zinc-400">Observed {new Date(p.signal_observed_at).toLocaleString()} · Added {new Date(p.created_at).toLocaleString()}</p>
       <a className="mt-2 block break-all text-cyan-200 underline" href={p.source_url} target="_blank" rel="noreferrer">Open source ↗</a>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -88,7 +88,6 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-200">
           {rankingReasons.map((reason) => <li key={reason}>{reason}</li>)}
         </ul>
-        <p className="mt-2 text-[11px] text-zinc-500">These are the current ranking drivers available from the lead record. Revenue Radar preserves the stored score and explains the evidence behind its priority.</p>
       </div>
       {(leadContacts ?? []).length > 0 ? <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3">
         <div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400">Known contacts</p><Link href={`/revenue-radar/${id}/contacts`} className="text-xs text-cyan-200 underline">Manage contacts</Link></div>
@@ -105,10 +104,10 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
 
     <section className="rounded-2xl border border-cyan-300/30 bg-black/40 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><h2 className="text-lg font-semibold text-white">Sales Assist</h2><p className="text-xs text-zinc-400">AI-written prep from this lead&apos;s recorded facts. Drafts only: nothing is sent until you send it.</p></div>
+        <div><h2 className="text-lg font-semibold text-white">Sales Assist</h2><p className="text-xs text-zinc-400">Drafts only. Nothing sends automatically.</p></div>
         {card?.aiWritten ? <span className="rounded-full border border-cyan-300/30 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-200">AI</span> : card ? <span className="rounded-full border border-white/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-300">Standard</span> : null}
       </div>
-      {p.do_not_contact ? <p className="mt-3 text-sm text-red-100">Do Not Contact is active, so no outreach is prepared.</p> : canWorkLead ? (
+      {p.do_not_contact ? <p className="mt-3 text-sm text-red-100">Do Not Contact is active. No outreach.</p> : canWorkLead ? (
         <form action={generateSalesBattleCard} className="mt-3"><input type="hidden" name="lead_id" value={id} /><SalesAssistSubmit hasCard={Boolean(card)} /></form>
       ) : <p className="mt-3 text-sm text-zinc-400">Assigned salesperson or owner only.</p>}
       {card ? <div className="mt-4 space-y-3 text-sm">
@@ -182,7 +181,6 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
 
     {canCloseLead && !["won", "lost"].includes(String(salesStatus)) ? <details className="rounded-2xl border border-emerald-300/25 bg-emerald-400/5 p-4">
       <summary className="cursor-pointer text-lg font-semibold text-emerald-100">Close the deal</summary>
-      <p className="mt-2 text-sm text-emerald-50/80">Mark this opportunity Won or Lost. Won requires the actual revenue so Revenue Radar can attribute results.</p>
       <form action={closeRevenueOpportunity} className="mt-4 grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="lead_id" value={id} />
         <label>Outcome<select className={input} name="outcome" defaultValue="won" required><option value="won">Won</option><option value="lost">Lost</option></select></label>

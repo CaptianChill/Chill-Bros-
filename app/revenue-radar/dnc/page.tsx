@@ -21,17 +21,17 @@ export default async function RevenueDncPage() {
     .limit(100);
 
   if (error) {
-    return <AppShell title="Do Not Contact Review" description="Manager-only Revenue Radar contact restriction review.">
+    return <AppShell title="Do Not Contact Review">
       <div className="mx-auto max-w-5xl space-y-4 text-left">
         <Link href="/revenue-radar" className="text-cyan-200">← Revenue Radar</Link>
         <p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-sm text-amber-100">
-          Do Not Contact review is waiting for the additive Sales Command migration. Existing Revenue Radar remains available.
+          Do Not Contact review isn’t set up yet (database update pending).
         </p>
       </div>
     </AppShell>;
   }
 
-  return <AppShell title="Do Not Contact Review" description="Manager-only review. Restrictions stay in force until documented evidence supports reversal.">
+  return <AppShell title="Do Not Contact Review">
     <div className="mx-auto max-w-5xl space-y-4 text-left">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/revenue-radar" className="text-cyan-200">← Revenue Radar</Link>

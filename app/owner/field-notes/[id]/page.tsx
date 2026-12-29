@@ -24,7 +24,7 @@ export default async function FieldNoteDetailPage({ params }: Props) {
 
   const customers = await getCustomers();
   return (
-    <AppShell title="Field Note Review" description="Original handwritten note beside the AI-cleaned service record.">
+    <AppShell title="Field Note Review">
       <div className="mx-auto max-w-5xl space-y-4">
         <Link href="/owner/field-notes" className="inline-flex items-center gap-2 text-sm text-[#8ffafa]"><ArrowLeft className="h-4 w-4" />Back to inbox</Link>
         <SectionCard title="Review">

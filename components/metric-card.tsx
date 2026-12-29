@@ -45,11 +45,11 @@ export function MetricCard({ label, value, hint, tone = "default", href, size = 
     </>
   );
 
-  const className = `rounded-lg border border-white/10 bg-white/[0.02] text-center transition ${padding[size]}`;
+  const className = `ds-card ${padding[size]}`;
 
   if (href) {
     return (
-      <Link href={href} className={`${className} block hover:border-[var(--saber-soft)] hover:bg-white/[0.04]`}>
+      <Link href={href} className={`${className} block`}>
         {content}
       </Link>
     );

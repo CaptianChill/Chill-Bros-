@@ -43,6 +43,6 @@ export function TechAssistChat({ jobId }: { jobId: string }) {
       <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about this job…" className="min-w-0 flex-1 rounded-xl border border-[#2d7dff]/25 bg-black px-3 py-2.5 text-white" />
       <button type="submit" disabled={pending || question.trim().length < 3} className="inline-flex items-center gap-1.5 rounded-xl border border-[#8ffafa]/40 bg-[#2d7dff]/15 px-4 py-2.5 text-sm text-white disabled:opacity-50"><Send className="h-4 w-4" />Ask</button>
     </form>
-    <p className="text-[11px] text-zinc-500">Tech Assist sees this job, its equipment and past repairs on this unit. Double-check specs against the data plate.</p>
+    <p className="text-[11px] text-zinc-500">Double-check specs against the data plate.</p>
   </div>;
 }

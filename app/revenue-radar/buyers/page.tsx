@@ -19,13 +19,12 @@ export default async function LeadBuyersPage() {
   try { rows = await loadBuyerList(createServiceRoleClient()); } catch (e) { error = e instanceof Error ? e.message : "List unavailable"; }
   const pdf = (kind: string, trade?: string) => `/revenue-radar/buyers/pdf?kind=${kind}${trade ? `&trade=${encodeURIComponent(trade)}` : ""}`;
 
-  return <AppShell title="Lead Buyers" description="Licensed San Antonio-area contractors to sell San Antonio New Openings lead packs to.">
+  return <AppShell title="Lead Buyers">
     <div className="mx-auto max-w-5xl space-y-4 text-left">
-      {error ? <p className="rounded-xl border border-amber-400 p-3 text-amber-200">Lead Buyers list is not ready. {error}</p> : null}
-      {!error && !rows.length ? <p className="rounded-xl border border-cyan-300/40 p-3 text-cyan-100">The state license lists load automatically within the hour. Check back shortly.</p> : null}
+      {error ? <p className="rounded-xl border border-amber-400 p-3 text-amber-200">Buyer list not ready. {error}</p> : null}
+      {!error && !rows.length ? <p className="rounded-xl border border-cyan-300/40 p-3 text-cyan-100">Lists loading. Check back shortly.</p> : null}
       <section className="rounded-2xl border border-white/10 bg-black/30 p-4">
         <h2 className="font-semibold text-white">Documents</h2>
-        <p className="mt-1 text-sm text-zinc-400">Always the current list, with your saved results. Printable has boxes to tick by pen; Fillable has real checkboxes and a notes field on every row.</p>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
           <a className="rounded-xl border border-cyan-300/50 px-4 py-2.5 font-semibold text-cyan-100" href={pdf("print")}>🖨️ Printable PDF (all)</a>
           <a className="rounded-xl border border-emerald-300/50 px-4 py-2.5 font-semibold text-emerald-100" href={pdf("fill")}>☑️ Fillable PDF (all)</a>
@@ -34,7 +33,7 @@ export default async function LeadBuyersPage() {
         </div>
       </section>
       <BuyerChecklist rows={rows} scripts={BUYER_SCRIPTS} />
-      <p className="text-xs text-zinc-500">Sources: TDLR (electricians, sign companies), Texas State Board of Plumbing Examiners (plumbers), Texas Department of Agriculture (pest control; no phones in that file). Bexar, Comal, Guadalupe, Kendall, Medina and Wilson counties, refreshed daily. Call by hand: no auto-dialers or mass texts.</p>
+      <p className="text-xs text-zinc-500">Sources: TDLR, TSBPE, TDA. Call by hand: no auto-dialers or mass texts.</p>
     </div>
   </AppShell>;
 }

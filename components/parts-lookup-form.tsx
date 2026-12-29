@@ -51,9 +51,9 @@ export function PartsLookupForm({ prefill = {} }: { prefill?: PartsLookupPrefill
         <button name="mode" value="parts" disabled={pending} className="min-h-12 rounded-xl border border-[#8ffafa]/50 bg-[#2d7dff]/25 px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">{pending && mode === "parts" ? "Researching parts…" : "Research this part"}</button>
         <button name="mode" value="manuals" disabled={pending} className="min-h-12 rounded-xl border border-white/25 bg-white/5 px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">{pending && mode === "manuals" ? "Finding manuals…" : "Find parts manual"}</button>
       </div>
-      <p className="text-sm leading-6 text-zinc-400">Checks manufacturer documents and parts suppliers. Add the full serial number to help identify revisions; confirm fit before ordering. Research can take up to a few minutes.</p>
+      <p className="text-sm leading-6 text-zinc-400">Confirm fit before ordering. Search may take a few minutes.</p>
     </form>
-    {pending ? <p role="status" className={`${card} text-sm text-[#8ffafa]`}>Searching the web for {query}. Checking manuals, part references and contact pages…</p> : null}
+    {pending ? <p role="status" className={`${card} text-sm text-[#8ffafa]`}>Searching {query}…</p> : null}
     {error ? <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">{error}</p> : null}
     {result ? <div className="space-y-4" aria-live="polite">
       <section className={card}>
@@ -69,7 +69,7 @@ export function PartsLookupForm({ prefill = {} }: { prefill?: PartsLookupPrefill
           <h4 className="mt-1 font-semibold text-white">{manual.title}</h4>
           <p className="mt-2 text-sm leading-6 text-zinc-300">{manual.applicability}</p>
           <SourceLink url={manual.url}>{manual.kind === "Manual lookup portal" ? "Open lookup portal" : "Open manual"}</SourceLink>
-        </article>) : <p className="mt-2 text-sm leading-6 text-zinc-300">No sourced manual link was found for this model. Ask the parts desk for the correct parts list and serial revision.</p>}
+        </article>) : <p className="mt-2 text-sm leading-6 text-zinc-300">No manual found. Ask the parts desk.</p>}
       </section>
       <section className={card}>
         <h3 className="text-lg font-semibold text-white">Part references</h3>
@@ -77,7 +77,7 @@ export function PartsLookupForm({ prefill = {} }: { prefill?: PartsLookupPrefill
           <h4 className="font-semibold text-white">{part.name} <span className="text-[#8ffafa]">{part.partNumber}</span></h4>
           <p className="mt-2 text-sm leading-6 text-zinc-300">{part.evidence}</p>
           <SourceLink url={part.url}>View supporting source</SourceLink>
-        </article>) : <p className="mt-2 text-sm leading-6 text-zinc-300">{mode === "manuals" ? "Manual lookup completed. Enter a specific part or symptom to research part numbers." : "No source-backed part number was found. Use the contacts below with your model, serial and requested part."}</p>}
+        </article>) : <p className="mt-2 text-sm leading-6 text-zinc-300">{mode === "manuals" ? "Enter a part or symptom for part numbers." : "No verified part number. Call a contact below."}</p>}
       </section>
       {result.data.contacts.length ? <section className={card}>
         <h3 className="text-lg font-semibold text-white">Call the parts desk</h3>
@@ -93,7 +93,7 @@ export function PartsLookupForm({ prefill = {} }: { prefill?: PartsLookupPrefill
     </div> : null}
     {error || (result && !result.data.contacts.length) ? <aside className={card}>
       <h3 className="font-semibold text-white">Commercial kitchen parts fallback</h3>
-      <p className="mt-2 text-sm leading-6 text-zinc-300">Parts Town customer service can help route foodservice equipment parts requests. Have your brand, model, serial and part description ready.</p>
+      <p className="mt-2 text-sm leading-6 text-zinc-300">Have brand, model, serial and part ready.</p>
       <a href="tel:18004388898" className={link}>800-438-8898</a><br />
       <SourceLink url="https://www.partstown.com/contact-us">Parts Town contact page</SourceLink>
     </aside> : null}

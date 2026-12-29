@@ -22,9 +22,9 @@ export default async function RevenueOpportunitiesPage() {
     .limit(150);
 
   if (error) {
-    return <AppShell title="Sales Closeout" description="Revenue Radar opportunity outcomes and revenue attribution.">
+    return <AppShell title="Sales Closeout">
       <div className="mx-auto max-w-5xl text-left">
-        <p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-sm text-amber-100">Sales Closeout is waiting for the additive Sales Command schema. Existing Revenue Radar data is unchanged.</p>
+        <p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-sm text-amber-100">Sales Closeout isn’t set up yet (database update pending).</p>
       </div>
     </AppShell>;
   }
@@ -43,7 +43,7 @@ export default async function RevenueOpportunitiesPage() {
   const wonCount = closed.filter((lead) => lead.sales_status === "won").length;
   const lostCount = closed.filter((lead) => lead.sales_status === "lost").length;
 
-  return <AppShell title="Sales Closeout" description="Manager-controlled Won/Lost decisions, revenue attribution, and auditable corrections.">
+  return <AppShell title="Sales Closeout">
     <div className="mx-auto max-w-6xl space-y-5 text-left">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/revenue-radar" className="text-cyan-200">← Revenue Radar</Link>
@@ -58,9 +58,8 @@ export default async function RevenueOpportunitiesPage() {
       </div>
 
       <section className="rounded-3xl border border-cyan-300/25 bg-cyan-400/5 p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-200">Controlled closeout</p>
-        <h2 className="mt-1 text-xl font-semibold text-white">A person closes the deal. The AI does not.</h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-300">Won/Lost requires a manager reason. Won also requires actual revenue so Revenue Radar can measure what the pipeline really produced. Closing sales follow-up never cancels an active technician handoff review.</p>
+        <h2 className="text-xl font-semibold text-white">Close deals</h2>
+        <p className="mt-2 text-sm leading-6 text-zinc-300">Closing a deal never cancels an active technician handoff.</p>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-2xl border border-white/10 bg-black/30 p-3 text-center"><strong className="block text-xl text-white">{active.length}</strong><span className="text-xs text-zinc-400">Closeout ready</span></div>
           <div className="rounded-2xl border border-white/10 bg-black/30 p-3 text-center"><strong className="block text-xl text-white">${proposalValue.toLocaleString()}</strong><span className="text-xs text-zinc-400">Est. active value</span></div>
@@ -80,7 +79,7 @@ export default async function RevenueOpportunitiesPage() {
             </div>
             <div className="text-right text-sm"><p className="text-zinc-500">Estimated</p><strong className="text-cyan-200">${(Number(lead.estimated_revenue) || 0).toLocaleString()}</strong></div>
           </div>
-          {lead.do_not_contact ? <p className="mt-3 rounded-xl border border-red-300/30 bg-red-400/5 p-2 text-xs font-semibold text-red-100">Do Not Contact is active. Closeout is still available for historical attribution; reopening outreach requires DNC review.</p> : null}
+          {lead.do_not_contact ? <p className="mt-3 rounded-xl border border-red-300/30 bg-red-400/5 p-2 text-xs font-semibold text-red-100">Do Not Contact is active. Closeout allowed; reopening outreach requires DNC review.</p> : null}
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             <form action={closeRevenueOpportunity} className="rounded-xl border border-emerald-300/20 bg-emerald-400/5 p-3">
               <input type="hidden" name="lead_id" value={lead.id} /><input type="hidden" name="outcome" value="won" />
@@ -97,7 +96,7 @@ export default async function RevenueOpportunitiesPage() {
             </form>
           </div>
         </article>)}
-        {active.length === 0 ? <p className="rounded-2xl border border-white/10 p-5 text-center text-sm text-zinc-500">No qualified, technician-needed, appointment-set, or proposal-requested opportunities are waiting for closeout.</p> : null}
+        {active.length === 0 ? <p className="rounded-2xl border border-white/10 p-5 text-center text-sm text-zinc-500">Nothing to close.</p> : null}
       </section>
 
       <section className="space-y-3">
@@ -112,7 +111,7 @@ export default async function RevenueOpportunitiesPage() {
             <form action={reopenRevenueOpportunity} className="mt-3 flex flex-col gap-2 sm:flex-row"><input type="hidden" name="lead_id" value={lead.id} /><input className={input} name="reason" required placeholder="Why is this closeout being corrected?" /><button className="min-h-11 rounded-xl border border-amber-300/30 px-4 font-semibold text-amber-100">Reopen</button></form>
           </details>
         </article>)}
-        {closed.length === 0 ? <p className="rounded-2xl border border-white/10 p-5 text-center text-sm text-zinc-500">No Won/Lost opportunities have been recorded yet.</p> : null}
+        {closed.length === 0 ? <p className="rounded-2xl border border-white/10 p-5 text-center text-sm text-zinc-500">No closed deals yet.</p> : null}
       </section>
     </div>
   </AppShell>;

@@ -86,7 +86,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
 
       {query.requested ? (
         <p role="status" className="mt-4 rounded-xl border border-[#B7E3C8] bg-[#E6F6EC] px-4 py-3 text-sm font-semibold text-[#11663A]">
-          Request received{query.requested !== "1" ? ` (${query.requested})` : ""}. We&apos;ll contact you to confirm a time.
+          Request received{query.requested !== "1" ? ` (${query.requested})` : ""}. We&apos;ll confirm a time.
         </p>
       ) : null}
 
@@ -106,7 +106,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 content-start gap-4">
           {home.due.length ? (
-            <Card title="Needs your attention">
+            <Card title="Action needed">
               <div className="space-y-2.5">
                 {home.due.map((doc) => (
                   <div key={doc.id} className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${doc.action === "approve" ? "border-[#C7D3E2] bg-[#F4F8FD]" : "border-[#F3D48B] bg-[#FFF8E8]"}`}>
@@ -136,7 +136,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
                       </div>
                       <div className="min-w-0">
                         <p className="text-[15px] font-bold">{v.title}</p>
-                        <p className="text-sm text-[#3D5170]">{[v.when, multi ? v.customerName : null, v.jobNumber].filter(Boolean).join(" · ") || "We'll call you to set a time"}</p>
+                        <p className="text-sm text-[#3D5170]">{[v.when, multi ? v.customerName : null, v.jobNumber].filter(Boolean).join(" · ") || "We'll call to set a time"}</p>
                         <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${TONE[v.tone]}`}>{v.statusLabel}</span>
                       </div>
                     </li>
@@ -147,7 +147,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E6F6EC] text-[13px] font-extrabold text-[#11663A]">PM</div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[15px] font-bold">{p.title}</p>
-                      <p className="text-sm text-[#3D5170]">{[p.detail, multi ? p.customerName : null].filter(Boolean).join(" · ") || "Preventive maintenance plan"}</p>
+                      <p className="text-sm text-[#3D5170]">{[p.detail, multi ? p.customerName : null].filter(Boolean).join(" · ") || "Maintenance plan"}</p>
                       <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${p.status === "Active" ? TONE.green : TONE.amber}`}>{p.status}</span>
                     </div>
                     {p.token ? <Link href={`/agreement/${p.token}`} className="self-center text-sm font-bold text-[#1452C2]">View</Link> : null}
@@ -155,7 +155,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
                 ))}
               </ul>
             ) : (
-              <p className="text-[15px] text-[#3D5170]">Nothing scheduled right now. Tap <span className="font-semibold text-[#0B1220]">Request service</span> any time you need us.</p>
+              <p className="text-[15px] text-[#3D5170]">Nothing scheduled.</p>
             )}
           </Card>
 
@@ -178,7 +178,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
                 ) : null}
               </>
             ) : (
-              <p className="text-[15px] text-[#3D5170]">Your completed visits will show here.</p>
+              <p className="text-[15px] text-[#3D5170]">No visits yet.</p>
             )}
           </Card>
         </div>
@@ -207,7 +207,7 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
                 })}
               </ul>
             ) : (
-              <p className="text-[15px] text-[#3D5170]">We&apos;ll add your units here after our first visit.</p>
+              <p className="text-[15px] text-[#3D5170]">No units yet.</p>
             )}
           </Card>
 

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, ChevronRight, Plus } from "lucide-react";
@@ -25,29 +26,31 @@ function when(scheduledWindow: string | null) {
 
 function Section({ id, title, count, empty, children }: { id: string; title: string; count: number; empty: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="cb-card overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-[#0A1A33]/10 px-3.5 py-3">
-        <h2 id={id} className="text-[28px] leading-none">{title}</h2>
-        <span className="inline-flex min-w-8 items-center justify-center rounded-full bg-[#1B3FD0] px-2.5 py-1 text-sm font-bold text-white">{count}</span>
+    <section aria-labelledby={id} className="ds-card ds-card-pad scroll-mt-4">
+      <div className="ds-section-head">
+        <h2 id={id} className="ds-title">{title}</h2>
+        <span className="ds-badge ds-badge-blue">{count}</span>
       </div>
-      {count === 0 ? <p className="bg-[#F8FAFD] px-3.5 py-4 text-sm font-medium text-[#2B3F5C]">{empty}</p> : <ul className="grid grid-cols-2 gap-2 bg-[#F8FAFD] p-2 lg:grid-cols-3">{children}</ul>}
+      {count === 0 ? <p className="ds-empty">{empty}</p> : <div className="ds-list">{children}</div>}
     </section>
   );
 }
 
-function Row({ href, title, detail, right, highlight = false }: { href: string; title: string; detail: string; right: React.ReactNode; highlight?: boolean }) {
+function Row({ href, title, detail, note, right, highlight = false }: { href: string; title: string; detail: string; note?: string; right: React.ReactNode; highlight?: boolean }) {
   return (
-    <li>
-      <Link href={href} className={`flex h-full min-h-[104px] flex-col justify-between gap-2 rounded-xl border p-3 transition hover:border-[#1B3FD0]/50 hover:bg-white ${highlight ? "border-[#1B3FD0]/50 bg-[#DCEBFF]" : "border-[#0A1A33]/10 bg-white"}`}>
-        <span className="line-clamp-2 font-bold leading-tight text-[#0A1A33]">{title}</span>
-        <span className="line-clamp-2 text-[12px] font-medium leading-snug text-[#2B3F5C]">{detail}</span>
-        <span className="flex items-center justify-between gap-2">{right}<ChevronRight className="h-4 w-4 shrink-0 text-[#2B3F5C]" aria-hidden="true" /></span>
-      </Link>
-    </li>
+    <Link href={href} className={`ds-row ${highlight ? "bg-[var(--cp-raised)]" : ""}`}>
+      <span className="ds-row-main">
+        <span className="ds-row-title block">{title}</span>
+        <span className="ds-row-sub block">{detail}</span>
+        {note ? <span className="ds-row-sub block">{note}</span> : null}
+      </span>
+      {right}
+      <ChevronRight className="ds-muted h-4 w-4 shrink-0" aria-hidden="true" />
+    </Link>
   );
 }
 
-const amount = (row: InvoiceCenterRow) => <span className="text-sm font-bold text-[#0A1A33]">{money.format(row.total)}</span>;
+const amount = (row: InvoiceCenterRow) => <span className="shrink-0 font-bold tabular-nums">{money.format(row.total)}</span>;
 
 // Everything not finished yet, in one place: saved calls, quotes and invoices.
 export default async function OpenWorkPage({ searchParams }: Props) {
@@ -76,44 +79,59 @@ export default async function OpenWorkPage({ searchParams }: Props) {
   const unpaid = rows.filter((row) => row.issuedAt).sort((a, b) => b.daysOverdue - a.daysOverdue);
   const savedJob = saved ? jobs.find((job) => job.id === saved) : undefined;
 
+  const pipeline = [
+    { href: "#open-calls", label: "Calls", value: calls.length, color: "var(--cp-action)" },
+    { href: "#open-quotes", label: "Quotes", value: quotes.length, color: "#c4a6ff" },
+    { href: "#open-invoices", label: "Invoices", value: toInvoice.length + unpaid.length, color: "var(--cp-warning)" },
+  ];
+
   return (
-    <AppShell title="Work" description="Saved calls, quotes and invoices that still need finishing.">
-      <div className="cb-new space-y-3.5">
+    <AppShell title="Work">
+      <div className="space-y-4">
         {savedJob ? (
-          <p role="status" className="cb-card flex items-center gap-2 p-3.5 font-semibold text-[#0A1A33]">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0A7FC2]" aria-hidden="true" />
-            Saved the call for {savedJob.customerName}.
+          <p role="status" className="ds-card ds-card-pad flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--cp-success)]" aria-hidden="true" />
+            Saved: {savedJob.customerName}
           </p>
         ) : null}
-        {savedJob && warning ? <p role="alert" className="cb-card p-3 text-sm font-semibold text-[#1B3FD0]">{warning}</p> : null}
+        {savedJob && warning ? <p role="alert" className="ds-card ds-card-pad text-sm font-semibold">{warning}</p> : null}
+
+        <Link href="/jobs/new" className="ds-btn ds-btn-primary ds-btn-lg w-full">
+          <Plus className="h-6 w-6" aria-hidden="true" />
+          New call
+        </Link>
 
         {fieldNotesWaiting > 0 ? (
-          <Link href="/owner/field-notes" className="cb-card flex items-center justify-between gap-3 p-3.5 font-semibold text-[#0A1A33] transition hover:border-[#1B3FD0]/50">
-            <span>Tech field notes to review</span>
-            <span className="inline-flex min-w-8 items-center justify-center rounded-full bg-[#1B3FD0] px-2.5 py-1 text-sm font-bold text-white">{fieldNotesWaiting}</span>
+          <Link href="/owner/field-notes" className="ds-card ds-card-pad flex items-center justify-between gap-3 font-semibold">
+            <span>Field notes to review</span>
+            <span className="ds-badge ds-badge-amber">{fieldNotesWaiting}</span>
           </Link>
         ) : null}
 
-        <Link href="/jobs/new" className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#1B3FD0] text-base font-semibold text-white shadow-[0_2px_8px_rgba(10,26,51,0.25)] transition hover:bg-[#1530A8]">
-          <Plus className="h-5 w-5" aria-hidden="true" />
-          New service call
-        </Link>
+        <nav aria-label="Work pipeline" className="ds-pipeline">
+          {pipeline.map((step) => (
+            <a key={step.label} href={step.href} className="ds-step" style={{ "--ds-step": step.color } as CSSProperties}>
+              <span className="ds-step-value block">{step.value}</span>
+              <span className="ds-label block">{step.label}</span>
+            </a>
+          ))}
+        </nav>
 
-        <Section id="open-calls" title="Service calls" count={calls.length} empty="No open calls without a quote.">
+        <Section id="open-calls" title="Service calls" count={calls.length} empty="No open calls">
           {calls.map((job) => (
-            <Row key={job.id} href={`/jobs/${job.id}`} highlight={job.id === saved} title={job.customerName} detail={`${when(job.scheduledWindow)} · ${job.assignedTechName ?? "Unassigned"} · ${job.scope?.trim() || "No complaint recorded"}`} right={<JobStatusChip status={job.status} assigned={Boolean(job.assignedTechId)} />} />
+            <Row key={job.id} href={`/jobs/${job.id}`} highlight={job.id === saved} title={job.customerName} detail={`${when(job.scheduledWindow)} · ${job.assignedTechName ?? "Unassigned"}`} note={job.scope?.trim() || "No complaint"} right={<JobStatusChip status={job.status} assigned={Boolean(job.assignedTechId)} />} />
           ))}
         </Section>
 
-        <Section id="open-quotes" title="Quotes" count={quotes.length} empty="No quotes waiting on a customer.">
+        <Section id="open-quotes" title="Quotes" count={quotes.length} empty="No quotes waiting">
           {quotes.map((row) => (
             <Row key={row.id} href={row.jobId ? `/jobs/${row.jobId}/quote` : `/invoices?focus=${row.id}`} title={row.customerName} detail={`${row.invoiceNumber} · ${row.status === "draft" ? "Draft" : "Waiting on customer"}`} right={amount(row)} />
           ))}
         </Section>
 
-        <Section id="open-invoices" title="Invoices" count={toInvoice.length + unpaid.length} empty="Nothing to invoice or collect.">
+        <Section id="open-invoices" title="Invoices" count={toInvoice.length + unpaid.length} empty="Nothing to collect">
           {toInvoice.map((row) => (
-            <Row key={row.id} href={row.jobId ? `/jobs/${row.jobId}` : `/invoices?focus=${row.id}`} title={row.customerName} detail={`${row.invoiceNumber} · Approved · invoice when work is done`} right={amount(row)} />
+            <Row key={row.id} href={row.jobId ? `/jobs/${row.jobId}` : `/invoices?focus=${row.id}`} title={row.customerName} detail={`${row.invoiceNumber} · Approved, not invoiced`} right={amount(row)} />
           ))}
           {unpaid.map((row) => (
             <Row key={row.id} href={`/invoices?focus=${row.id}`} title={row.customerName} detail={`${row.invoiceNumber} · ${row.daysOverdue > 0 ? `${row.daysOverdue} days overdue` : "Unpaid"}`} right={amount(row)} />

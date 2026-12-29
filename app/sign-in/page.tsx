@@ -21,11 +21,11 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           </div>
           {reset === "1" ? (
             <p className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
-              Password updated. Sign in with your new password.
+              Password updated. Sign in.
             </p>
           ) : null}
           <SignInForm next={next && next.startsWith("/") ? next : "/"} />
-          <p className="sub text-center text-xs">Client portal links don&apos;t need an account — use the link sent for your invoice.</p>
+          <p className="sub text-center text-xs">Customers: use your invoice link.</p>
         </div>
       </div>
     </div>

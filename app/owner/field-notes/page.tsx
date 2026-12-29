@@ -39,7 +39,7 @@ export default async function FieldNotesInboxPage({ searchParams }: Props) {
   const [counts, submissions] = await Promise.all([getFieldNoteInboxCounts(), getFieldNoteInbox(activeTab.statuses)]);
 
   return (
-    <AppShell title="Field Notes Inbox" description="Technician handwritten notes, cleaned up by AI and ready for your review.">
+    <AppShell title="Field Notes Inbox">
       <div className="space-y-4">
         <SectionCard title="Field Notes">
           <div className="grid gap-3 sm:grid-cols-3">

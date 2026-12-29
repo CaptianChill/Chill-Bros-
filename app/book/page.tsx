@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { BookingForm, type SlotOption } from "@/components/autopilot/booking-form";
+import { DISPLAY } from "@/components/customer-account/brand";
 import { PublicLanding } from "@/components/customer-account/public-landing";
 import { Card, CustomerFrame } from "@/components/customer-account/customer-frame";
 import { getAutopilotSettings, loadOpenSlots } from "@/lib/chillbros/autopilot/store";
@@ -9,7 +10,7 @@ import { getCustomerSession } from "@/lib/chillbros/customer-account";
 import { createServiceRoleClient } from "@/lib/supabase/service-client";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Chill Pros · Same-day HVAC & Refrigeration in San Antonio", description: "Walk-in down? Ice machine out? AC or heat quit? Chill Pros handles commercial refrigeration, kitchen equipment and HVAC across San Antonio. Call or text (210) 816-1372 or book online." };
+export const metadata = { title: "Chill Pros · Same-day HVAC & Refrigeration in San Antonio", description: "Refrigeration, kitchen equipment and HVAC in San Antonio. Call or text (210) 816-1372 or book online." };
 
 function hourLabel(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
@@ -77,7 +78,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   }
 
   const fee = settings.residential_service_fee;
-  const baseNote = fee ? `Service call ${fee}. Written quote before any repair.` : "Written quote before any repair. Nothing is done without your OK.";
+  const baseNote = fee ? `Service call ${fee}. Written quote before any repair.` : "Written quote first. No work without your OK.";
   // Existing customers (signed in, or reached through their own check-in link) don't see the new-customer offer.
   const showOffer = Boolean(settings.first_time_offer) && !accountName && ref?.kind !== "c";
   const feeNote = showOffer ? `New customer? ${settings.first_time_offer}. ${baseNote}` : baseNote;
@@ -89,9 +90,8 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     return (
       <CustomerFrame accountName={accountName}>
         <div className="mx-auto max-w-xl">
-          <Link href="/my" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-[#1F3B63]"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back</Link>
-          <h1 className="text-[26px] font-bold">Book service</h1>
-          <p className="mt-1 mb-5 text-[15px] text-[#3D5170]">Pick an open time below.</p>
+          <Link href="/my" className="mb-3 inline-flex min-h-[36px] items-center gap-1 text-sm font-semibold text-[#8fd0ff]!"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back</Link>
+          <h1 className={`${DISPLAY} mb-4 text-4xl leading-none!`}>Book service</h1>
           <Card>{form}</Card>
         </div>
       </CustomerFrame>

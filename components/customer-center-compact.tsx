@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
-import { ChevronDown, Plus, Search, UserPlus, X } from "lucide-react";
+import { ChevronDown, Mail, MapPin, MessageSquareText, Phone, Plus, Search, UserPlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { createCustomerIntakeAction } from "@/lib/chillbros/customer-intake";
@@ -44,38 +44,44 @@ export function CustomerCenterCompact({ customers, technicians, equipment, jobs 
     });
   };
 
-  return <div className="mx-auto max-w-5xl space-y-2.5">
-    <div className="sticky top-[7.4rem] z-30 rounded-2xl border border-[#2d7dff]/30 bg-[#020407]/95 p-2.5 shadow-[0_8px_28px_rgba(0,0,0,.45)] backdrop-blur-xl">
+  return <div className="mx-auto max-w-5xl space-y-3">
+    <div className="ds-card sticky top-[7.4rem] z-30 p-2.5 backdrop-blur-xl">
       <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8ffafa]/65"/><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Search customers..." className="h-11 w-full rounded-xl border border-[#2d7dff]/25 bg-black/55 pl-9 pr-3 text-sm text-white outline-none focus:border-[#8ffafa]/55"/></div>
-        <button type="button" onClick={()=>setShowNew((v)=>!v)} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#8ffafa]/45 bg-[#2d7dff]/15 px-3 text-xs font-semibold text-white"><Plus className="h-4 w-4"/><span className="hidden sm:inline">New Customer</span><span className="sm:hidden">New</span></button>
+        <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-[22px] h-4 w-4 text-[var(--cp-muted)]"/><input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Search" aria-label="Search customers" className="ds-field !pl-10"/></div>
+        <button type="button" onClick={()=>setShowNew((v)=>!v)} className="ds-btn ds-btn-primary mt-1.5 shrink-0"><Plus className="h-4 w-4"/>New</button>
       </div>
-      <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-zinc-500"><span>{filtered.length} customers</span><span>Tap a customer for details</span></div>
+      <p className="ds-muted mt-1.5 px-1 text-xs">{filtered.length} customers</p>
     </div>
 
-    {showNew ? <section className="rounded-2xl border border-[#8ffafa]/30 bg-black/55 p-3">
-      <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-semibold text-white"><UserPlus className="h-4 w-4 text-[#8ffafa]"/>New customer</div><button type="button" onClick={()=>setShowNew(false)} className="rounded-lg p-1.5 text-zinc-400"><X className="h-4 w-4"/></button></div>
-      {error ? <p className="mb-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-200">{error}</p> : null}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <input value={form.name} onChange={(e)=>setForm({...form,name:e.target.value})} placeholder="Customer / business name *" className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2.5 text-sm text-white"/>
-        <input value={form.phone} onChange={(e)=>setForm({...form,phone:e.target.value})} placeholder="Phone" className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2.5 text-sm text-white"/>
-        <input value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})} placeholder="Email" className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2.5 text-sm text-white"/>
-        <input value={form.address} onChange={(e)=>setForm({...form,address:e.target.value})} placeholder="Address" className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2.5 text-sm text-white"/>
+    {showNew ? <section className="ds-card ds-card-pad">
+      <div className="ds-section-head"><h2 className="ds-title flex items-center gap-2"><UserPlus className="h-4 w-4 text-[var(--cp-accent)]"/>New customer</h2><button type="button" onClick={()=>setShowNew(false)} aria-label="Close" className="ds-muted rounded-lg p-2.5"><X className="h-4 w-4"/></button></div>
+      {error ? <p role="alert" className="mb-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-2 text-sm text-rose-200">{error}</p> : null}
+      <div className="grid gap-x-2 sm:grid-cols-2">
+        <input value={form.name} onChange={(e)=>setForm({...form,name:e.target.value})} placeholder="Customer / business name *" aria-label="Name" className="ds-field"/>
+        <input value={form.phone} onChange={(e)=>setForm({...form,phone:e.target.value})} placeholder="Phone" aria-label="Phone" className="ds-field"/>
+        <input value={form.email} onChange={(e)=>setForm({...form,email:e.target.value})} placeholder="Email" aria-label="Email" className="ds-field"/>
+        <input value={form.address} onChange={(e)=>setForm({...form,address:e.target.value})} placeholder="Address" aria-label="Address" className="ds-field"/>
       </div>
-      <details className="mt-2 rounded-xl border border-[#2d7dff]/15 bg-black/25 p-2.5"><summary className="cursor-pointer text-xs font-medium text-[#d9fbff]">More details / create service call</summary><div className="mt-3 space-y-2"><textarea value={form.intakeNotes} onChange={(e)=>setForm({...form,intakeNotes:e.target.value})} rows={2} placeholder="Customer notes" className="w-full rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-sm text-white"/><label className="flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={form.createServiceCall} onChange={(e)=>setForm({...form,createServiceCall:e.target.checked})}/> Create service call now</label>{form.createServiceCall ? <div className="grid gap-2 sm:grid-cols-2"><select value={form.assignedTechId} onChange={(e)=>setForm({...form,assignedTechId:e.target.value})} className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-sm text-white"><option value="">Unassigned</option>{technicians.map((tech)=><option key={tech.id} value={tech.id}>{tech.fullName}</option>)}</select><input value={form.scheduledWindow} onChange={(e)=>setForm({...form,scheduledWindow:e.target.value})} placeholder="Scheduled window" className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-sm text-white"/><input value={form.location} onChange={(e)=>setForm({...form,location:e.target.value})} placeholder="Job location (optional)" className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-sm text-white sm:col-span-2"/><textarea value={form.scope} onChange={(e)=>setForm({...form,scope:e.target.value})} rows={2} placeholder="Complaint / scope" className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-sm text-white sm:col-span-2"/></div> : null}</div></details>
-      <button type="button" disabled={pending || !form.name.trim()} onClick={save} className="mt-2.5 w-full rounded-xl border border-[#8ffafa]/45 bg-[#2d7dff]/15 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">{pending ? "Saving..." : form.createServiceCall ? "Save & create service call" : "Save customer"}</button>
+      <details className="mt-3 rounded-xl border border-[var(--ds-line)] px-3 py-1"><summary className="ds-link cursor-pointer">More / service call</summary><div className="space-y-2 pb-2"><textarea value={form.intakeNotes} onChange={(e)=>setForm({...form,intakeNotes:e.target.value})} rows={2} placeholder="Customer notes" aria-label="Customer notes" className="ds-field"/><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={form.createServiceCall} onChange={(e)=>setForm({...form,createServiceCall:e.target.checked})}/> Create service call now</label>{form.createServiceCall ? <div className="grid gap-x-2 sm:grid-cols-2"><select value={form.assignedTechId} onChange={(e)=>setForm({...form,assignedTechId:e.target.value})} aria-label="Technician" className="ds-field"><option value="">Unassigned</option>{technicians.map((tech)=><option key={tech.id} value={tech.id}>{tech.fullName}</option>)}</select><input value={form.scheduledWindow} onChange={(e)=>setForm({...form,scheduledWindow:e.target.value})} placeholder="Scheduled window" aria-label="Scheduled window" className="ds-field"/><input value={form.location} onChange={(e)=>setForm({...form,location:e.target.value})} placeholder="Job location (optional)" aria-label="Job location" className="ds-field sm:col-span-2"/><textarea value={form.scope} onChange={(e)=>setForm({...form,scope:e.target.value})} rows={2} placeholder="Complaint / scope" aria-label="Complaint" className="ds-field sm:col-span-2"/></div> : null}</div></details>
+      <button type="button" disabled={pending || !form.name.trim()} onClick={save} className="ds-btn ds-btn-primary ds-btn-lg mt-3 w-full disabled:opacity-40">{pending ? "Saving..." : form.createServiceCall ? "Save & create service call" : "Save customer"}</button>
     </section> : null}
 
-    <section className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-      {filtered.length === 0 ? <div className="col-span-full rounded-2xl border border-[#2d7dff]/25 bg-black/35 p-6 text-center text-sm text-zinc-500">No customers match that search.</div> : filtered.map(({customer, customerEquipment, customerJobs, openJobs}) => <details key={customer.id} className="group rounded-2xl border border-[#2d7dff]/20 bg-black/40 open:col-span-full open:border-[#8ffafa]/40">
-        <summary className="flex min-h-[92px] cursor-pointer list-none flex-col justify-between gap-1.5 p-3 transition hover:bg-[#2d7dff]/8 [&::-webkit-details-marker]:hidden">
-          <div className="flex items-start justify-between gap-2"><span className="line-clamp-2 text-sm font-semibold leading-tight text-white">{customer.name}</span><ChevronDown className="h-4 w-4 shrink-0 text-[#8ffafa]/70 transition group-open:rotate-180"/></div>
-          <p className="truncate text-[11px] text-zinc-500">{customer.phone || customer.email || customer.address || "No contact details"}</p>
-          <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">{openJobs.length ? <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-1.5 py-0.5 font-semibold text-amber-200">{openJobs.length} OPEN</span> : null}<span>{customerJobs.length} jobs · {customerEquipment.length} assets</span></div>
+    <section className="grid gap-2 lg:grid-cols-2 lg:items-start">
+      {filtered.length === 0 ? <p className="ds-empty col-span-full">No matches.</p> : filtered.map(({customer, customerEquipment, customerJobs, openJobs}) => <details key={customer.id} className="ds-card group">
+        <summary className="flex min-h-[68px] cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <div className="ds-row-main"><p className="ds-row-title">{customer.name}</p><p className="ds-row-sub">{customer.phone || customer.email || customer.address || "No contact details"}</p><p className="ds-row-sub">{customerJobs.length} jobs · {customerEquipment.length} units</p></div>
+          {openJobs.length ? <span className="ds-badge ds-badge-amber">{openJobs.length} open</span> : null}
+          <ChevronDown className="h-4 w-4 shrink-0 text-[var(--cp-muted)] transition group-open:rotate-180"/>
         </summary>
-        <div className="rounded-b-2xl border-t border-[#2d7dff]/10 bg-[#07152c]/20 px-3 py-3">
-          <div className="mb-2 grid grid-cols-2 gap-2 text-xs text-zinc-400 sm:grid-cols-4"><div><span className="block text-[9px] uppercase tracking-wider text-zinc-600">Phone</span>{customer.phone || "—"}</div><div><span className="block text-[9px] uppercase tracking-wider text-zinc-600">Email</span><span className="break-all">{customer.email || "—"}</span></div><div className="col-span-2"><span className="block text-[9px] uppercase tracking-wider text-zinc-600">Address</span>{customer.address || "—"}</div></div>
-          <div className="grid grid-cols-4 gap-1.5"><Link href={`/customers/${customer.id}`} className="rounded-lg border border-[#8ffafa]/25 bg-[#8ffafa]/5 px-2 py-2 text-center text-[10px] font-semibold text-white">Profile</Link><Link href={`/customers/${customer.id}#service-history`} className="rounded-lg border border-[#2d7dff]/20 px-2 py-2 text-center text-[10px] text-[#d9fbff]">Jobs</Link><Link href={`/invoices?customer=${customer.id}`} className="rounded-lg border border-[#2d7dff]/20 px-2 py-2 text-center text-[10px] text-[#d9fbff]">Documents</Link><Link href={`/customers/${customer.id}#equipment`} className="rounded-lg border border-[#2d7dff]/20 px-2 py-2 text-center text-[10px] text-[#d9fbff]">Equipment</Link></div>
+        <div className="border-t border-[var(--ds-line)] px-4 py-3">
+          {customer.phone || customer.email || customer.address ? <div className="grid grid-cols-4 gap-2 [&>a]:flex-col [&>a]:!gap-1 [&>a]:!px-1 [&>a]:!text-xs">
+            {customer.phone ? <><a href={`tel:${customer.phone}`} className="ds-btn"><Phone className="h-4 w-4"/>Call</a><a href={`sms:${customer.phone}`} className="ds-btn"><MessageSquareText className="h-4 w-4"/>Text</a></> : null}
+            {customer.email ? <a href={`mailto:${customer.email}`} className="ds-btn"><Mail className="h-4 w-4"/>Email</a> : null}
+            {customer.address ? <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(customer.address)}`} target="_blank" rel="noopener noreferrer" className="ds-btn"><MapPin className="h-4 w-4"/>Map</a> : null}
+          </div> : null}
+          <dl className="mt-3 space-y-1 text-sm"><div className="flex gap-2"><dt className="ds-label w-16 shrink-0 pt-1">Phone</dt><dd>{customer.phone || "—"}</dd></div><div className="flex gap-2"><dt className="ds-label w-16 shrink-0 pt-1">Email</dt><dd className="min-w-0 break-all">{customer.email || "—"}</dd></div><div className="flex gap-2"><dt className="ds-label w-16 shrink-0 pt-1">Address</dt><dd>{customer.address || "—"}</dd></div></dl>
+          <Link href={`/customers/${customer.id}`} className="ds-btn ds-btn-primary mt-3 w-full">Open profile</Link>
+          <div className="mt-2 grid grid-cols-3 gap-2 [&>a]:!px-1 [&>a]:!text-xs"><Link href={`/customers/${customer.id}#service-history`} className="ds-btn ds-btn-ghost">Jobs</Link><Link href={`/invoices?customer=${customer.id}`} className="ds-btn ds-btn-ghost">Documents</Link><Link href={`/customers/${customer.id}#equipment`} className="ds-btn ds-btn-ghost">Equipment</Link></div>
         </div>
       </details>)}
     </section>

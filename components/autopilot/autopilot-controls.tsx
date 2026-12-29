@@ -5,12 +5,12 @@ import { useState, useTransition } from "react";
 import { setAutopilotCapsAction, setAutopilotSwitchAction, type AutopilotSwitch } from "@/lib/chillbros/autopilot/settings-actions";
 
 const LABELS: { key: AutopilotSwitch; title: string; sub: string }[] = [
-  { key: "enabled", title: "Autopilot", sub: "Master switch for everything below" },
-  { key: "inbound_enabled", title: "Instant replies", sub: "Answer new leads within seconds, plus follow-ups" },
-  { key: "reactivation_enabled", title: "Customer check-ins", sub: "Past customers, Tue–Thu mornings" },
-  { key: "cold_email_enabled", title: "Cold email", sub: "New businesses, best-time windows" },
-  { key: "reply_enabled", title: "Answer replies", sub: "Claude answers replies to our emails, 7am–9pm; hot leads ping your phone" },
-  { key: "hood_cleaning_active", title: "Sell hood cleaning", sub: "Offer vent hood cleaning in messages and booking" },
+  { key: "enabled", title: "Autopilot", sub: "Master switch" },
+  { key: "inbound_enabled", title: "Instant replies", sub: "New leads and follow-ups" },
+  { key: "reactivation_enabled", title: "Customer check-ins", sub: "Past customers, Tue–Thu AM" },
+  { key: "cold_email_enabled", title: "Cold email", sub: "New businesses" },
+  { key: "reply_enabled", title: "Answer replies", sub: "Claude, 7am–9pm; hot leads ping you" },
+  { key: "hood_cleaning_active", title: "Sell hood cleaning", sub: "In messages and booking" },
 ];
 
 export function AutopilotControls({ initial, caps }: { initial: Record<AutopilotSwitch, boolean>; caps: { cold: number; reactivation: number } }) {

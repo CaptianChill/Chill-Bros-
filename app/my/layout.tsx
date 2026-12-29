@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
   title: "Chill Pros · Your account",
-  description: "Request service, pay invoices, approve estimates, and see your equipment history with Chill Pros.",
+  description: "Chill Pros service, invoices and equipment.",
   applicationName: "Chill Pros",
   manifest: "/my/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Chill Pros", statusBarStyle: "black" },
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   other: { "apple-mobile-web-app-title": "Chill Pros" },
   openGraph: {
     title: "Chill Pros · Your account",
-    description: "Request service, pay invoices, and see your equipment history.",
+    description: "Service, invoices and equipment.",
     images: [{ url: "/brand/chill-pros-texas-chrome.png", width: 1200, height: 1200, alt: "Chill Pros" }],
   },
 };

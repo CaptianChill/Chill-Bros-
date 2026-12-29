@@ -54,7 +54,7 @@ function SubmitButtons({ draft, blocked }: { draft: VoiceDraft; blocked: string 
       <button type="submit" name="autoSend" value="sms" disabled={pending || Boolean(blocked) || !draft.customer.phone} className={`${base} border border-[#8ffafa]/40 text-[#d9fbff]`}><MessageSquareText className="h-4 w-4" />Create &amp; text {noun}</button>
       <button type="submit" name="autoSend" value="none" disabled={pending || Boolean(blocked)} className={`${base} border border-[#2d7dff]/25 text-zinc-200`}><Save className="h-4 w-4" />Create only</button>
     </div>
-    {!draft.customer.email && !draft.customer.phone ? <p className="text-xs text-zinc-500">No email or phone on file — add one above to send it, or Create only and send later.</p> : null}
+    {!draft.customer.email && !draft.customer.phone ? <p className="text-xs text-zinc-500">No email or phone. Add one, or create only.</p> : null}
   </div>;
 }
 
@@ -224,7 +224,7 @@ export function VoiceBillingBuilder({ initialType, customers, action }: Props) {
       {recording ? <button type="button" onClick={stopRecording} className="mt-3 rounded-xl border border-rose-300/50 px-4 py-2 text-sm font-semibold text-rose-100">Done talking ({Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")})</button> : null}
       <p className="mt-3 text-base font-semibold text-white">{speaking ? "Chilly Bro is talking — tap the mic to cut in" : status === "working" ? "Building it…" : recording ? "Listening — tap Done when finished" : draft ? "Tap to add or change something" : `Tap the mic and say the whole ${docType}`}</p>
       {!draft && !recording ? <p className="mx-auto mt-2 max-w-xl text-sm text-zinc-400">Example: “Invoice for El Regio Tacos. Replaced a 45/5 dual run capacitor and a 40 amp contactor, part number 42-102. Two hours labor. 3 pounds of R-410A. 50% down, net 15. Email it to them.” Prices you don&apos;t say are filled in from what you&apos;ve charged before.</p> : null}
-      {draft && !recording ? <p className="mx-auto mt-2 max-w-xl text-sm text-zinc-400">Say changes like “add a trip charge” or “change labor to 3 hours” — or finish with “email it”, “text it”, or “save it”.</p> : null}
+      {draft && !recording ? <p className="mx-auto mt-2 max-w-xl text-sm text-zinc-400">Say changes, then “email it”, “text it” or “save it”.</p> : null}
       <div className="mx-auto mt-4 flex max-w-xl gap-2">
         <input value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && typed.trim()) { e.preventDefault(); void send({ text: typed.trim() }); } }} placeholder={draft ? "Or type a change…" : "Or type it…"} className={input} disabled={status !== "idle"} />
         <button type="button" disabled={!typed.trim() || status !== "idle"} onClick={() => void send({ text: typed.trim() })} className="inline-flex items-center gap-1 rounded-xl border border-[#8ffafa]/40 px-3 text-sm font-semibold text-[#d9fbff] disabled:opacity-40"><Wand2 className="h-4 w-4" />Go</button>

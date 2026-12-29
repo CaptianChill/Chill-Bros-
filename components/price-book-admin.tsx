@@ -60,7 +60,7 @@ export function PriceBookAdmin({ entries }: { entries: PriceBookEntry[] }) {
   return (
     <details open className="group rounded-2xl border border-[#2d7dff]/20 bg-black/35 p-3">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-        <div><p className="font-medium text-white">Master service & parts price book</p><p className="text-xs text-zinc-500">{entries.length} categorized items • manager editable</p></div>
+        <div><p className="font-medium text-white">Price book</p><p className="text-xs text-zinc-500">{entries.length} items</p></div>
         <ChevronDown className="h-4 w-4 shrink-0 text-[#bafcfc] transition group-open:rotate-180" />
       </summary>
       <div className="mt-4 space-y-4">
@@ -87,7 +87,7 @@ export function PriceBookAdmin({ entries }: { entries: PriceBookEntry[] }) {
             <label className="space-y-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">Editable description / notes<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} maxLength={200} className="w-full resize-y rounded-xl border border-[#2d7dff]/20 bg-black px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-white" /></label>
             <div className="flex items-end"><button type="button" onClick={save} disabled={pending} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#2d7dff] bg-[#2d7dff]/10 px-4 py-2.5 text-sm font-medium text-[#d9fbff] disabled:opacity-50 md:w-auto"><Save className="h-4 w-4" />{pending ? "Saving" : "Save"}</button></div>
           </div>
-          {selected.kind === "formula" ? <p className="mt-2 text-xs text-zinc-500">This item is normally quoted by formula or equipment conditions. A fixed override is optional.</p> : null}
+          {selected.kind === "formula" ? <p className="mt-2 text-xs text-zinc-500">Formula item. Override optional.</p> : null}
           {message ? <p className="mt-3 text-xs text-emerald-300">{message}</p> : null}{error ? <p className="mt-3 text-xs text-rose-300">{error}</p> : null}
         </div> : <p className="text-sm text-zinc-500">No price-book entries are available.</p>}
       </div>

@@ -38,7 +38,7 @@ export default async function NewServiceCallPage({ searchParams }: Props) {
   const initialDate = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : undefined;
 
   return (
-    <AppShell title="New service call" description="Create the call, schedule the tech, then add parts.">
+    <AppShell title="New service call">
       <NewServiceCallForm
         customers={customerOptions}
         units={units}

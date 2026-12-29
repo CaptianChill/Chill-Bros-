@@ -46,12 +46,11 @@ export default async function CallListPage({ searchParams }: { searchParams: Pro
   const fitOf = (id: string) => Number(cards.get(id)?.fit?.score) || 0;
   rows.sort((a, b) => fitOf(b.id) - fitOf(a.id) || b.score - a.score);
 
-  return <AppShell title="Call List" description="Ready-to-call leads, best fit first. Tap a business for its full card.">
+  return <AppShell title="Call List">
     <div className="mx-auto max-w-3xl space-y-4 text-left">
       {error ? <p className="rounded-xl border border-amber-400 p-3 text-amber-200">Call list could not load. {error.message}</p> : null}
       <section className="rounded-2xl border border-cyan-300/30 bg-cyan-400/5 p-4">
         <p className="text-2xl font-bold text-white">{rows.length} ready to call</p>
-        <p className="mt-1 text-sm text-zinc-300">Each one has a call script, questions, objection answers, a plan to pitch and an email draft. Log the call on its card when you&apos;re done.</p>
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           <Link href="/revenue-radar/call-list" className={`rounded-full border px-3 py-1.5 ${!service ? "border-cyan-300 text-cyan-100" : "border-white/15 text-zinc-300"}`}>All</Link>
           {Object.entries(SERVICE).map(([k, label]) => <Link key={k} href={`/revenue-radar/call-list?service=${k}`} className={`rounded-full border px-3 py-1.5 ${service === k ? "border-cyan-300 text-cyan-100" : "border-white/15 text-zinc-300"}`}>{label}</Link>)}
@@ -92,7 +91,7 @@ export default async function CallListPage({ searchParams }: { searchParams: Pro
           </li>;
         })}
       </ol>
-      {!rows.length && !error ? <p className="text-zinc-400">No leads are ready yet. Sales Prep adds more every 10 minutes.</p> : null}
+      {!rows.length && !error ? <p className="text-zinc-400">No leads ready yet.</p> : null}
     </div>
   </AppShell>;
 }

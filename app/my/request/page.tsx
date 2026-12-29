@@ -38,7 +38,7 @@ export default async function CustomerRequestPage({ searchParams }: { searchPara
       <div className="mx-auto max-w-xl">
         <Link href="/my" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-[#1F3B63]"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back</Link>
         <h1 className="text-[26px] font-bold">Request service</h1>
-        <p className="mt-1 mb-5 text-[15px] text-[#3D5170]">Tell us what&apos;s happening. Our office will confirm a time with you.</p>
+        <p className="mt-1 mb-5 text-[15px] text-[#3D5170]">We&apos;ll confirm a time.</p>
         <Card>
           <CustomerRequestForm locations={locations} units={units} initialUnitId={query.unit ?? null} />
         </Card>

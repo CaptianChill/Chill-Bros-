@@ -19,8 +19,19 @@ type TechOption = { id: string; fullName: string };
 // Every half hour of the day (the schedule screen allowed all 24 hours, so
 // after-hours and emergency calls can still be booked here).
 const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
-const field = "mt-1 min-h-11 w-full rounded-xl border border-[#C7D3E2] bg-[#F8FAFD] px-3 text-base font-medium text-[#0A1A33] placeholder:text-[#5B6B82]";
-const labelClass = "block text-sm font-semibold text-[#0A1A33]";
+const field = "ds-field";
+const labelClass = "ds-field-label";
+// One-tap time windows. They only fill the Start and End fields.
+const WINDOWS = [["08:00", "10:00"], ["10:00", "12:00"], ["13:00", "15:00"], ["15:00", "17:00"]] as const;
+
+function StepTitle({ step, title }: { step: number; title: string }) {
+  return (
+    <h2 className="ds-title flex items-center gap-2.5 py-1.5">
+      <span aria-hidden="true" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--cp-action)] text-sm font-bold text-white">{step}</span>
+      {title}
+    </h2>
+  );
+}
 
 // New service call in one screen: customer (or a new one), unit, complaint,
 // technician and time. Uses the existing equipment-linked intake action, then
@@ -112,20 +123,21 @@ export function NewServiceCallForm({ customers, units, technicians, today, initi
   };
 
   return (
-    <form onSubmit={submit} className="cb-new space-y-3.5" data-no-draft>
-      <section className="cb-card space-y-3 p-3.5">
+    // data-fab-stack hides the floating "New call" button so it can't cover Save.
+    <form onSubmit={submit} className="space-y-4" data-no-draft data-fab-stack>
+      <section className="ds-card ds-card-pad space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[26px] leading-none">Customer</h2>
-          <button type="button" onClick={() => setNewCustomer((value) => !value)} className="min-h-11 px-1 text-sm font-semibold text-[#1B3FD0]">
-            {newCustomer ? "Pick existing" : "+ New customer"}
+          <StepTitle step={1} title="Customer" />
+          <button type="button" onClick={() => setNewCustomer((value) => !value)} className="ds-btn">
+            {newCustomer ? "Pick existing" : "+ New"}
           </button>
         </div>
         {newCustomer ? (
-          <div className="grid gap-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <label className={labelClass}>Name<input required value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} className={field} /></label>
             <label className={labelClass}>Phone<input type="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} className={field} /></label>
             <label className={labelClass}>Email<input type="email" value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} className={field} /></label>
-            <label className={labelClass}>Address<AddressAutocomplete value={customer.address} onChange={(address) => setCustomer({ ...customer, address })} placeholder="Start typing the service address" className={field} /></label>
+            <label className={labelClass}>Address<AddressAutocomplete value={customer.address} onChange={(address) => setCustomer({ ...customer, address })} placeholder="Service address" className={field} /></label>
           </div>
         ) : (
           <>
@@ -139,81 +151,90 @@ export function NewServiceCallForm({ customers, units, technicians, today, initi
             {customerId ? (
               <>
                 <label className={labelClass}>
-                  Unit being serviced
+                  Unit
                   <select value={equipmentId} onChange={(e) => { setEquipmentId(e.target.value); setAddEquipment(false); }} className={field}>
-                    <option value="">{customerUnits.length ? "Choose saved unit or add new below" : "No saved units yet"}</option>
+                    <option value="">{customerUnits.length ? "Choose unit" : "No saved units"}</option>
                     {customerUnits.map((unit) => <option key={unit.id} value={unit.id}>{unit.label}</option>)}
                   </select>
                 </label>
-                <button type="button" onClick={() => { setAddEquipment((value) => !value); setEquipmentId(""); }} className="min-h-11 w-full rounded-xl border border-[#1B3FD0] bg-[#F8FAFD] px-3 font-semibold text-[#1B3FD0]">{addEquipment ? "Use saved equipment" : "+ Add equipment information"}</button>
+                <button type="button" onClick={() => { setAddEquipment((value) => !value); setEquipmentId(""); }} className="ds-btn w-full">{addEquipment ? "Use saved unit" : "+ Add unit"}</button>
               </>
             ) : null}
           </>
         )}
-        {(addEquipment || newCustomer) ? <div className="rounded-xl border border-[#C7D3E2] bg-[#F8FAFD] p-3">
-          <p className="mb-2 text-sm font-bold text-[#0A1A33]">Equipment information</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className={labelClass}>Equipment type<input value={equipment.equipmentType} onChange={(e) => setEquipment({ ...equipment, equipmentType: e.target.value })} placeholder="Walk-in freezer, RTU, ice machine..." className={field} /></label>
-            <label className={labelClass}>Manufacturer<input value={equipment.manufacturer} onChange={(e) => setEquipment({ ...equipment, manufacturer: e.target.value })} placeholder="True, Carrier, Hoshizaki..." className={field} /></label>
+        {(addEquipment || newCustomer) ? <div className="rounded-xl border border-[var(--ds-line)] p-3">
+          <p className="ds-label">Equipment</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <label className={labelClass}>Type<input value={equipment.equipmentType} onChange={(e) => setEquipment({ ...equipment, equipmentType: e.target.value })} placeholder="Walk-in, RTU, ice machine" className={field} /></label>
+            <label className={labelClass}>Manufacturer<input value={equipment.manufacturer} onChange={(e) => setEquipment({ ...equipment, manufacturer: e.target.value })} className={field} /></label>
             <label className={labelClass}>Model<input value={equipment.model} onChange={(e) => setEquipment({ ...equipment, model: e.target.value })} className={field} /></label>
             <label className={labelClass}>Serial number<input value={equipment.serialNumber} onChange={(e) => setEquipment({ ...equipment, serialNumber: e.target.value })} className={field} /></label>
-            <label className={labelClass}>Refrigerant<input value={equipment.refrigerant} onChange={(e) => setEquipment({ ...equipment, refrigerant: e.target.value })} placeholder="R-404A, R-290, R-410A..." className={field} /></label>
+            <label className={labelClass}>Refrigerant<input value={equipment.refrigerant} onChange={(e) => setEquipment({ ...equipment, refrigerant: e.target.value })} placeholder="R-404A, R-410A" className={field} /></label>
           </div>
-          <p className="mt-2 text-xs text-[#2B3F5C]">Saving the call creates this unit once and links the call to it, so future service visits build the unit&apos;s permanent history.</p>
         </div> : null}
         <label className={labelClass}>
           Service address
-          <AddressAutocomplete value={location} onChange={setLocation} placeholder={selectedCustomer?.address ? `Uses ${selectedCustomer.address}` : "Start typing the service address"} className={field} />
+          <AddressAutocomplete value={location} onChange={setLocation} placeholder={selectedCustomer?.address ? `Uses ${selectedCustomer.address}` : "Service address"} className={field} />
         </label>
       </section>
 
-      <section className="cb-card space-y-3 p-3.5">
-        <h2 className="text-[26px] leading-none">The work</h2>
+      <section className="ds-card ds-card-pad space-y-3">
+        <StepTitle step={2} title="Problem" />
         <label className={labelClass}>
-          Complaint or repair to do
-          <textarea required rows={4} value={scope} onChange={(e) => setScope(e.target.value)} placeholder="e.g. Replace condenser fan motor and capacitor" className={`${field} py-2`} />
+          Complaint or repair
+          <textarea required rows={4} value={scope} onChange={(e) => setScope(e.target.value)} className={field} />
         </label>
-        <label className="flex min-h-11 items-center gap-3 rounded-xl border border-[#C7D3E2] bg-[#F8FAFD] px-3 text-base font-semibold text-[#0A1A33]">
-          <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} className="h-5 w-5 accent-[#1B3FD0]" />
-          Customer approved this repair verbally
+        <label className="flex min-h-12 items-center gap-3 rounded-xl border border-[var(--ds-line-strong)] bg-[var(--cp-field)] px-3 font-semibold">
+          <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} className="h-6 w-6 accent-[var(--cp-action)]" />
+          Approved verbally
         </label>
-        <Link href={partsProHref({ details: scope })} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#1B3FD0]">
+        <Link href={partsProHref({ details: scope })} target="_blank" rel="noopener" className="ds-link">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          Find the OEM part # with Parts Pro
+          Find part #
         </Link>
       </section>
 
-      <section className="cb-card space-y-3 p-3.5">
-        <h2 className="text-[26px] leading-none">Schedule</h2>
-        <label className={labelClass}>
-          Technician
-          <select value={techId} onChange={(e) => setTechId(e.target.value)} className={field}>
-            <option value="">Unassigned (assign later)</option>
-            {technicians.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}
-          </select>
-        </label>
+      <section className="ds-card ds-card-pad space-y-3">
+        <StepTitle step={3} title="When & who" />
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="When">
           {[true, false].map((value) => (
-            <button key={String(value)} type="button" role="radio" aria-checked={scheduleNow === value} onClick={() => setScheduleNow(value)} className={`min-h-11 rounded-xl border font-semibold ${scheduleNow === value ? "border-[#1B3FD0] bg-[#1B3FD0] text-white" : "border-[#C7D3E2] bg-[#F8FAFD] text-[#0A1A33]"}`}>
-              {value ? "Schedule now" : "Schedule later"}
+            <button key={String(value)} type="button" role="radio" aria-checked={scheduleNow === value} onClick={() => setScheduleNow(value)} className={`ds-btn ds-btn-lg ${scheduleNow === value ? "ds-btn-primary" : ""}`}>
+              {value ? "Schedule" : "Later"}
             </button>
           ))}
         </div>
         {scheduleNow ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <label className={`${labelClass} col-span-2`}>Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} /></label>
+            <div role="group" aria-label="Time window" className="col-span-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {WINDOWS.map(([from, to]) => {
+                const on = start === from && end === to;
+                return (
+                  <button key={from} type="button" aria-pressed={on} onClick={() => { setStart(from); setEnd(to); }} className={`ds-btn ds-btn-lg ${on ? "ds-btn-primary" : ""}`}>
+                    {displayTime(from).replace(":00", "")} – {displayTime(to).replace(":00", "")}
+                  </button>
+                );
+              })}
+            </div>
             <label className={labelClass}>Start<select value={start} onChange={(e) => setStart(e.target.value)} className={field}>{TIMES.map((t) => <option key={t} value={t}>{displayTime(t)}</option>)}</select></label>
             <label className={labelClass}>End<select value={end} onChange={(e) => setEnd(e.target.value)} className={field}>{TIMES.map((t) => <option key={t} value={t}>{displayTime(t)}</option>)}</select></label>
           </div>
         ) : null}
+        <label className={labelClass}>
+          Technician
+          <select value={techId} onChange={(e) => setTechId(e.target.value)} className={field}>
+            <option value="">Unassigned</option>
+            {technicians.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}
+          </select>
+        </label>
       </section>
 
-      {error ? <p role="alert" className="cb-card p-3 text-sm font-semibold text-[#1B3FD0]">{error}</p> : null}
-      <button type="submit" name="next" value="save" disabled={pending} className="flex h-[58px] w-full items-center justify-center gap-2 rounded-xl bg-[#1B3FD0] text-lg font-bold text-white shadow-[0_2px_8px_rgba(10,26,51,0.25)] transition hover:bg-[#1530A8] disabled:opacity-60">
+      {error ? <p role="alert" className="ds-card ds-card-pad text-sm font-semibold">{error}</p> : null}
+      <button type="submit" name="next" value="save" disabled={pending} className="ds-btn ds-btn-primary ds-btn-lg w-full">
         <Save className="h-5 w-5" aria-hidden="true" />
         {pending ? "Saving…" : "Save call"}
       </button>
-      <button type="submit" name="next" value="parts" disabled={pending} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#1B3FD0] bg-[#F8FAFD] font-bold text-[#1B3FD0] disabled:opacity-60">
+      <button type="submit" name="next" value="parts" disabled={pending} className="ds-btn ds-btn-lg w-full">
         Save &amp; add parts
         <ArrowRight className="h-5 w-5" aria-hidden="true" />
       </button>

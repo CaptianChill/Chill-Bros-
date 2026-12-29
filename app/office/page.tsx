@@ -1,13 +1,11 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Banknote, CalendarDays, Route, UsersRound } from "lucide-react";
+import { Banknote, CalendarDays, Plus, Route, UsersRound } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { LiveOfficeRefresh } from "@/components/live-office-refresh";
-import { MetricCard } from "@/components/metric-card";
 import { OfficeDocumentActions } from "@/components/office-document-actions";
-import { SectionCard } from "@/components/section-card";
-import { StatusPill } from "@/components/status-pill";
 import { getInvoiceCenterData } from "@/lib/chillbros/billing-queries";
 import { getActiveTechnicians, getDispatchJobs } from "@/lib/chillbros/operations-queries";
 import { getCustomers, getRevenueRadarPulse, getTopRevenueRadarProspects } from "@/lib/chillbros/queries";
@@ -66,16 +64,17 @@ function centralTime(value: string) {
 }
 
 function invoiceCard(invoice: OfficeInvoice) {
+  const done = invoice.paymentStatus === "paid" || invoice.status === "approved";
   return (
-    <div key={invoice.id} className="rounded-lg border border-white/10 bg-white/[0.02] p-2.5">
+    <div key={invoice.id} className="rounded-xl border border-[var(--ds-line)] bg-[var(--cp-field)] p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-white">{invoice.customerName}</p>
-          <p className="mt-0.5 truncate text-[11px] text-zinc-400">{invoice.invoiceNumber} • {centralTime(invoice.updatedAt)}</p>
+          <p className="truncate font-semibold">{invoice.customerName}</p>
+          <p className="ds-muted truncate text-xs">{invoice.invoiceNumber} · {centralTime(invoice.updatedAt)}</p>
         </div>
-        <StatusPill tone={invoice.paymentStatus === "paid" || invoice.status === "approved" ? "emerald" : "amber"}>
+        <span className={`ds-badge ${done ? "ds-badge-green" : "ds-badge-amber"}`}>
           {invoice.paymentStatus === "paid" ? "Paid" : invoice.status === "approved" ? "Approved" : "Awaiting approval"}
-        </StatusPill>
+        </span>
       </div>
       <div className="mt-2">
         <OfficeDocumentActions
@@ -113,82 +112,113 @@ export default async function OfficePage() {
   const visibleInvoices = invoices.slice(0, 5);
   const extraInvoices = invoices.slice(5);
 
+  const officeQueue = awaitingApproval + unassignedJobs.length;
+  const pipeline = [
+    { label: "Unassigned", value: unassignedJobs.length, href: "/dispatch", color: "var(--cp-warning)" },
+    { label: "Open calls", value: openJobs.length, href: "/dispatch", color: "var(--cp-action)" },
+    { label: "In progress", value: inProgressJobs.length, href: "/dispatch", color: "var(--cp-success)" },
+    { label: "Awaiting approval", value: awaitingApproval, href: "/invoices", color: "#c4a6ff" },
+    { label: "Approved / unpaid", value: approvedUnpaid, href: "/payments", color: "var(--cp-danger)" },
+  ];
+  const stats = [
+    { label: "Outstanding", value: money.format(billingMetrics.outstandingValue), href: "/invoices" },
+    { label: "Overdue", value: money.format(billingMetrics.overdueValue), href: "/invoices" },
+    { label: "Collected this month", value: money.format(billingMetrics.collectedThisMonth), href: "/payments" },
+    { label: "New leads", value: revenueRadarPulse.newLeads, href: "/revenue-radar" },
+    { label: "Hot leads (65+)", value: revenueRadarPulse.highPriorityLeads, href: "/revenue-radar" },
+  ];
+  const links = [
+    { href: "/schedule", label: "Schedule", icon: CalendarDays, note: "" },
+    { href: "/dispatch", label: "Dispatch", icon: Route, note: `${openJobs.length} open` },
+    { href: "/customers", label: "Customers", icon: UsersRound, note: String(customers.length) },
+    { href: "/invoices", label: "Quotes & invoices", icon: Banknote, note: "" },
+  ];
+
   return (
-    <AppShell
-      title="Office"
-      description="Keep service calls moving from intake to schedule, dispatch, customer record, and billing."
-      highlight={<div className="space-y-3"><p className="text-sm uppercase tracking-[0.3em] text-[#8ffafa]">Office status</p><StatusPill tone="emerald">{openJobs.length} open calls</StatusPill><StatusPill>{unassignedJobs.length} unassigned</StatusPill><StatusPill>{awaitingApproval} awaiting approval</StatusPill></div>}
-    >
+    <AppShell title="Office">
       <LiveOfficeRefresh />
       <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <MetricCard label="Open Calls" value={openJobs.length} href="/dispatch" size="lg" tone="cyan" />
-          <MetricCard label="Office Queue" value={awaitingApproval + unassignedJobs.length} href="#office-queue" size="lg" tone={awaitingApproval + unassignedJobs.length > 0 ? "amber" : "emerald"} />
+        <Link href="/jobs/new" className="ds-btn ds-btn-primary ds-btn-lg w-full">
+          <Plus className="h-6 w-6" aria-hidden="true" />
+          New call
+        </Link>
+
+        <section id="office-queue" aria-labelledby="office-queue-title" className="scroll-mt-4">
+          <div className="ds-section-head">
+            <h2 id="office-queue-title" className="ds-title">Today</h2>
+            <span className={`ds-badge ${officeQueue > 0 ? "ds-badge-amber" : "ds-badge-green"}`}>{officeQueue} to do</span>
+          </div>
+          <div className="ds-pipeline">
+            {pipeline.map((step) => (
+              <Link key={step.label} href={step.href} className="ds-step" style={{ "--ds-step": step.color } as CSSProperties}>
+                <span className="ds-step-value block">{step.value}</span>
+                <span className="ds-label block">{step.label}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <nav aria-label="Office tools" className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {links.map(({ href, label, icon: Icon, note }) => (
+            <Link key={href} href={href} className="ds-btn ds-btn-lg">
+              <Icon className="h-5 w-5 shrink-0 text-[var(--cp-accent)]" aria-hidden="true" />
+              {label}
+              {note ? <span className="ds-muted text-xs">{note}</span> : null}
+            </Link>
+          ))}
+        </nav>
+        <p className="ds-muted text-sm">{technicians.length} active technician{technicians.length === 1 ? "" : "s"}</p>
+
+        <section className="ds-card ds-card-pad" aria-labelledby="documents-title">
+          <div className="ds-section-head">
+            <h2 id="documents-title" className="ds-title">Quotes & invoices</h2>
+            <Link href="/invoices" className="ds-link">All</Link>
+          </div>
+          {invoices.length === 0 ? (
+            <p className="ds-empty">Nothing active</p>
+          ) : (
+            <div className="space-y-2">
+              {visibleInvoices.map(invoiceCard)}
+              {extraInvoices.length > 0 ? (
+                <details>
+                  <summary className="ds-btn w-full cursor-pointer list-none">
+                    {extraInvoices.length} more
+                  </summary>
+                  <div className="mt-2 space-y-2">{extraInvoices.map(invoiceCard)}</div>
+                </details>
+              ) : null}
+            </div>
+          )}
+        </section>
+
+        <div className="ds-stat-grid">
+          {stats.map((stat) => (
+            <Link key={stat.label} href={stat.href} className="ds-card ds-stat">
+              <p className="ds-label">{stat.label}</p>
+              <p className="ds-stat-value">{stat.value}</p>
+            </Link>
+          ))}
         </div>
 
-        <SectionCard id="office-queue" eyebrow="Today" title="Office operating pulse" description="Only the work that needs to move today stays visible.">
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-            <MetricCard label="Open calls" value={openJobs.length} href="/dispatch" tone="emerald" />
-            <MetricCard label="In progress" value={inProgressJobs.length} href="/dispatch" />
-            <MetricCard label="Unassigned" value={unassignedJobs.length} href="/dispatch" tone={unassignedJobs.length > 0 ? "amber" : "default"} />
-            <MetricCard label="Awaiting approval" value={awaitingApproval} href="/invoices" />
-            <MetricCard label="Approved / unpaid" value={approvedUnpaid} href="/payments" />
-          </div>
-          <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-5">
-            <MetricCard label="Outstanding" value={money.format(billingMetrics.outstandingValue)} href="/invoices" tone="amber" />
-            <MetricCard label="Overdue" value={money.format(billingMetrics.overdueValue)} href="/invoices" tone={billingMetrics.overdueValue > 0 ? "rose" : "default"} />
-            <MetricCard label="Collected this month" value={money.format(billingMetrics.collectedThisMonth)} href="/payments" tone="emerald" />
-            <MetricCard label="New leads" value={revenueRadarPulse.newLeads} href="/revenue-radar" tone="cyan" />
-            <MetricCard label="Hot leads (65+)" value={revenueRadarPulse.highPriorityLeads} href="/revenue-radar" tone="cyan" />
-          </div>
-        </SectionCard>
-
         {topLeads.length > 0 ? (
-          <SectionCard eyebrow="Sales" title="Revenue Radar — hot leads">
-            <div className="grid gap-2 md:grid-cols-3">
+          <section className="ds-card ds-card-pad" aria-labelledby="leads-title">
+            <div className="ds-section-head">
+              <h2 id="leads-title" className="ds-title">Hot leads</h2>
+              <Link href="/revenue-radar" className="ds-link">All</Link>
+            </div>
+            <div className="ds-list">
               {topLeads.map((lead) => (
-                <Link key={lead.id} href={`/revenue-radar/${lead.id}`} className="rounded-lg border border-white/10 bg-white/[0.02] p-3 text-left transition hover:border-[var(--saber-soft)] hover:bg-white/[0.05]">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-lg font-bold text-[var(--saber)]">{Math.round(lead.score)}%</p>
-                    <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-amber-200">Hot lead</span>
-                  </div>
-                  <p className="mt-1 truncate text-sm font-semibold text-white">{lead.businessName}</p>
-                  <p className="mt-0.5 truncate text-xs text-zinc-500">{lead.category.replace(/_/g, " ")}{lead.city ? ` · ${lead.city}` : ""}</p>
+                <Link key={lead.id} href={`/revenue-radar/${lead.id}`} className="ds-row">
+                  <span className="ds-row-main">
+                    <span className="ds-row-title block">{lead.businessName}</span>
+                    <span className="ds-row-sub block">{lead.category.replace(/_/g, " ")}{lead.city ? ` · ${lead.city}` : ""}</span>
+                  </span>
+                  <span className="ds-badge ds-badge-amber">{Math.round(lead.score)}%</span>
                 </Link>
               ))}
             </div>
-          </SectionCard>
+          </section>
         ) : null}
-
-        <div className="grid gap-4 xl:grid-cols-[0.72fr_1.28fr]">
-          <SectionCard eyebrow="Revenue path" title="Move the service call" description="One small set of screens covers intake through customer billing.">
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-              <Link href="/schedule" className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.02] p-3 text-white"><span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[var(--saber)]" />Schedule</span><span className="text-xs text-zinc-500">Book call</span></Link>
-              <Link href="/dispatch" className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.02] p-3 text-white"><span className="inline-flex items-center gap-2"><Route className="h-4 w-4 text-[var(--saber)]" />Dispatch</span><span className="text-xs text-zinc-500">{openJobs.length} open</span></Link>
-              <Link href="/customers" className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.02] p-3 text-white"><span className="inline-flex items-center gap-2"><UsersRound className="h-4 w-4 text-[var(--saber)]" />Customers</span><span className="text-xs text-zinc-500">{customers.length}</span></Link>
-              <Link href="/invoices" className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.02] p-3 text-white"><span className="inline-flex items-center gap-2"><Banknote className="h-4 w-4 text-[var(--saber)]" />Quotes & invoices</span><span className="text-xs text-zinc-500">Bill work</span></Link>
-            </div>
-            <div className="mt-3 rounded-lg border border-white/10 bg-white/[0.02] p-3 text-sm text-zinc-400"><span className="font-medium text-white">{technicians.length}</span> active technician{technicians.length === 1 ? "" : "s"} available.</div>
-          </SectionCard>
-
-          <SectionCard eyebrow="Customer documents" title="Estimate / invoice handoff queue" description="Five newest items stay visible. Older active documents remain in Billing.">
-            {invoices.length === 0 ? (
-              <p className="text-sm text-zinc-400">No active estimates or invoices.</p>
-            ) : (
-              <div className="space-y-2">
-                {visibleInvoices.map(invoiceCard)}
-                {extraInvoices.length > 0 ? (
-                  <details className="rounded-lg border border-white/10 bg-black/20">
-                    <summary className="cursor-pointer list-none px-3 py-2.5 text-xs font-semibold text-zinc-300">
-                      Show {extraInvoices.length} more active document{extraInvoices.length === 1 ? "" : "s"}
-                    </summary>
-                    <div className="space-y-2 border-t border-white/10 p-2">{extraInvoices.map(invoiceCard)}</div>
-                  </details>
-                ) : null}
-              </div>
-            )}
-          </SectionCard>
-        </div>
       </div>
     </AppShell>
   );

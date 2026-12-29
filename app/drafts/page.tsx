@@ -12,7 +12,7 @@ export default async function DraftsPage() {
   if (!profile || !["manager", "office"].includes(profile.role)) redirect("/");
 
   return (
-    <AppShell title="Drafts" description="Anything you started but did not save. Open one to pick up where you left off.">
+    <AppShell title="Drafts">
       <div className="space-y-3">
         <OpenFormDrafts profileId={profile.id} />
       </div>

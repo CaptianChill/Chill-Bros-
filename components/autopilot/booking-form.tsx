@@ -7,8 +7,13 @@ import { bookServiceAction, type BookingInput } from "@/lib/chillbros/autopilot/
 
 export type SlotOption = { date: string; dayLabel: string; window: string; timeLabel: string };
 
-const field = "mt-1.5 w-full rounded-xl border border-[#B9CBE3] bg-white px-4 py-3 text-base text-[#0B1220] outline-none placeholder:text-[#8A9AB3] focus:border-[#1F6FEB] focus:ring-2 focus:ring-[#1F6FEB]/25";
-const label = "text-sm font-semibold text-[#3D5170]";
+// "!" because the platform theme styles inputs and buttons outside Tailwind's layers.
+const field = "mt-1.5 min-h-[50px]! w-full rounded-xl! border-[#2c4a72]! bg-[#061226]! px-4 py-3 text-base text-white! outline-none placeholder:text-[#7590b2]! focus:border-[#8fd0ff]! focus:ring-2 focus:ring-[#3d9bff]/35";
+const label = "text-sm font-semibold text-[#a9c6ea]";
+const legend = "flex items-center gap-2.5 text-base font-bold uppercase tracking-[0.1em] text-white";
+const stepDot = "inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#1668e8] text-sm";
+const idle = "border-[#2c4a72] bg-[#061226] text-white hover:border-[#8fd0ff]";
+const chosen = "border-[#8fd0ff] bg-[#1668e8] text-white shadow-[0_6px_18px_rgba(22,104,232,0.45)]";
 
 const SERVICES: { value: string; label: string }[] = [
   { value: "hvac_r", label: "Heating & AC" },
@@ -60,17 +65,17 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
   if (done) {
     return (
       <div className="text-center">
-        <CheckCircle2 className="mx-auto h-14 w-14 text-[#1F8A4C]" aria-hidden="true" />
-        <h2 className="mt-3 text-2xl font-bold">You&apos;re booked</h2>
-        <p className="mt-2 text-[17px] text-[#0B1220]">{done.window}</p>
-        {done.jobNumber ? <p className="mt-1 text-sm text-[#3D5170]">Confirmation {done.jobNumber}</p> : null}
-        <p className="mt-4 text-[15px] text-[#3D5170]">A Chill Pros technician will call if anything changes. {email ? "A confirmation is on its way to your email." : ""}</p>
+        <CheckCircle2 className="mx-auto h-16 w-16 text-[#6fe3a6]" aria-hidden="true" />
+        <h2 className="mt-3 text-3xl! font-bold!">You&apos;re booked</h2>
+        <p className="mt-2 text-lg font-semibold text-white">{done.window}</p>
+        {done.jobNumber ? <p className="mt-1 text-sm text-[#a9c6ea]">Confirmation {done.jobNumber}</p> : null}
+        <p className="mt-4 text-[15px] text-[#a9c6ea]">We&apos;ll call if anything changes. {email ? "Confirmation email on the way." : ""}</p>
       </div>
     );
   }
 
   if (!days.length) {
-    return <p className="text-[15px] text-[#3D5170]">We&apos;re fully booked for the next few days. Call or text <a href="tel:+12108161372" className="font-bold text-[#1452C2] underline">(210) 816-1372</a> and we&apos;ll fit you in as soon as possible.</p>;
+    return <p className="text-base text-[#dcecff]">Fully booked. Call or text <a href="tel:+12108161372" className="font-bold text-[#8fd0ff]! underline">(210) 816-1372</a>.</p>;
   }
 
   const submit = () => {
@@ -84,39 +89,38 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
   };
 
   return (
-    <form className="space-y-5" noValidate onSubmit={(e) => { e.preventDefault(); if (!pending) submit(); }}>
-      <fieldset>
-        <legend className={label}>1. Pick a day</legend>
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+    <form className="space-y-6" noValidate onSubmit={(e) => { e.preventDefault(); if (!pending) submit(); }}>
+      <fieldset className="min-w-0">
+        <legend className={legend}><span className={stepDot} aria-hidden="true">1</span>Day</legend>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {days.map((d) => (
             <button key={d.date} type="button" aria-pressed={day === d.date} onClick={() => { setDay(d.date); setPicked(""); }}
-              className={`shrink-0 rounded-xl border px-3 py-2 text-center ${day === d.date ? "border-[#1F6FEB] bg-[#EAF3FF] text-[#1452C2]" : "border-[#B9CBE3] bg-white"}`}>
+              className={`min-h-[56px] min-w-[88px] shrink-0 rounded-xl border px-3 py-2 text-center transition ${day === d.date ? chosen : idle}`}>
               <span className="block text-[15px] font-bold">{d.dayLabel}</span>
-              <span className="block text-xs">{d.slots.length} open</span>
+              <span className="block text-xs opacity-75">{d.slots.length} open</span>
             </button>
           ))}
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend className={label}>2. Pick a time</legend>
-        <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+      <fieldset className="min-w-0">
+        <legend className={legend}><span className={stepDot} aria-hidden="true">2</span>Arrival window</legend>
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
           {daySlots.map((s) => (
             <button key={s.window} type="button" aria-pressed={picked === s.window} onClick={() => { setPicked(s.window); setError(null); }}
-              className={`rounded-xl border px-1 py-3 text-[15px] font-semibold ${picked === s.window ? "border-[#1F6FEB] bg-[#1F6FEB] text-white" : "border-[#B9CBE3] bg-white text-[#0B1220]"}`}>
+              className={`min-h-[48px] rounded-xl border px-1 py-3 text-[15px]! font-bold! transition ${picked === s.window ? chosen : idle}`}>
               {s.timeLabel}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs text-[#3D5170]">Arrival window. The technician calls when on the way.</p>
       </fieldset>
 
-      <fieldset className="space-y-4">
-        <legend className={label}>3. Tell us about the job</legend>
+      <fieldset className="min-w-0 space-y-4">
+        <legend className={`${legend} mb-3`}><span className={stepDot} aria-hidden="true">3</span>Job</legend>
         <div className="grid grid-cols-2 gap-2">
           {(["residential", "commercial"] as const).map((t) => (
             <button key={t} type="button" aria-pressed={propertyType === t} onClick={() => setPropertyType(t)}
-              className={`rounded-xl border py-2.5 text-[15px] font-bold capitalize ${propertyType === t ? "border-[#1F6FEB] bg-[#EAF3FF] text-[#1452C2]" : "border-[#B9CBE3] bg-white"}`}>{t === "residential" ? "Home" : "Business"}</button>
+              className={`min-h-[48px] rounded-xl border py-2.5 text-[15px]! font-bold! transition ${propertyType === t ? chosen : idle}`}>{t === "residential" ? "Home" : "Business"}</button>
           ))}
         </div>
         <label className="block"><span className={label}>Service</span>
@@ -125,12 +129,12 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
           </select>
         </label>
         <label className="block"><span className={label}>What&apos;s going on?</span>
-          <textarea value={problem} onChange={(e) => setProblem(e.target.value)} rows={3} maxLength={2000} placeholder="AC is running but blowing warm air." className={`${field} resize-y`} />
+          <textarea value={problem} onChange={(e) => setProblem(e.target.value)} rows={3} maxLength={2000} placeholder="AC blowing warm air" className={`${field} resize-y`} />
         </label>
         {knownContact && !editContact ? (
-          <div className="flex items-start justify-between gap-3 rounded-xl border border-[#B9CBE3] bg-[#F7FAFE] px-4 py-3">
-            <p className="min-w-0 text-[15px] text-[#0B1220]"><span className="block font-semibold">{name}</span><span className="block truncate text-[#3D5170]">{phone}{email ? ` · ${email}` : ""}</span><span className="block truncate text-[#3D5170]">{address}</span></p>
-            <button type="button" onClick={() => setEditContact(true)} className="shrink-0 text-sm font-semibold text-[#1F6FEB]">Change</button>
+          <div className="flex items-start justify-between gap-3 rounded-xl border border-[#2c4a72] bg-[#061226] px-4 py-3">
+            <p className="min-w-0 text-[15px] text-white"><span className="block font-semibold">{name}</span><span className="block truncate text-[#a9c6ea]">{phone}{email ? ` · ${email}` : ""}</span><span className="block truncate text-[#a9c6ea]">{address}</span></p>
+            <button type="button" onClick={() => setEditContact(true)} className="min-h-[36px] shrink-0 text-sm! font-semibold! text-[#8fd0ff]">Change</button>
           </div>
         ) : <>
         <label className="block"><span className={label}>{propertyType === "commercial" ? "Business name and contact" : "Your name"}</span>
@@ -151,9 +155,9 @@ export function BookingForm({ slots, prefill, refParam, feeNote, hoodActive }: {
         <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
       </fieldset>
 
-      {feeNote ? <p className="rounded-xl bg-[#EAF3FF] px-4 py-3 text-sm text-[#1F3B63]">{feeNote}</p> : null}
-      {error ? <p role="alert" className="text-sm font-semibold text-[#B42318]">{error}</p> : null}
-      <button type="submit" disabled={pending} className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#1F6FEB] text-lg font-bold text-white shadow-[0_4px_14px_rgba(31,111,235,0.35)] hover:bg-[#1a5fd0] disabled:opacity-60">
+      {feeNote ? <p className="rounded-xl border border-[#3d9bff]/40 bg-[#1668e8]/15 px-4 py-3 text-sm font-medium text-[#dcecff]">{feeNote}</p> : null}
+      {error ? <p role="alert" className="text-sm font-semibold text-[#ff9d9d]">{error}</p> : null}
+      <button type="submit" disabled={pending} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(180deg,#2f86ff,#1560da)] text-xl! font-bold! text-white shadow-[0_10px_30px_rgba(22,104,232,0.45)] transition hover:brightness-110 disabled:opacity-60">
         <CalendarCheck className="h-5 w-5" aria-hidden="true" />{pending ? "Booking…" : "Book this time"}
       </button>
     </form>

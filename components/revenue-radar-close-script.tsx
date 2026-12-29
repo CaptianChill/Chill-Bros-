@@ -57,7 +57,7 @@ export function RevenueRadarCloseScript({
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-200">Sales close</p>
         <h2 className="mt-1 text-lg font-bold text-white">What to say next</h2>
-        <p className="mt-1 text-xs text-zinc-400">Use it as written or make it sound natural. Never claim an unverified problem is confirmed.</p>
+        <p className="mt-1 text-xs text-zinc-400">Never claim an unverified problem is confirmed.</p>
       </div>
       <button type="button" onClick={copyScript} className="min-h-10 rounded-xl border border-cyan-300/40 px-3 text-sm font-semibold text-cyan-100">
         {copied ? "Copied" : "Copy pitch"}

@@ -75,7 +75,7 @@ export function RevenueRadarList({ prospects }: { prospects: Prospect[] }) {
   if (prospects.length === 0) {
     return <div className="rounded-2xl border border-white/20 p-6 text-center text-zinc-300">
       <p className="font-semibold text-white">No leads loaded yet.</p>
-      <p className="mt-1 text-sm">Press <strong>Scan for leads</strong>. Revenue Radar will populate this list for you.</p>
+      <p className="mt-1 text-sm">Press <strong>Scan for leads</strong>.</p>
     </div>;
   }
 

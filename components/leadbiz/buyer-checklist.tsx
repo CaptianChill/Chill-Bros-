@@ -50,6 +50,6 @@ export function BuyerChecklist({ rows, scripts }: { rows: Row[]; scripts: Record
         </li>;
       })}
     </ul>
-    {shown.length > 400 ? <p className="text-xs text-zinc-500">Showing the first 400. Pick a trade or search to narrow, or use the PDFs for the full list.</p> : null}
+    {shown.length > 400 ? <p className="text-xs text-zinc-500">Showing first 400.</p> : null}
   </section>;
 }

@@ -18,9 +18,9 @@ export default async function RevenueContactsPage({ params }: { params: Promise<
     client.from("chillbros_revenue_contacts").select("id,name,role,phone,email,verification_status,source,preferred_contact_method,is_primary,do_not_contact,do_not_contact_reason,notes,created_at").eq("lead_id", id).order("is_primary", { ascending: false }).order("created_at", { ascending: true }),
   ]);
   if (!lead) notFound();
-  if (error) return <AppShell title={`${lead.business_name} Contacts`} description="Revenue Radar decision-maker records."><div className="mx-auto max-w-4xl text-left"><p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-amber-100">Multi-contact records are waiting for the additive Sales Command migration.</p></div></AppShell>;
+  if (error) return <AppShell title={`${lead.business_name} Contacts`}><div className="mx-auto max-w-4xl text-left"><p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-amber-100">Contacts aren’t set up yet (database update pending).</p></div></AppShell>;
 
-  return <AppShell title={`${lead.business_name} Contacts`} description="Keep decision makers, sources, verification, and contact restrictions separate and auditable."><div className="mx-auto max-w-4xl space-y-5 text-left">
+  return <AppShell title={`${lead.business_name} Contacts`}><div className="mx-auto max-w-4xl space-y-5 text-left">
     <Link href={`/revenue-radar/${id}`} className="text-cyan-200">← Lead Detail</Link>
     {lead.do_not_contact ? <p className="rounded-xl border border-red-300/30 bg-red-400/5 p-3 text-sm font-semibold text-red-100">This entire lead is Do Not Contact. Contact records remain visible for audit only.</p> : null}
 
@@ -38,7 +38,7 @@ export default async function RevenueContactsPage({ params }: { params: Promise<
           <form action={markRevenueContactDoNotContact} className="flex gap-2"><input type="hidden" name="lead_id" value={id} /><input type="hidden" name="contact_id" value={contact.id} /><input className={input} name="reason" required placeholder="DNC reason" /><button className="rounded-xl border border-red-300/30 px-3 text-sm font-semibold text-red-100">DNC</button></form>
         </div> : null}
       </article>)}
-      {(contacts ?? []).length === 0 ? <p className="rounded-2xl border border-white/10 p-5 text-center text-zinc-500">No structured contacts yet. Add the first decision-maker record below.</p> : null}
+      {(contacts ?? []).length === 0 ? <p className="rounded-2xl border border-white/10 p-5 text-center text-zinc-500">No contacts yet.</p> : null}
     </section>
 
     <section className="rounded-2xl border border-cyan-300/20 bg-black/35 p-4">

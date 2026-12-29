@@ -36,11 +36,11 @@ export default async function RevenueHistoryPage({ params }: { params: Promise<{
   if (leadError || !lead) notFound();
 
   if (historyError) {
-    return <AppShell title={`${lead.business_name} History`} description="Append-only Revenue Radar audit history.">
+    return <AppShell title={`${lead.business_name} History`}>
       <div className="mx-auto max-w-5xl space-y-4 text-left">
         <Link href={`/revenue-radar/${id}`} className="text-cyan-200">← Lead Detail</Link>
         <p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-sm text-amber-100">
-          Activity History is waiting for the additive Sales Command migration. Existing Revenue Radar data is unchanged.
+          Activity history isn’t set up yet (database update pending).
         </p>
       </div>
     </AppShell>;
@@ -52,17 +52,12 @@ export default async function RevenueHistoryPage({ params }: { params: Promise<{
     : { data: [] as Array<{ id: string; full_name: string; role: string }> };
   const actorMap = new Map((actors ?? []).map((actor) => [actor.id, actor]));
 
-  return <AppShell title={`${lead.business_name} History`} description="Append-only sales, assignment, task, Battle Card, handoff, and compliance audit trail.">
+  return <AppShell title={`${lead.business_name} History`}>
     <div className="mx-auto max-w-5xl space-y-4 text-left">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href={`/revenue-radar/${id}`} className="text-cyan-200">← Lead Detail</Link>
         <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-400">{history?.length ?? 0} most recent events</span>
       </div>
-
-      <section className="rounded-2xl border border-cyan-300/20 bg-cyan-400/5 p-4 text-sm text-zinc-300">
-        This log is read-only. Corrections create new audit events instead of changing prior records.
-      </section>
-
       <div className="space-y-3">
         {(history ?? []).map((entry) => {
           const actor = entry.actor_id ? actorMap.get(entry.actor_id) : null;
@@ -100,7 +95,7 @@ export default async function RevenueHistoryPage({ params }: { params: Promise<{
           </article>;
         })}
 
-        {(history ?? []).length === 0 ? <div className="rounded-2xl border border-white/10 p-6 text-center text-sm text-zinc-500">No Sales Command audit events have been recorded for this lead yet.</div> : null}
+        {(history ?? []).length === 0 ? <div className="rounded-2xl border border-white/10 p-6 text-center text-sm text-zinc-500">No history yet.</div> : null}
       </div>
     </div>
   </AppShell>;

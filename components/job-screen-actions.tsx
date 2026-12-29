@@ -36,8 +36,8 @@ function useRun() {
 }
 
 function Feedback({ error, message }: { error: string | null; message: string | null }) {
-  if (error) return <p role="alert" className="mt-2 text-sm font-semibold text-[#1B3FD0]">{error}</p>;
-  if (message) return <p role="status" className="mt-2 text-sm font-semibold text-[#0A7FC2]">{message}</p>;
+  if (error) return <p role="alert" className="mt-2 text-sm font-semibold">{error}</p>;
+  if (message) return <p role="status" className="mt-2 text-sm font-semibold text-[var(--cp-success)]">{message}</p>;
   return null;
 }
 
@@ -59,7 +59,7 @@ export function NextStepButton({ job, nextStatus, label }: { job: FieldJob; next
             `Saved: ${label}.`,
           )
         }
-        className="flex h-[58px] w-full items-center justify-center gap-2 rounded-xl bg-[#1B3FD0] text-lg font-bold text-white shadow-[0_2px_8px_rgba(10,26,51,0.25)] transition hover:bg-[#1530A8] disabled:opacity-60"
+        className="ds-btn ds-btn-primary ds-btn-lg w-full"
       >
         <Icon className="h-5 w-5" aria-hidden="true" />
         {pending ? "Saving…" : label}
@@ -77,7 +77,7 @@ export function TechNotes({ job, canEdit }: { job: FieldJob; canEdit: boolean })
   const { pending, error, message, run } = useRun();
   return (
     <div>
-      <label htmlFor={id} className="text-sm font-semibold text-[#0A1A33]">
+      <label htmlFor={id} className="ds-field-label">
         Tech notes
       </label>
       <textarea
@@ -86,22 +86,21 @@ export function TechNotes({ job, canEdit }: { job: FieldJob; canEdit: boolean })
         onChange={(event) => setNotes(event.target.value)}
         readOnly={!canEdit}
         rows={5}
-        placeholder="Diagnosis, readings, work performed, recommendations. These notes become part of the customer equipment service history."
-        className="mt-1.5 w-full rounded-xl border border-[#C7D3E2] bg-[#F8FAFD] p-3 text-base font-medium text-[#0A1A33] placeholder:text-[#5B6B82] read-only:text-[#2B3F5C]"
+        placeholder="Diagnosis, readings, work done"
+        className="ds-field"
       />
+      <p className="ds-muted mt-1.5 text-[13px]">Customers can see these notes.</p>
       {canEdit ? (
         <button
           type="button"
           disabled={pending || notes === (job.workPerformed ?? "")}
           onClick={() => run(() => updateTechnicianJobV2Action({ jobId: job.id, workPerformed: notes, laborHours: job.laborHours, driveHours: job.driveHours }), "Notes saved.")}
-          className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#1B3FD0] bg-[#F8FAFD] px-4 font-semibold text-[#1B3FD0] disabled:opacity-50"
+          className="ds-btn mt-2 w-full"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
           {pending ? "Saving…" : "Save notes"}
         </button>
-      ) : (
-        <p className="mt-1.5 text-[13px] text-[#2B3F5C]">The assigned technician writes these job notes. Customers can see them in equipment service history.</p>
-      )}
+      ) : null}
       <Feedback error={error} message={message} />
     </div>
   );
@@ -116,7 +115,7 @@ export function ChangeTechnician({ jobId, currentTechId, technicians }: { jobId:
   const { pending, error, message, run } = useRun();
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-[#1B3FD0] hover:text-[#1530A8]">
+      <button type="button" onClick={() => setOpen(true)} className="ds-link shrink-0 px-2">
         Change
       </button>
     );
@@ -127,7 +126,7 @@ export function ChangeTechnician({ jobId, currentTechId, technicians }: { jobId:
         Technician
       </label>
       <div className="flex gap-2">
-        <select id={id} value={techId} onChange={(event) => setTechId(event.target.value)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#C7D3E2] bg-[#F8FAFD] px-3 text-sm font-medium text-[#0A1A33]">
+        <select id={id} value={techId} onChange={(event) => setTechId(event.target.value)} className="ds-field !mt-0 !w-auto min-w-0 flex-1">
           <option value="">Unassigned</option>
           {technicians.map((tech) => (
             <option key={tech.id} value={tech.id}>
@@ -135,7 +134,7 @@ export function ChangeTechnician({ jobId, currentTechId, technicians }: { jobId:
             </option>
           ))}
         </select>
-        <button type="button" disabled={pending} onClick={() => run(() => reassignJobTechnicianAction(jobId, techId), "Technician updated.")} className="min-h-11 shrink-0 rounded-xl bg-[#1B3FD0] px-4 text-sm font-semibold text-white disabled:opacity-60">
+        <button type="button" disabled={pending} onClick={() => run(() => reassignJobTechnicianAction(jobId, techId), "Technician updated.")} className="ds-btn ds-btn-primary shrink-0">
           {pending ? "Saving…" : "Save"}
         </button>
       </div>
@@ -152,15 +151,15 @@ export function CloseCallButton({ jobId }: { jobId: string }) {
     <div>
       {confirming ? (
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" disabled={pending} onClick={() => run(() => closeCallAction(jobId), "Call closed.")} className="min-h-12 rounded-xl bg-[#1B3FD0] px-3 font-semibold text-white disabled:opacity-60">
+          <button type="button" disabled={pending} onClick={() => run(() => closeCallAction(jobId), "Call closed.")} className="ds-btn ds-btn-primary">
             {pending ? "Closing…" : "Yes, close call"}
           </button>
-          <button type="button" disabled={pending} onClick={() => setConfirming(false)} className="min-h-12 rounded-xl border border-[#C7D3E2] bg-[#F8FAFD] px-3 font-semibold text-[#0A1A33]">
+          <button type="button" disabled={pending} onClick={() => setConfirming(false)} className="ds-btn">
             Keep open
           </button>
         </div>
       ) : (
-        <button type="button" onClick={() => setConfirming(true)} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#1B3FD0] bg-[#F8FAFD] px-3 font-semibold text-[#1B3FD0]">
+        <button type="button" onClick={() => setConfirming(true)} className="ds-btn w-full">
           <XCircle className="h-4 w-4" aria-hidden="true" />
           Close call
         </button>

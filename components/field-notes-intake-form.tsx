@@ -9,7 +9,7 @@ import { prepareNotePhoto, readFieldNoteDraft, saveFieldNoteDraft, type FieldNot
 export type FieldJobOption = { id: string; customerId: string; customerName: string; location: string | null };
 export type CustomerOption = { id: string; name: string };
 export type FieldNotesIntakeTheme = { heading: string; subheading: string; sendLabel: string };
-const defaultTheme = { heading: "Field Notes", subheading: "Type your notes, add photos, and send them to the office for review.", sendLabel: "SEND TO OFFICE" };
+const defaultTheme = { heading: "Field Notes", subheading: "", sendLabel: "SEND TO OFFICE" };
 const inputClass = "w-full rounded-xl border border-cyan-800 bg-black/60 px-3 py-3 text-base text-white";
 
 export function FieldNotesIntakeForm({ technicianName, profileId, jobs, customers, equipment = [], preselectedJobId, theme = defaultTheme, onSubmitted }: {
@@ -93,7 +93,7 @@ export function FieldNotesIntakeForm({ technicianName, profileId, jobs, customer
   }
   if (!draft) return <p role="status">Opening your saved draft…</p>;
   return <div className="space-y-5">
-    <div><h1 className="text-2xl font-semibold">{theme.heading}</h1><p className="mt-1 text-sm text-zinc-300">{theme.subheading}</p><p className="mt-2 text-sm">Technician: {technicianName}</p></div>
+    <div><h1 className="text-2xl font-semibold">{theme.heading}</h1>{theme.subheading ? <p className="mt-1 text-sm text-zinc-300">{theme.subheading}</p> : null}<p className="mt-2 text-sm">Technician: {technicianName}</p></div>
     {confirmation ? <p role="status" className="rounded-xl bg-emerald-900/40 p-3">{confirmation}</p> : null}
     {error ? <p role="alert" className="rounded-xl bg-red-950 p-3 text-red-100">{error}</p> : null}
     {storageWarning ? <p role="alert" className="text-sm text-amber-200">This browser cannot save a local draft. Keep this page open until delivery is confirmed.</p> : null}
@@ -105,10 +105,10 @@ export function FieldNotesIntakeForm({ technicianName, profileId, jobs, customer
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={e => { void addFiles(e.target.files); e.target.value = ""; }} />
       <input ref={upload} type="file" accept="image/*" multiple className="hidden" onChange={e => { void addFiles(e.target.files); e.target.value = ""; }} />
       <div className="grid grid-cols-2 gap-3"><button type="button" className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-cyan-700" onClick={() => camera.current?.click()}><Camera />Take photo</button><button type="button" className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-cyan-700" onClick={() => upload.current?.click()}><Upload />Upload photos</button></div>
-      <p className="text-xs text-zinc-400">Keep your original photos on your phone. Check that the writing is clear before sending.</p>
-      <label className="block space-y-2"><span>Service notes</span><textarea className={inputClass} placeholder="Findings, work performed, equipment details, and recommendations. Photos are optional when you type notes." rows={6} maxLength={10000} value={draft.note} onChange={e => patch({ note: e.target.value })} /></label>
+      <p className="text-xs text-zinc-400">Keep your originals. Check photos are readable.</p>
+      <label className="block space-y-2"><span>Service notes</span><textarea className={inputClass} placeholder="Findings, work done, equipment, recommendations" rows={6} maxLength={10000} value={draft.note} onChange={e => patch({ note: e.target.value })} /></label>
     </fieldset>
-    {draft.locked && !busy ? <p className="text-sm text-amber-200">This draft is ready to retry. Press Send to Office again to finish the same submission.</p> : null}
+    {draft.locked && !busy ? <p className="text-sm text-amber-200">Not finished. Tap Send to Office again.</p> : null}
     <button type="button" disabled={busy} onClick={() => void submit()} className="min-h-14 w-full rounded-xl bg-blue-600 px-4 py-4 font-semibold disabled:opacity-60">{busy ? progress || "Sending…" : theme.sendLabel}</button>
   </div>;
 }

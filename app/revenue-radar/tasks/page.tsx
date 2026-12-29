@@ -18,7 +18,7 @@ export default async function RevenueTasksPage() {
   const { data: tasks, error } = await query;
 
   if (error) {
-    return <AppShell title="Sales Tasks" description="Revenue Radar follow-ups and appointments."><div className="mx-auto max-w-4xl text-left"><p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-amber-100">Sales task tracking is waiting for the additive Sales Command database migration. Existing Revenue Radar remains unchanged.</p></div></AppShell>;
+    return <AppShell title="Sales Tasks"><div className="mx-auto max-w-4xl text-left"><p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-amber-100">Sales tasks aren’t set up yet (database update pending).</p></div></AppShell>;
   }
 
   const leadIds = [...new Set((tasks ?? []).map((task) => task.lead_id))];
@@ -32,7 +32,7 @@ export default async function RevenueTasksPage() {
     return due.getFullYear() === today.getFullYear() && due.getMonth() === today.getMonth() && due.getDate() === today.getDate();
   });
 
-  return <AppShell title="Sales Tasks" description={profile.role === "manager" ? "All active Revenue Radar follow-up work." : "Your assigned Revenue Radar follow-up work."}><div className="mx-auto max-w-4xl space-y-5 text-left">
+  return <AppShell title="Sales Tasks"><div className="mx-auto max-w-4xl space-y-5 text-left">
     <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/revenue-radar" className="text-cyan-200">← Revenue Radar</Link><span className="text-xs text-zinc-500">{tasks?.length ?? 0} active</span></div>
     <section className="grid grid-cols-3 gap-2 text-center">
       <div className="rounded-2xl border border-white/10 bg-black/30 p-3"><strong className="block text-xl text-white">{tasks?.length ?? 0}</strong><span className="text-xs text-zinc-400">Open</span></div>
@@ -57,7 +57,7 @@ export default async function RevenueTasksPage() {
           </div>
         </article>;
       })}
-      {(tasks ?? []).length === 0 ? <p className="rounded-2xl border border-white/10 p-6 text-center text-zinc-500">No active sales tasks. Humanity briefly achieved inbox zero.</p> : null}
+      {(tasks ?? []).length === 0 ? <p className="rounded-2xl border border-white/10 p-6 text-center text-zinc-500">No active tasks.</p> : null}
     </section>
   </div></AppShell>;
 }

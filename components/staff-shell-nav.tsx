@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, ChevronLeft, LogOut, RefreshCw, Save, Wrench, X } from "lucide-react";
+import { Bell, ChevronLeft, LogOut, PhoneCall, RefreshCw, Save, Wrench, X } from "lucide-react";
 
 import { signOutAction } from "@/app/sign-in/actions";
 import { titleForPath } from "@/components/page-title";
@@ -13,6 +13,10 @@ import { getHomeHref, getPrimaryTabs, groupNavItems, isNavItemActive, NAV_ICONS,
 import type { StaffRole } from "@/lib/chillbros/types";
 
 const SAVE_ENABLED_PATHS = ["/technician", "/dispatch", "/manager"];
+
+// Posting a new service call is the most common office action, so it is one tap from every screen.
+const NEW_CALL_HREF = "/jobs/new";
+const canBookCalls = (role: StaffRole) => role === "manager" || role === "office";
 
 const roundNavButton =
   "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#2A4468] bg-[#13284A] text-white transition hover:bg-[#1B3FD0]";
@@ -38,7 +42,6 @@ export function StaffHeader({
   greeting,
   dateLabel,
   title,
-  subtitle,
   notificationCount,
   notificationHref,
 }: {
@@ -47,7 +50,6 @@ export function StaffHeader({
   greeting: string;
   dateLabel: string;
   title: string;
-  subtitle?: string;
   notificationCount: number;
   notificationHref: string;
 }) {
@@ -69,6 +71,11 @@ export function StaffHeader({
           <Link href={getHomeHref(user.role)} aria-label="Chill Pros home" className="lg:hidden"><PlatformLogo priority className="h-[72px] w-[79px]" /></Link>
           <p className="cp-eyebrow">{user.isOwner ? "Owner workspace" : `${user.roleLabel} workspace`}</p>
           <div className="ml-auto flex shrink-0 items-center gap-2">
+                {canBookCalls(user.role) && pathname !== NEW_CALL_HREF ? (
+                  <Link href={NEW_CALL_HREF} className="ds-btn ds-btn-primary !hidden sm:!inline-flex">
+                    <PhoneCall className="h-4 w-4" aria-hidden="true" />New call
+                  </Link>
+                ) : null}
                 <Link href={notificationHref} aria-label={notificationCount > 0 ? `${notificationCount} items need attention` : "Notifications"} className={`${roundNavButton} relative`}>
                   <Bell className="h-5 w-5" aria-hidden="true" />
                   {notificationCount > 0 ? <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[#38B6FF] ring-2 ring-[#13284A]" aria-hidden="true" /> : null}
@@ -86,7 +93,7 @@ export function StaffHeader({
         </div>
         <div className="cp-staff-heading">
           {!isHome ? <button type="button" onClick={goBack} aria-label="Go back" className={roundNavButton}><ChevronLeft className="h-5 w-5" aria-hidden="true" /></button> : null}
-          <div className="min-w-0"><h1>{isHome ? `${greeting}, ${user.firstName}` : screenTitle}</h1><p>{isHome ? dateLabel : subtitle}</p></div>
+          <div className="min-w-0"><h1>{isHome ? `${greeting}, ${user.firstName}` : screenTitle}</h1>{isHome ? <p>{dateLabel}</p> : null}</div>
         </div>
       </header>
       {menuOpen ? <MoreSheet user={user} items={moreItems} onClose={() => setMenuOpen(false)} /> : null}
@@ -235,7 +242,14 @@ function PrimaryTabLinks({ role, layout }: { role: StaffRole; layout: "bar" | "s
 
 export function StaffTabBar({ role }: { role: StaffRole }) {
   const count = getPrimaryTabs(role).length;
+  const pathname = usePathname();
   return (
+    <>
+    {canBookCalls(role) && pathname !== NEW_CALL_HREF ? (
+      <Link href={NEW_CALL_HREF} className="ds-fab ds-btn ds-btn-primary ds-btn-lg !rounded-full">
+        <PhoneCall className="h-5 w-5" aria-hidden="true" />New call
+      </Link>
+    ) : null}
     <nav
       aria-label="Primary"
       className="cp-tabbar fixed inset-x-0 bottom-0 z-50 px-3 pt-2 lg:hidden"
@@ -245,6 +259,7 @@ export function StaffTabBar({ role }: { role: StaffRole }) {
         <PrimaryTabLinks role={role} layout="bar" />
       </div>
     </nav>
+    </>
   );
 }
 
@@ -254,7 +269,12 @@ export function StaffSidebar({ user, moreItems }: { user: StaffShellUser; moreIt
       <Link href={getHomeHref(user.role)} aria-label="Chill Pros home" className="mx-auto block">
         <PlatformLogo priority className="h-[150px] w-[164px]" />
       </Link>
-      <nav aria-label="Primary" className="mt-5 grid gap-1.5">
+      {canBookCalls(user.role) ? (
+        <Link href={NEW_CALL_HREF} className="ds-btn ds-btn-primary mt-5 w-full">
+          <PhoneCall className="h-4 w-4" aria-hidden="true" />New call
+        </Link>
+      ) : null}
+      <nav aria-label="Primary" className="mt-3 grid gap-1.5">
         <PrimaryTabLinks role={user.role} layout="sidebar" />
       </nav>
       <div className="flex-1">

@@ -214,8 +214,8 @@ export function FieldNotesReviewPanel({ submission, customers }: { submission: F
         </div>
 
         {editable ? <><label className="flex items-start gap-2 rounded-xl border border-cyan-900 p-3 text-sm"><input type="checkbox" disabled={editing || pending} checked={reviewed} onChange={e => setReviewed(e.target.checked)} />I checked the saved text and all flagged technical values against the original notes and photos.</label><FieldNoteLinks submission={submission} customers={customers} disabled={editing || pending} /></> : null}
-        {submission.status === "approved" ? <p className="text-sm text-emerald-200">The reviewed text is saved and locked. Complete keeps this service record and removes its temporary photos.</p> : null}
-        {submission.status === "completed" && !submission.images.length ? <p className="text-sm text-emerald-200">Verified text is saved. Temporary photos have been removed.</p> : null}
+        {submission.status === "approved" ? <p className="text-sm text-emerald-200">Saved and locked. Complete removes the temporary photos.</p> : null}
+        {submission.status === "completed" && !submission.images.length ? <p className="text-sm text-emerald-200">Saved. Temporary photos removed.</p> : null}
         {editing ? (
           <div className="space-y-3 rounded-2xl border border-[#2d7dff]/20 bg-black/40 p-4">
             <EditableField label="Customer complaint" value={form.customerComplaint ?? ""} onChange={(v) => setForm((c) => ({ ...c, customerComplaint: v }))} />

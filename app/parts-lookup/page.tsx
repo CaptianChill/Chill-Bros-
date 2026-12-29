@@ -24,10 +24,10 @@ export default async function PartsLookupPage({ searchParams }: Props) {
   const back = params.back?.startsWith("/") && !params.back.startsWith("//") ? params.back : null;
   const prefill = { brand: clip(params.brand, 120), model: clip(params.model, 120), serial: clip(params.serial, 120), details: clip(params.details, 1000) };
 
-  return <AppShell title="Parts Pro" description="AI help finding OEM part numbers, manuals and parts desks by model and serial.">
+  return <AppShell title="Parts Pro">
     <div className="mx-auto max-w-4xl space-y-4">
       {back ? (
-        <Link href={back} className="cb-new cb-card inline-flex min-h-11 items-center gap-1 px-3.5 font-semibold text-[#1B3FD0]">
+        <Link href={back} className="ds-btn">
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           Back
         </Link>

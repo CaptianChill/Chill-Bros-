@@ -35,7 +35,7 @@ function greetingFor(now: Date) {
   return "Good evening";
 }
 
-export async function AppShell({ children, title, description, highlight, lead, notificationCount = 0 }: AppShellProps) {
+export async function AppShell({ children, title, highlight, lead, notificationCount = 0 }: AppShellProps) {
   const profile = await getCurrentStaffProfile();
   const isOwner = profile?.role === "manager" && profile.email.trim().toLowerCase() === OWNER_EMAIL;
   const visibleNavItems = profile
@@ -75,7 +75,6 @@ export async function AppShell({ children, title, description, highlight, lead, 
               greeting={greetingFor(now)}
               dateLabel={new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, weekday: "long", month: "long", day: "numeric" }).format(now)}
               title={title}
-              subtitle={description}
               notificationCount={notificationCount}
               notificationHref={profile?.role === "office" ? "/office" : profile?.role === "salesperson" ? "/revenue-radar" : "/#needs-attention"}
             />

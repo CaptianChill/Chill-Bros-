@@ -25,8 +25,8 @@ export default async function RevenueHandoffsPage() {
   const { data: handoffs, error } = await query;
 
   if (error) {
-    return <AppShell title="Technician Handoffs" description="Customer-reported technical requests from Revenue Radar."><div className="mx-auto max-w-4xl text-left">
-      <p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-amber-100">The Sales Command handoff schema is not deployed to this database yet. Existing field jobs are unchanged.</p>
+    return <AppShell title="Technician Handoffs"><div className="mx-auto max-w-4xl text-left">
+      <p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-amber-100">Handoffs aren’t set up yet (database update pending).</p>
     </div></AppShell>;
   }
 
@@ -96,7 +96,7 @@ export default async function RevenueHandoffsPage() {
     </article>;
   };
 
-  return <AppShell title="Technician Handoffs" description="Customer-reported technical requests with controlled technician ownership."><div className="mx-auto max-w-4xl space-y-5 text-left">
+  return <AppShell title="Technician Handoffs"><div className="mx-auto max-w-4xl space-y-5 text-left">
     <div className="flex flex-wrap items-center justify-between gap-3"><Link href={profile.role === "manager" ? "/revenue-radar" : "/technician"} className="text-cyan-200">← Back</Link><span className="text-xs text-zinc-500">{active.length} active · {closed.length} closed shown</span></div>
     <section><h2 className="mb-3 text-lg font-semibold text-white">Active requests</h2><div className="space-y-3">{active.map(renderHandoff)}{active.length === 0 ? <p className="rounded-2xl border border-white/10 p-5 text-center text-zinc-500">No active technician handoffs.</p> : null}</div></section>
     {closed.length ? <details className="rounded-2xl border border-white/10 bg-black/25 p-4"><summary className="cursor-pointer font-semibold text-zinc-300">Recent closed handoffs ({closed.length})</summary><div className="mt-3 space-y-3">{closed.slice(0, 10).map(renderHandoff)}</div></details> : null}

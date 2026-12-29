@@ -57,7 +57,7 @@ export default async function SentInvoiceHistoryPage({ searchParams }: Props) {
   const collected = invoices.filter((row) => row.state === "paid").reduce((sum, row) => sum + row.total, 0);
 
   return (
-    <AppShell title="Sent Invoices" description="Every quote and invoice that went out to a customer — from this app and from Square — newest first. Voided ones are kept here too.">
+    <AppShell title="Sent Invoices">
       <div className="space-y-4 text-left">
         <Link href="/owner" className="inline-block text-sm text-zinc-400">← Owner Control Center</Link>
 

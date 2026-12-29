@@ -53,32 +53,28 @@ export function ClockCard({ open }: { open: { id: string; clockInAt: string; loc
   };
 
   return (
-    <section aria-label="Time clock" className="cb-new cb-card p-3.5">
+    <section aria-label="Time clock" className="ds-card ds-card-pad">
       <div className="flex items-center gap-3">
-        <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${session ? "bg-[#1B3FD0] text-white" : "bg-[#F8FAFD] text-[#1B3FD0] ring-1 ring-[#C7D3E2]"}`}>
+        <span className={`ds-badge h-11 w-11 shrink-0 justify-center ${session ? "ds-badge-green" : "ds-badge-gray"}`}>
           <Clock3 className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold text-[#0A1A33]">{session ? "Clocked in" : "Not clocked in"}</p>
-          <p className="truncate text-[13px] font-medium text-[#2B3F5C]">
-            {session ? `Since ${timeOf(session.clockInAt)} · ${elapsed(session.clockInAt, now)}${session.location ? ` · ${session.location}` : ""}` : "Clock in when you start your day."}
-          </p>
+          <p className="text-lg font-bold">{session ? "Clocked in" : "Not clocked in"}</p>
+          {session ? <p className="ds-row-sub">{`Since ${timeOf(session.clockInAt)} · ${elapsed(session.clockInAt, now)}${session.location ? ` · ${session.location}` : ""}`}</p> : null}
         </div>
       </div>
       <button
         type="button"
         onClick={session ? clockOut : clockIn}
         disabled={pending}
-        className={`mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-xl text-base font-bold transition disabled:opacity-60 ${
-          session ? "border-2 border-[#1B3FD0] bg-[#F8FAFD] text-[#1B3FD0]" : "bg-[#1B3FD0] text-white hover:bg-[#1530A8]"
-        }`}
+        className={`ds-btn ds-btn-lg mt-3 w-full disabled:opacity-60 ${session ? "" : "ds-btn-primary"}`}
       >
         {session ? <LogOut className="h-5 w-5" aria-hidden="true" /> : <LogIn className="h-5 w-5" aria-hidden="true" />}
         {pending ? "Saving…" : session ? "Clock out" : "Clock in"}
       </button>
-      {error ? <p role="alert" className="mt-2 text-sm font-semibold text-[#1B3FD0]">{error}</p> : null}
-      <Link href="/timesheet" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-[#1B3FD0]">
-        Breaks and full timesheet
+      {error ? <p role="alert" className="mt-2 text-sm font-semibold text-[var(--cp-danger)]">{error}</p> : null}
+      <Link href="/timesheet" className="ds-link mt-1">
+        Full timesheet
       </Link>
     </section>
   );

@@ -28,7 +28,7 @@ export function CustomerSignInForm({ initialEmail = "", link = null }: { initial
       setEmail(result.data.email);
       setCode("");
       setStep("code");
-      setNotice(`We sent a 6-digit code to ${result.data.email}.`);
+      setNotice(`Code sent to ${result.data.email}.`);
       setTimeout(() => codeRef.current?.focus(), 50);
     });
   };
@@ -50,19 +50,18 @@ export function CustomerSignInForm({ initialEmail = "", link = null }: { initial
     return (
       <form onSubmit={(e) => { e.preventDefault(); sendCode(); }} className="space-y-4" noValidate>
         <label className="block">
-          <span className="text-sm font-semibold text-[#3D5170]">Email address</span>
+          <span className="text-sm font-semibold text-[#3D5170]">{link ? "Email" : "Email on file"}</span>
           <input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} placeholder="you@business.com" className={input} />
         </label>
         {error ? <p role="alert" className="text-sm font-semibold text-[#B42318]">{error}</p> : null}
         <button type="submit" disabled={pending} className={primary}><Mail className="h-5 w-5" aria-hidden="true" />{pending ? "Sending…" : "Email me a code"}</button>
-        <p className="text-center text-sm text-[#3D5170]">{link ? "No password needed. Use any email you check — we'll send a 6-digit code to confirm it." : "No password needed. Use the email we have on file for your business to see your history."}</p>
       </form>
     );
   }
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); verify(); }} className="space-y-4" noValidate>
-      {notice ? <p role="status" className="rounded-xl border border-[#C7D3E2] bg-[#F4F8FD] px-4 py-3 text-sm font-semibold text-[#1F3B63]">{notice} Check spam if you don&apos;t see it.</p> : null}
+      {notice ? <p role="status" className="rounded-xl border border-[#C7D3E2] bg-[#F4F8FD] px-4 py-3 text-sm font-semibold text-[#1F3B63]">{notice} Check spam too.</p> : null}
       <label className="block">
         <span className="text-sm font-semibold text-[#3D5170]">6-digit code</span>
         <input ref={codeRef} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={code}

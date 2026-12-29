@@ -38,7 +38,7 @@ export function DispatchAssignRow({ jobId, customerName, technicians }: { jobId:
           value={techId}
           onChange={(event) => setTechId(event.target.value)}
           disabled={pending}
-          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#C7D3E2] bg-[#F8FAFD] px-3 text-sm font-medium text-[#0A1A33] disabled:opacity-60"
+          className="ds-field !mt-0 !w-auto min-w-0 flex-1"
         >
           <option value="">Choose technician</option>
           {technicians.map((tech) => (
@@ -51,13 +51,13 @@ export function DispatchAssignRow({ jobId, customerName, technicians }: { jobId:
           type="button"
           onClick={assign}
           disabled={pending}
-          className="min-h-11 shrink-0 rounded-xl bg-[#1B3FD0] px-5 text-sm font-semibold text-white transition hover:bg-[#1530A8] disabled:opacity-60"
+          className="ds-btn ds-btn-primary shrink-0"
         >
           {pending ? "Assigning…" : "Assign"}
         </button>
       </div>
       {error ? (
-        <p role="alert" className="mt-1.5 text-[13px] font-medium text-[#1B3FD0]">
+        <p role="alert" className="mt-1.5 text-[13px] font-medium">
           {error}
         </p>
       ) : null}

@@ -121,7 +121,7 @@ export function PiecePayCalculator({ job, staff, defaultOpen = false }: { job: P
         {job.adjustments.map((a) => <div key={a.label} className="grid grid-cols-[1fr_90px_100px_90px] gap-2 border-t border-[#2d7dff]/10 px-3 py-2 text-sm text-emerald-200"><span>{a.label}</span><span className="text-right">{money(a.amount)}</span><span /><span className="text-right">{money(a.amount)}</span></div>)}
         <div className="grid grid-cols-[1fr_90px_100px_90px] gap-2 border-t border-[#8ffafa]/30 bg-black/50 px-3 py-2 text-sm font-bold text-white"><span>Total</span><span className="text-right">{money(math.revenue)}</span><span className="text-right">{money(math.cost)}</span><span className="text-right text-[#bafcfc]">{money(math.kept)}</span></div>
       </div>
-      <p className="text-xs text-zinc-500">Enter what you paid for each part and material. Labor and trip lines usually cost $0. Sales tax isn&apos;t counted.</p>
+      <p className="text-xs text-zinc-500">Enter your cost per item. Sales tax isn&apos;t counted.</p>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-xs text-zinc-400">Share of what you keep<span className="mt-1 flex items-center gap-1"><input type="number" inputMode="decimal" min="0" max="100" step="0.5" value={ratePercent} disabled={locked} onChange={(e) => setRatePercent(e.target.value)} className={`${field} w-24`} /><span className="text-zinc-300">%</span></span></label>
@@ -153,7 +153,7 @@ export function PiecePayLedger({ unpaid }: { unpaid: SavedPiecePay[] }) {
     for (const row of unpaid) { const g = map.get(row.technicianId) ?? { name: row.technicianName, rows: [] }; g.rows.push(row); map.set(row.technicianId, g); }
     return [...map.entries()];
   }, [unpaid]);
-  if (!unpaid.length) return <p className="text-sm text-zinc-400">No approved pay waiting. Approve jobs below and they&apos;ll collect here until you pay them out.</p>;
+  if (!unpaid.length) return <p className="text-sm text-zinc-400">No approved pay waiting.</p>;
   const pay = (ids: string[], name: string, total: number) => {
     setError(null); setMessage(null);
     start(async () => { const result = await markPiecePayPaidAction(ids); if (!result.ok) setError(result.error); else { setMessage(`${name}: ${money(total)} marked paid.`); router.refresh(); } });

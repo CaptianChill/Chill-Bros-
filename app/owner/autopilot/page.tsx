@@ -36,24 +36,24 @@ export default async function AutopilotDashboardPage({ searchParams }: { searchP
   return (
     <AppShell title="Lead Autopilot">
       <div className="space-y-4">
-        {s.outreach_approval_hold && <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-4 text-amber-100">Customer outreach is awaiting owner approval. Contact enrichment continues every 15 minutes. Turning Autopilot on does not release this hold.</p>}
+        {s.outreach_approval_hold && <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-4 text-amber-100">Outreach on hold for owner approval. Turning Autopilot on won’t release it.</p>}
         <div className="flex justify-center gap-2">
           {[7, 30, 90].map((n) => (
             <Link key={n} href={`/owner/autopilot?days=${n}`} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${n === days ? "border-[#8ffafa] bg-[#2d7dff]/20 text-white" : "border-zinc-600 text-zinc-300"}`}>{n} days</Link>
           ))}
         </div>
 
-        <SectionCard eyebrow={`Last ${days} days`} title="Money" description="Jobs customers booked themselves through Autopilot, and what those jobs have billed and collected.">
+        <SectionCard eyebrow={`Last ${days} days`} title="Money">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat label="Booked jobs" value={d.money.bookedJobs} tone={d.money.bookedJobs ? "good" : "default"} />
             <Stat label="Invoiced" value={money.format(d.money.invoiced)} />
             <Stat label="Collected" value={money.format(d.money.paid)} tone={d.money.paid ? "good" : "default"} />
             <Stat label="Collected minus Autopilot cost" value={money.format(d.money.profitPaid)} tone={d.money.profitPaid > 0 ? "good" : "default"} />
           </div>
-          <p className="mt-2 text-xs text-zinc-500">Autopilot running cost (AI writing and texts) is estimated at {money.format(d.money.estCost)} for this period. Labor and parts aren&apos;t subtracted here.</p>
+          <p className="mt-2 text-xs text-zinc-500">Est. Autopilot cost {money.format(d.money.estCost)}. Labor and parts not subtracted.</p>
         </SectionCard>
 
-        <SectionCard eyebrow="Pipeline" title="Leads and outreach" description="What the machine found and sent.">
+        <SectionCard eyebrow="Pipeline" title="Leads and outreach">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat label="Businesses with email" value={d.leads.prospectsWithEmail} />
             <Stat label={`Emails found (${days}d)`} value={d.leads.foundThisPeriod} />
@@ -67,10 +67,10 @@ export default async function AutopilotDashboardPage({ searchParams }: { searchP
             <Stat label="Email replies answered" value={d.sent.reply} />
             <Stat label="Open slots (5 days)" value={d.openSlots5Days} tone={d.openSlots5Days === 0 ? "warn" : "default"} />
           </div>
-          <p className="mt-2 text-xs text-zinc-500">{d.leads.unsubscribed} contacts have unsubscribed and are never emailed again. When open slots hit zero, outreach pauses on its own.</p>
+          <p className="mt-2 text-xs text-zinc-500">{d.leads.unsubscribed} unsubscribed (never emailed again).</p>
         </SectionCard>
 
-        <SectionCard eyebrow="Booked by Autopilot" title="Bookings" description="Newest first.">
+        <SectionCard eyebrow="Booked by Autopilot" title="Bookings">
           {d.bookings.length ? (
             <ul className="divide-y divide-zinc-800 text-left">
               {d.bookings.map((b) => (
@@ -82,10 +82,10 @@ export default async function AutopilotDashboardPage({ searchParams }: { searchP
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-zinc-400">No bookings yet in this period. The first cold emails go out Monday 2pm; customer check-ins start Tuesday morning.</p>}
+          ) : <p className="text-sm text-zinc-400">No bookings yet.</p>}
         </SectionCard>
 
-        <SectionCard eyebrow="Owner only" title="Controls" description="On/off switches and daily limits. Changes apply at the next hourly run.">
+        <SectionCard eyebrow="Owner only" title="Controls">
           <details className="text-left">
             <summary className="cursor-pointer text-sm font-semibold text-[#8ffafa]">Autopilot is {s.enabled ? "ON" : "OFF"} · cold email {s.cold_email_enabled ? "on" : "off"} · {s.cold_daily_cap}/day · tap to change</summary>
             <div className="mt-3">
@@ -97,7 +97,7 @@ export default async function AutopilotDashboardPage({ searchParams }: { searchP
           </details>
         </SectionCard>
 
-        <SectionCard eyebrow="Latest" title="Recent activity" description="The last 25 things Autopilot did.">
+        <SectionCard eyebrow="Latest" title="Recent activity">
           {d.activity.length ? (
             <details className="text-left">
               <summary className="cursor-pointer text-sm font-semibold text-[#8ffafa]">Latest: {d.activity[0].subject ?? LANE[d.activity[0].lane] ?? d.activity[0].lane} · {when(d.activity[0].at)} · show all</summary>
@@ -110,7 +110,7 @@ export default async function AutopilotDashboardPage({ searchParams }: { searchP
               ))}
             </ul>
             </details>
-          ) : <p className="text-sm text-zinc-400">Nothing yet. The lead finder runs every hour.</p>}
+          ) : <p className="text-sm text-zinc-400">Nothing yet.</p>}
         </SectionCard>
       </div>
     </AppShell>

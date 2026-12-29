@@ -51,7 +51,7 @@ export function JobAssetReturnPanel({ jobs, equipment, technicians }: { jobs: Di
         <div className="space-y-2">
           <select value={jobId} onChange={(e) => { setJobId(e.target.value); setEquipmentId(""); }} className="w-full rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-white"><option value="">Choose job</option>{activeJobs.map((job) => <option key={job.id} value={job.id}>{job.customerName} • {job.location ?? "No location"}</option>)}</select>
           <select value={equipmentId} onChange={(e) => setEquipmentId(e.target.value)} disabled={!selectedJob} className="w-full rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-white disabled:opacity-40"><option value="">Choose customer equipment</option>{customerEquipment.map((asset) => <option key={asset.id} value={asset.id}>{asset.assetTag ? `${asset.assetTag} • ` : ""}{asset.manufacturer ?? ""} {asset.model ?? ""} • {asset.equipmentType}</option>)}</select>
-          {selectedJob && customerEquipment.length === 0 ? <p className="text-xs text-amber-200">This customer has no registered equipment yet. Add the asset in Equipment Center, then return here.</p> : null}
+          {selectedJob && customerEquipment.length === 0 ? <p className="text-xs text-amber-200">No equipment yet. Add it in Equipment.</p> : null}
           <button onClick={() => run(() => linkEquipmentToJobAction({ jobId, equipmentId: equipmentId || null }), "Equipment linked to the permanent job record.")} disabled={pending || !jobId || !equipmentId} className="w-full rounded-xl border border-[#8ffafa]/40 bg-[#2d7dff]/10 px-4 py-2.5 text-sm font-medium text-[#d9fbff] disabled:opacity-40">Link selected equipment</button>
         </div>
       </div>

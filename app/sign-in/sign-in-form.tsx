@@ -37,7 +37,7 @@ function PinForm({ next, onEmail, onOwner }: { next: string; onEmail: () => void
         {state?.error ? <p className="text-sm text-[#ff9b9b]">{state.error}</p> : null}
         <button type="submit" disabled={pending} className={submit}><KeyRound className="h-4 w-4" />{pending ? "Signing in…" : "Sign in"}</button>
       </form>
-      <p className="text-center text-xs text-zinc-400">This phone stays signed in. Forgot your PIN? Ask Brae for a new one.</p>
+      <p className="text-center text-xs text-zinc-400">Forgot PIN? Ask Brae.</p>
       <div className="flex justify-between">
         <button type="button" onClick={onEmail} className="text-xs font-medium text-[#bafcfc] hover:text-white">Sign in with email code</button>
         <button type="button" onClick={onOwner} className="text-xs font-medium text-[#bafcfc] hover:text-white">Owner sign-in</button>
@@ -93,7 +93,6 @@ function EmailCodeForm({ next, mode, setMode }: { next: string; mode: "pin" | "s
         {current?.step === "email" && current.error ? <p className="text-sm text-[#ff9b9b]">{current.error}</p> : null}
         <button type="submit" disabled={pending} className={submit}><Mail className="h-4 w-4" />{pending ? "Sending code…" : "Email me a sign-in code"}</button>
       </form>
-      <p className="text-center text-xs text-zinc-400">No password needed. We&apos;ll email you a 6-digit code.</p>
       <button type="button" onClick={() => setMode("pin")} className="w-full text-center text-xs font-medium text-[#bafcfc] hover:text-white">Sign in with name + PIN</button>
       <button type="button" onClick={() => setMode("password")} className="w-full text-center text-xs font-medium text-[#bafcfc] hover:text-white">Owner sign-in with password</button>
     </div>

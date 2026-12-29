@@ -7,10 +7,10 @@ export const ON_SITE_STATUSES: JobStatus[] = ["arrived", "in_progress", "diagnos
 type ChipTone = "onSite" | "enRoute" | "scheduled" | "needsAction";
 
 const TONES: Record<ChipTone, string> = {
-  onSite: "bg-[#DDEEFF] text-[#1530A8]",
-  enRoute: "bg-[#C6ECFF] text-[#075985]",
-  scheduled: "bg-[#E8EEF6] text-[#3A5A85]",
-  needsAction: "bg-[#1B3FD0] text-white",
+  onSite: "ds-badge-green",
+  enRoute: "ds-badge-blue",
+  scheduled: "ds-badge-gray",
+  needsAction: "ds-badge-amber",
 };
 
 export function jobChip(status: JobStatus, assigned: boolean): { label: string; tone: ChipTone } {
@@ -22,5 +22,5 @@ export function jobChip(status: JobStatus, assigned: boolean): { label: string; 
 
 export function JobStatusChip({ status, assigned }: { status: JobStatus; assigned: boolean }) {
   const { label, tone } = jobChip(status, assigned);
-  return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ${TONES[tone]}`}>{label}</span>;
+  return <span className={`ds-badge shrink-0 ${TONES[tone]}`}>{label}</span>;
 }

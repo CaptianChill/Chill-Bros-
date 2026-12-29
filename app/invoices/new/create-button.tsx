@@ -28,9 +28,9 @@ export function CreateDocumentButton({ label }: { label: string }) {
         clickedRef.current = true;
         setClicked(true);
       }}
-      className={`min-h-14 w-full rounded-2xl border border-[#8ffafa]/60 bg-[#2d7dff]/20 px-5 py-3 text-lg font-semibold text-white shadow-[0_0_20px_rgba(45,125,255,0.18)] ${busy ? "cursor-wait opacity-70" : ""}`}
+      className={`ds-btn ds-btn-primary ds-btn-lg w-full ${busy ? "cursor-wait opacity-70" : ""}`}
     >
-      {busy ? `Creating ${label.toLowerCase()}… please wait` : `Create ${label}`}
+      {busy ? `Creating ${label.toLowerCase()}…` : `Create ${label}`}
     </button>
   );
 }

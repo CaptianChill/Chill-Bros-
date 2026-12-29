@@ -17,13 +17,13 @@ export default async function CustomerWelcomePage() {
       <div className="mx-auto max-w-md">
         <h1 className="text-[26px] font-bold">Welcome to Chill Pros</h1>
         <p className="mt-1 mb-5 text-[15px] text-[#3D5170]">
-          We didn&apos;t find a record under <span className="font-semibold text-[#0B1220]">{session.email}</span>. Tell us where you need service and you&apos;re all set.
+          No record for <span className="font-semibold text-[#0B1220]">{session.email}</span>. Add your details.
         </p>
         <Card>
           <CustomerWelcomeForm />
         </Card>
         <p className="mt-4 text-center text-sm text-[#3D5170]">
-          Already a Chill Pros customer under a different email? Sign out and use that email, or email <a className="font-semibold text-[#1452C2]" href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a> and we&apos;ll connect it.
+          Customer under another email? Sign out and use it, or email <a className="font-semibold text-[#1452C2]" href="mailto:chillprostx@gmail.com">chillprostx@gmail.com</a> to connect it.
         </p>
       </div>
     </CustomerFrame>

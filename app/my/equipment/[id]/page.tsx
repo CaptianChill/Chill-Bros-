@@ -34,7 +34,7 @@ export default async function CustomerEquipmentPage({ params }: { params: Promis
         <p className="mt-1 text-[15px] text-[#3D5170]">{makeModel(unit) || "Make and model not on file"}</p>
 
         <Link href={`/my/request?unit=${unit.id}`} className="mt-4 mb-5 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#1F6FEB] text-lg font-bold text-white shadow-[0_4px_14px_rgba(31,111,235,0.35)] hover:bg-[#1a5fd0]">
-          <Wrench className="h-5 w-5" aria-hidden="true" />Report a problem with this unit
+          <Wrench className="h-5 w-5" aria-hidden="true" />Report a problem
         </Link>
 
         <div className="grid gap-4">
@@ -64,7 +64,7 @@ export default async function CustomerEquipmentPage({ params }: { params: Promis
                 ))}
               </ul>
             ) : (
-              <p className="text-[15px] text-[#3D5170]">No visits on record for this unit yet.</p>
+              <p className="text-[15px] text-[#3D5170]">No visits yet.</p>
             )}
           </Card>
         </div>

@@ -246,7 +246,6 @@ export function ScanSendTool({ defaultRecipient }: { defaultRecipient: string })
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8ffafa]">Step 1</p>
             <h2 className="mt-1 text-xl font-semibold text-white">Scan paperwork</h2>
-            <p className="mt-1 text-sm leading-6 text-zinc-400">Take a photo of each page or choose existing images. Pages are compressed on the phone before the PDF is created.</p>
           </div>
         </div>
 
@@ -292,7 +291,6 @@ export function ScanSendTool({ defaultRecipient }: { defaultRecipient: string })
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8ffafa]">Step 2</p>
             <h2 className="mt-1 text-xl font-semibold text-white">Email PDF</h2>
-            <p className="mt-1 text-sm leading-6 text-zinc-400">All pages are combined into one PDF attachment and sent through the protected server endpoint.</p>
           </div>
         </div>
 
@@ -319,7 +317,6 @@ export function ScanSendTool({ defaultRecipient }: { defaultRecipient: string })
         </div>
 
         {status ? <p className="mt-4 rounded-xl border border-[#2d7dff]/20 bg-[#07152c]/45 px-3 py-2.5 text-sm text-[#d9fbff]">{status}</p> : null}
-        <p className="mt-4 text-xs leading-5 text-zinc-500">Email credentials remain server-side. The scan page is available only to signed-in Chill Pros staff.</p>
       </form>
     </div>
   );

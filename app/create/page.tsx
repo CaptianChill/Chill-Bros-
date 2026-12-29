@@ -74,9 +74,8 @@ export default async function CreatePage({ searchParams }: Props) {
   const store = await cookies();
   const tempPassword = readTempPassword(store.get("chillbros_creation_temp")?.value);
 
-  return <AppShell title="Owner Document Desk">
+  return <AppShell title="Document Desk">
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <StatusPill tone="emerald">Owner Document Desk</StatusPill>
       <StatusPill>{billing.length} recent billing docs</StatusPill>
       <StatusPill>{activeJobs.length} active calls</StatusPill>
     </div>

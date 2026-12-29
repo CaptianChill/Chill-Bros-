@@ -18,11 +18,11 @@ export default async function RevenueAuditPage() {
     .limit(100);
 
   if (error) {
-    return <AppShell title="Revenue Radar Audit" description="Append-only Sales Command history.">
+    return <AppShell title="Revenue Radar Audit">
       <div className="mx-auto max-w-5xl space-y-4 text-left">
         <Link href="/revenue-radar" className="text-cyan-200">← Revenue Radar</Link>
         <p className="rounded-2xl border border-amber-300/30 bg-amber-400/5 p-4 text-sm text-amber-100">
-          Audit History is waiting for the additive Sales Command migration. Existing Revenue Radar remains available.
+          Audit history isn’t set up yet (database update pending).
         </p>
       </div>
     </AppShell>;
@@ -37,17 +37,12 @@ export default async function RevenueAuditPage() {
   const leadMap = new Map((leads ?? []).map((lead) => [lead.id, lead.business_name]));
   const actorMap = new Map((actors ?? []).map((actor) => [actor.id, actor]));
 
-  return <AppShell title="Revenue Radar Audit" description="Read-only history for assignments, Battle Cards, sales activity, tasks, handoffs, status changes, exports, and compliance controls.">
+  return <AppShell title="Revenue Radar Audit">
     <div className="mx-auto max-w-5xl space-y-4 text-left">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/revenue-radar" className="text-cyan-200">← Revenue Radar</Link>
         <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-400">{history?.length ?? 0} latest events</span>
       </div>
-
-      <section className="rounded-2xl border border-cyan-300/20 bg-cyan-400/5 p-4 text-sm text-zinc-300">
-        This audit surface is read-only. Historical events are never edited here; corrections must create a new event.
-      </section>
-
       <div className="space-y-2">
         {(history ?? []).map((entry) => {
           const actor = entry.actor_id ? actorMap.get(entry.actor_id) : null;
@@ -71,7 +66,7 @@ export default async function RevenueAuditPage() {
           </article>;
         })}
 
-        {(history ?? []).length === 0 ? <div className="rounded-2xl border border-white/10 p-6 text-center text-sm text-zinc-500">No Sales Command audit events have been recorded yet.</div> : null}
+        {(history ?? []).length === 0 ? <div className="rounded-2xl border border-white/10 p-6 text-center text-sm text-zinc-500">No events yet.</div> : null}
       </div>
     </div>
   </AppShell>;

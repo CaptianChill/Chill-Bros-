@@ -27,14 +27,13 @@ export default async function CustomerSignInPage({ searchParams }: Props) {
             <PlatformLogo priority className="h-40 w-44 sm:h-48 sm:w-52" />
           </div>
           <h1 className="mt-5 text-[28px] font-bold leading-tight">Your Chill Pros account</h1>
-          <p className="mt-2 text-[15px] text-[#3D5170]">Request service, pay invoices, approve estimates, and see your equipment history — all in one place.</p>
         </div>
         <div className="rounded-2xl border border-[#D3E1F2] bg-white p-5 shadow-[0_1px_3px_rgba(5,7,10,0.08)]">
           {link && !target ? (
-            <p role="alert" className="mb-4 rounded-xl border border-[#F3D48B] bg-[#FFF8E8] px-4 py-3 text-sm font-semibold text-[#7A4A00]">That sign-up link has expired. You can still sign in below, or ask Chill Pros for a new link.</p>
+            <p role="alert" className="mb-4 rounded-xl border border-[#F3D48B] bg-[#FFF8E8] px-4 py-3 text-sm font-semibold text-[#7A4A00]">Link expired. Sign in below or ask Chill Pros for a new one.</p>
           ) : null}
           {target ? (
-            <p className="mb-4 rounded-xl border border-[#C7D3E2] bg-[#F4F8FD] px-4 py-3 text-sm text-[#1F3B63]">Setting up the account for <span className="font-bold">{target.customerName}</span>. Your service history will be connected automatically.</p>
+            <p className="mb-4 rounded-xl border border-[#C7D3E2] bg-[#F4F8FD] px-4 py-3 text-sm text-[#1F3B63]">Account for <span className="font-bold">{target.customerName}</span></p>
           ) : null}
           <CustomerSignInForm link={target && link ? link : null} />
         </div>

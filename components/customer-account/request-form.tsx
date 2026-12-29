@@ -63,7 +63,7 @@ export function CustomerRequestForm({ locations, units, initialUnitId }: { locat
       ) : null}
 
       <label className="block"><span className={label}>What&apos;s going on?</span>
-        <textarea value={problem} onChange={(e) => { setProblem(e.target.value); setError(null); }} rows={4} maxLength={2000} placeholder="Walk-in cooler is at 48°F and the fan is making a grinding noise." className={`${field} resize-y`} />
+        <textarea value={problem} onChange={(e) => { setProblem(e.target.value); setError(null); }} rows={4} maxLength={2000} placeholder="Cooler at 48°F, fan grinding" className={`${field} resize-y`} />
       </label>
 
       <fieldset>
@@ -81,11 +81,11 @@ export function CustomerRequestForm({ locations, units, initialUnitId }: { locat
             );
           })}
         </div>
-        {urgency === "emergency" ? <p className="mt-2 text-sm font-semibold text-[#8C1D18]">For emergencies, also call or text us so we can respond right away.</p> : null}
+        {urgency === "emergency" ? <p className="mt-2 text-sm font-semibold text-[#8C1D18]">Emergency? Call or text us too.</p> : null}
       </fieldset>
 
       <label className="block"><span className={label}>Best day and time for a visit <span className="font-normal">(optional)</span></span>
-        <input value={preferredTime} onChange={(e) => setPreferredTime(e.target.value)} maxLength={200} placeholder="Weekday mornings before 11 AM" className={field} />
+        <input value={preferredTime} onChange={(e) => setPreferredTime(e.target.value)} maxLength={200} placeholder="Weekday mornings" className={field} />
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -101,7 +101,7 @@ export function CustomerRequestForm({ locations, units, initialUnitId }: { locat
       <button type="submit" disabled={pending} className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#1F6FEB] text-lg font-bold text-white shadow-[0_4px_14px_rgba(31,111,235,0.35)] hover:bg-[#1a5fd0] disabled:opacity-60">
         <Send className="h-5 w-5" aria-hidden="true" />{pending ? "Sending…" : "Send request"}
       </button>
-      <p className="text-center text-sm text-[#3D5170]">We&apos;ll review it and contact you to confirm a time.</p>
+      <p className="text-center text-sm text-[#3D5170]">We&apos;ll confirm a time.</p>
     </form>
   );
 }

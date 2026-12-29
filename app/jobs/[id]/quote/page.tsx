@@ -86,7 +86,7 @@ export default async function JobQuotePage({ params, searchParams }: Props) {
       <AppShell title="Quote" description={job.customerName}>
         <div className="cb-new space-y-3.5">
           {backLink}
-          <p className="cb-card p-3.5 font-semibold text-[#0A1A33]">Quotes and invoices are priced by the owner or the assigned technician. This call doesn&apos;t have one yet.</p>
+          <p className="cb-card p-3.5 font-semibold text-[#0A1A33]">No tech assigned yet. Only the owner or assigned tech can price.</p>
         </div>
       </AppShell>
     );

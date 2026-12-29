@@ -122,7 +122,7 @@ export function ServicePlanSalesProposalBuilder({ customers, initialCustomerId }
 
   const saveProposal = () => {
     if (!customerId) { setError("Choose a customer first."); return; }
-    if (economics.finalMonthly <= 0) { setError("Enter enough cost information to calculate a package price, or set a monthly price override."); return; }
+    if (economics.finalMonthly <= 0) { setError("Enter costs or a monthly price override."); return; }
     setError(null);
     startTransition(async () => {
       const result = await createServiceAgreementAction({
@@ -161,7 +161,7 @@ export function ServicePlanSalesProposalBuilder({ customers, initialCustomerId }
 
   return <div className="space-y-5">
     {saved ? <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4">
-      <div className="flex items-start gap-3"><Check className="mt-0.5 h-5 w-5 text-emerald-300" /><div><p className="font-semibold text-emerald-100">{saved.agreementNumber} ready for {customer?.name ?? "customer"}</p><p className="mt-1 text-sm text-emerald-200/80">{tier.label} at {money(economics.finalMonthly)}/month. The customer proposal and printable document are live now.</p></div></div>
+      <div className="flex items-start gap-3"><Check className="mt-0.5 h-5 w-5 text-emerald-300" /><div><p className="font-semibold text-emerald-100">{saved.agreementNumber} ready for {customer?.name ?? "customer"}</p><p className="mt-1 text-sm text-emerald-200/80">{tier.label} at {money(economics.finalMonthly)}/month. Proposal is live.</p></div></div>
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <button type="button" onClick={sendText} disabled={!customer?.phone} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/30 px-3 py-2 text-xs text-emerald-100 disabled:opacity-40"><MessageSquare className="h-4 w-4" />Text</button>
         <button type="button" onClick={sendEmail} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/30 px-3 py-2 text-xs text-emerald-100"><Mail className="h-4 w-4" />Email</button>
@@ -195,7 +195,7 @@ export function ServicePlanSalesProposalBuilder({ customers, initialCustomerId }
       <label className="space-y-1"><span className="text-[11px] uppercase tracking-wide text-zinc-500">Customer / site notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Priority equipment, access instructions, special coverage notes…" className="w-full rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2.5 text-white" /></label>
     </div>
 
-    <div className="rounded-xl border border-[#2d7dff]/15 bg-black/25 p-3 text-xs text-zinc-400"><p><span className="font-semibold text-zinc-200">Internal math:</span> scheduled labor + trips + parts at 2× company cost + {Number(riskPercent) || 0}% reserve, then priced to the {tier.targetMargin}% target gross margin for {tier.label}. Parts markup stays internal and is not shown on the customer proposal.</p></div>
+    <div className="rounded-xl border border-[#2d7dff]/15 bg-black/25 p-3 text-xs text-zinc-400"><p><span className="font-semibold text-zinc-200">Internal:</span> labor + trips + parts at 2× cost + {Number(riskPercent) || 0}% reserve, {tier.targetMargin}% target margin. Not shown to customer.</p></div>
 
     {error ? <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p> : null}
     <button type="button" onClick={saveProposal} disabled={pending || !customerId} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B3FD0] px-4 py-3 font-semibold text-white transition hover:bg-[#1530A8] disabled:opacity-50"><FileText className="h-5 w-5" />{pending ? "Creating proposal…" : `Create ${tier.label} customer proposal`}</button>

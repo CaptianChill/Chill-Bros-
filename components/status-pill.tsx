@@ -6,12 +6,12 @@ type StatusPillProps = {
 };
 
 const toneMap = {
-  cyan: "box sub",
-  emerald: "box sub",
-  amber: "box sub",
-  rose: "danger-box txt",
+  cyan: "ds-badge-blue",
+  emerald: "ds-badge-green",
+  amber: "ds-badge-amber",
+  rose: "ds-badge-red",
 };
 
 export function StatusPill({ children, tone = "cyan" }: StatusPillProps) {
-  return <span className={`inline-flex rounded-md px-2.5 py-1 font-brand text-xs font-medium uppercase tracking-[0.06em] ${toneMap[tone]}`}>{children}</span>;
+  return <span className={`ds-badge capitalize ${toneMap[tone]}`}>{children}</span>;
 }

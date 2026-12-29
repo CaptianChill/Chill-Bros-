@@ -13,42 +13,39 @@ export const dynamic = "force-dynamic";
 
 const OWNER_EMAIL = "chillprostx@gmail.com";
 
-type OwnerTool = { href: string; title: string; description: string; icon: LucideIcon };
+type OwnerTool = { href: string; title: string; icon: LucideIcon };
 
 // Daily screens (customers, schedule, invoices, payments) are already in the
 // main menu, so they are not repeated here. Owner Access holds only what the
 // owner needs occasionally, grouped so nothing is hunted for.
-const ownerToolGroups: { title: string; description: string; tools: OwnerTool[] }[] = [
+const ownerToolGroups: { title: string; tools: OwnerTool[] }[] = [
   {
     title: "Run the business",
-    description: "Money, pricing, staff, and reports.",
     tools: [
-      { href: "/owner/autopilot", title: "Lead Autopilot", description: "What the lead machine found, sent and booked, the money it brought in, and its on/off switches.", icon: Rocket },
-      { href: "/owner/invoices", title: "Sent invoices", description: "A copy of every quote and invoice sent to customers, including paid and voided ones.", icon: Archive },
-      { href: "/owner/lead-business", title: "Lead business", description: "San Antonio New Openings: contractor outreach, lead-pack sales links and the public sales page.", icon: Archive },
-      { href: "/reports", title: "Reports", description: "Revenue, outstanding balances, jobs, technician time, and inventory value.", icon: BarChart3 },
-      { href: "/manager", title: "Manager controls", description: "Estimates, approvals, collections, and staff status.", icon: SlidersHorizontal },
-      { href: "/inventory", title: "Parts, price book & fees", description: "Stock, cost, retail prices, and fee presets used in estimates.", icon: Package },
-      { href: "/payroll", title: "Payroll & piece pay", description: "Work out and approve tech pay per job, plus paystubs.", icon: Wallet },
-      { href: "/timesheet", title: "Clock & timesheets", description: "Clock in or out and review hours.", icon: Clock3 },
-      { href: "/revenue-radar/opportunities", title: "Sales pipeline & closeout", description: "Full Revenue Radar pipeline, audit, and do-not-contact review.", icon: Radar },
+      { href: "/owner/autopilot", title: "Lead Autopilot", icon: Rocket },
+      { href: "/owner/invoices", title: "Sent invoices", icon: Archive },
+      { href: "/owner/lead-business", title: "Lead business", icon: Archive },
+      { href: "/reports", title: "Reports", icon: BarChart3 },
+      { href: "/manager", title: "Manager controls", icon: SlidersHorizontal },
+      { href: "/inventory", title: "Parts, price book & fees", icon: Package },
+      { href: "/payroll", title: "Payroll & piece pay", icon: Wallet },
+      { href: "/timesheet", title: "Clock & timesheets", icon: Clock3 },
+      { href: "/revenue-radar/opportunities", title: "Sales pipeline & closeout", icon: Radar },
     ],
   },
   {
     title: "Settings",
-    description: "Company setup and account safety.",
     tools: [
-      { href: "/settings/payments", title: "Payments & email", description: "Square setup and a live company-email test.", icon: CreditCard },
-      { href: "/security", title: "Security", description: "Review active sessions and sign out other devices.", icon: ShieldCheck },
+      { href: "/settings/payments", title: "Payments & email", icon: CreditCard },
+      { href: "/security", title: "Security", icon: ShieldCheck },
     ],
   },
   {
     title: "Extras",
-    description: "Creative and training tools, kept out of the daily menus.",
     tools: [
-      { href: "/training", title: "Training & Chill Bro Bible", description: "Equipment training and reference.", icon: GraduationCap },
-      { href: "/create", title: "Document Desk", description: "Create owner documents.", icon: FileText },
-      { href: "/scan-send", title: "Scan & Send", description: "Scan a document and send it.", icon: ScanLine },
+      { href: "/training", title: "Training & Chill Bro Bible", icon: GraduationCap },
+      { href: "/create", title: "Document Desk", icon: FileText },
+      { href: "/scan-send", title: "Scan & Send", icon: ScanLine },
     ],
   },
 ];
@@ -62,40 +59,33 @@ export default async function OwnerAccessPage() {
   const [accounts, fieldNoteCounts] = await Promise.all([getStaffAccounts(), getFieldNoteInboxCounts().catch(() => null)]);
 
   return (
-    <AppShell title="Owner Control Center">
+    <AppShell title="Owner">
       <div className="space-y-4">
-        <SectionCard eyebrow="Technician intake" title="Field Notes" description="Eric's handwritten service notes, cleaned up by AI and waiting on your review.">
-          {!fieldNoteCounts ? <p role="alert">Field Notes could not load. Open the inbox to retry.</p> : null}
-          <Link href="/owner/field-notes" className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-[#2d7dff]/20 bg-black/40 p-4 text-left transition hover:border-[#8ffafa]/50"><p className="text-xs uppercase tracking-[0.2em] text-zinc-500">New</p><p className="mt-1 text-3xl font-semibold text-white">{fieldNoteCounts?.new ?? "—"}</p></div>
-            <div className="rounded-2xl border border-amber-400/25 bg-amber-400/5 p-4 text-left transition hover:border-amber-300/60"><p className="text-xs uppercase tracking-[0.2em] text-amber-200">Needs Review</p><p className="mt-1 text-3xl font-semibold text-white">{fieldNoteCounts?.needsReview ?? "—"}</p></div>
-            <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/5 p-4 text-left transition hover:border-emerald-300/60"><p className="text-xs uppercase tracking-[0.2em] text-emerald-200">Approved</p><p className="mt-1 text-3xl font-semibold text-white">{fieldNoteCounts?.approved ?? "—"}</p></div>
+        <SectionCard title="Field Notes">
+          {!fieldNoteCounts ? <p role="alert">Field Notes did not load. Open the inbox to retry.</p> : null}
+          <Link href="/owner/field-notes" className="grid grid-cols-3 gap-2">
+            {([["New", fieldNoteCounts?.new, "#3894ff"], ["Needs review", fieldNoteCounts?.needsReview, "#ffbe46"], ["Approved", fieldNoteCounts?.approved, "#34d38a"]] as const).map(([label, count, color]) => <div key={label} className="ds-step" style={{ "--ds-step": color } as React.CSSProperties}><p className="ds-step-value">{count ?? "—"}</p><p className="ds-muted text-xs">{label}</p></div>)}
           </Link>
         </SectionCard>
 
         {ownerToolGroups.map((group) => (
-          <SectionCard key={group.title} eyebrow="Owner only" title={group.title} description={group.description}>
+          <SectionCard key={group.title} title={group.title}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
               {group.tools.map((tool) => (
                 <Link
                   key={tool.href}
                   href={tool.href}
-                  title={tool.description}
-                  className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-2xl border border-[#2d7dff]/25 bg-black/45 p-3 text-center transition hover:border-[#8ffafa]/55 hover:bg-[#2d7dff]/10"
+                  className="ds-card flex min-h-24 flex-col items-center justify-center gap-2 p-3 text-center"
                 >
-                  <tool.icon className="h-6 w-6 text-[#8ffafa]" aria-hidden="true" />
-                  <span className="text-sm font-semibold leading-tight text-white">{tool.title}</span>
+                  <tool.icon className="h-6 w-6 text-[var(--cp-accent)]" aria-hidden="true" />
+                  <span className="text-sm font-semibold leading-tight">{tool.title}</span>
                 </Link>
               ))}
             </div>
           </SectionCard>
         ))}
 
-        <SectionCard
-          eyebrow="Owner only"
-          title="Employee logins & access"
-          description="Add employee accounts, reset login credentials, and activate or deactivate staff. These controls remain hidden from normal manager, office, and technician accounts."
-        >
+        <SectionCard title="Employee logins">
           <ManagerUserPanel accounts={accounts} canManageCredentials />
         </SectionCard>
       </div>

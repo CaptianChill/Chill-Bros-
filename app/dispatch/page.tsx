@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, MapPin, Plus } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { DispatchAssignRow } from "@/components/dispatch-assign-row";
 import { DispatchPanel } from "@/components/dispatch-panel";
 import { DispatchIntelligence } from "@/components/dispatch-intelligence";
-import { EN_ROUTE_STATUSES, ON_SITE_STATUSES } from "@/components/job-status-chip";
+import { EN_ROUTE_STATUSES, JobStatusChip, ON_SITE_STATUSES } from "@/components/job-status-chip";
 import { JobAssetReturnPanel } from "@/components/job-asset-return-panel";
 import { LiveOfficeRefresh } from "@/components/live-office-refresh";
 import { SectionCard } from "@/components/section-card";
@@ -81,12 +81,12 @@ export default async function DispatchPage({ searchParams }: Props) {
   const techOptions = technicians.map((tech) => ({ id: tech.id, fullName: tech.fullName }));
 
   return (
-    <AppShell title="Dispatch" description="Assign calls and balance technician workload.">
+    <AppShell title="Dispatch">
       <LiveOfficeRefresh />
-      <div className="cb-new space-y-3.5">
-        <Link href={selectedDay === today ? "/jobs/new" : `/jobs/new?date=${selectedDay}`} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#1B3FD0] text-base font-semibold text-white shadow-[0_2px_8px_rgba(10,26,51,0.25)] transition hover:bg-[#1530A8]">
-          <Plus className="h-5 w-5" aria-hidden="true" />
-          New service call
+      <div className="space-y-4">
+        <Link href={selectedDay === today ? "/jobs/new" : `/jobs/new?date=${selectedDay}`} className="ds-btn ds-btn-primary ds-btn-lg w-full">
+          <Plus className="h-6 w-6" aria-hidden="true" />
+          New call
         </Link>
         <nav aria-label="Choose day" className="grid grid-cols-5 gap-2">
           {days.map((date, i) => {
@@ -101,98 +101,117 @@ export default async function DispatchPage({ searchParams }: Props) {
                 aria-label={`${label}, ${count} job${count === 1 ? "" : "s"}`}
                 className={`flex min-h-[72px] flex-col items-center justify-center rounded-xl border text-center transition ${
                   selected
-                    ? "border-[#1B3FD0] bg-[#1B3FD0] text-white shadow-[0_4px_12px_rgba(10,26,51,0.25)]"
-                    : "cb-card text-[#0A1A33] hover:border-[#1B3FD0]"
+                    ? "border-[var(--cp-accent)] bg-[var(--cp-action)] text-white"
+                    : "border-[var(--ds-line)] bg-[var(--cp-surface)] hover:border-[var(--ds-line-strong)]"
                 }`}
               >
-                <span className={`text-xs font-semibold uppercase ${selected ? "text-white" : "text-[#2B3F5C]"}`}>{i === 0 ? "Today" : weekday}</span>
-                <span className="cb-display text-[26px] leading-none">{day}</span>
-                <span className={`text-[11px] font-medium ${selected ? "text-white" : "text-[#2B3F5C]"}`}>{count} job{count === 1 ? "" : "s"}</span>
+                <span className="text-xs font-semibold uppercase">{i === 0 ? "Today" : weekday}</span>
+                <span className="text-2xl font-bold leading-tight tabular-nums">{day}</span>
+                <span className="text-[11px] opacity-80">{count} job{count === 1 ? "" : "s"}</span>
               </Link>
             );
           })}
         </nav>
 
-        <section aria-labelledby="unassigned-title" className="cb-card overflow-hidden !border-2 !border-[#1B3FD0]">
-          <div className="flex items-center justify-between gap-3 border-b border-[#0A1A33]/10 px-3.5 py-3">
-            <h2 id="unassigned-title" className="text-[28px] leading-none">Unassigned</h2>
-            <span className="inline-flex min-w-8 items-center justify-center rounded-full bg-[#1B3FD0] px-2.5 py-1 text-sm font-bold text-white">{unassigned.length}</span>
-          </div>
-          {unassigned.length === 0 ? (
-            <p className="px-3.5 py-5 text-sm text-[#2B3F5C]">Every call for {dayParts(selectedDay).label} has a technician.</p>
-          ) : (
-            <ul className="divide-y divide-[#0A1A33]/10">
-              {unassigned.map((job) => {
-                const slot = parseWindow(job.scheduledWindow);
-                return (
-                  <li key={job.id} className="px-3.5 py-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <Link href={`/jobs/${job.id}`} className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold text-[#0A1A33]">{job.customerName}</span>
-                        <span className="block truncate text-[13px] text-[#2B3F5C]">{job.scope?.trim() || "No complaint recorded"}</span>
+        <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+          <section aria-labelledby="unassigned-title" className="ds-card ds-card-pad">
+            <div className="ds-section-head">
+              <h2 id="unassigned-title" className="ds-title">Unassigned</h2>
+              <span className={`ds-badge ${unassigned.length ? "ds-badge-amber" : "ds-badge-green"}`}>{unassigned.length}</span>
+            </div>
+            {unassigned.length === 0 ? (
+              <p className="ds-empty">All assigned</p>
+            ) : (
+              <ul className="space-y-2">
+                {unassigned.map((job) => {
+                  const slot = parseWindow(job.scheduledWindow);
+                  return (
+                    <li key={job.id} className="rounded-xl border border-l-[3px] border-[var(--ds-line)] border-l-[var(--cp-warning)] bg-[var(--cp-field)] p-3">
+                      <Link href={`/jobs/${job.id}`} className="block min-w-0">
+                        <span className="block text-sm font-bold text-[var(--cp-warning)]">
+                          {slot ? `${displayTime(slot.start)}–${displayTime(slot.end)}` : "No time"}
+                        </span>
+                        <span className="block truncate font-semibold">{job.customerName}</span>
+                        <span className="ds-muted block truncate text-[13px]">{job.scope?.trim() || "No complaint"}</span>
                       </Link>
-                      <span className="shrink-0 text-right text-sm font-semibold text-[#0A1A33]">
-                        {slot ? `${displayTime(slot.start)}–${displayTime(slot.end)}` : <span className="text-[13px] font-medium text-[#2B3F5C]">No time requested</span>}
-                      </span>
-                    </div>
-                    <DispatchAssignRow jobId={job.id} customerName={job.customerName} technicians={techOptions} />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                      <DispatchAssignRow jobId={job.id} customerName={job.customerName} technicians={techOptions} />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
 
-        <section aria-labelledby="technicians-title" className="cb-card overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-[#0A1A33]/10 px-3.5 py-2.5">
-            <h2 id="technicians-title" className="text-[22px] leading-none">Technicians</h2>
-            <span className="text-sm font-medium text-[#2B3F5C]">{dayParts(selectedDay).weekday} {dayParts(selectedDay).day}</span>
-          </div>
-          {techRows.length === 0 ? (
-            <p className="px-3.5 py-5 text-sm text-[#2B3F5C]">No active technicians.</p>
-          ) : (
-            <ul className="divide-y divide-[#0A1A33]/10">
-              {techRows.map(({ tech, count, status, busy, liveJobId, location }) => (
-                <li key={tech.id} className="flex items-center gap-2.5 px-3.5 py-2">
-                  <span aria-hidden="true" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#9FD3FF] text-[11px] font-bold text-[#0A1A33]">
-                    {initialsFor(tech.fullName)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold leading-tight text-[#0A1A33]">{tech.fullName}</p>
-                    <p className="truncate text-xs leading-tight">
-                      {liveJobId ? <Link href={`/jobs/${liveJobId}`} className="font-semibold text-[#1530A8] underline underline-offset-2">{status}</Link> : <span className={busy ? "font-semibold text-[#1530A8]" : "text-[#2B3F5C]"}>{status}</span>}
+          <section aria-labelledby="technicians-title" className="ds-card ds-card-pad">
+            <div className="ds-section-head">
+              <h2 id="technicians-title" className="ds-title">Board</h2>
+              <span className="ds-muted text-sm">{dayParts(selectedDay).weekday} {dayParts(selectedDay).day}</span>
+            </div>
+            {techRows.length === 0 ? (
+              <p className="ds-empty">No active technicians</p>
+            ) : (
+              <ul className="space-y-2">
+                {techRows.map(({ tech, count, status, busy, liveJobId, location }) => {
+                  const lane = dayJobs
+                    .filter((job) => job.assignedTechId === tech.id)
+                    .sort((a, b) => (parseWindow(a.scheduledWindow)?.start ?? "").localeCompare(parseWindow(b.scheduledWindow)?.start ?? ""));
+                  return (
+                    <li key={tech.id} className="rounded-xl border border-[var(--ds-line)] bg-[var(--cp-field)] p-3">
+                      <div className="flex items-center gap-3">
+                        <span aria-hidden="true" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--cp-raised)] text-xs font-bold text-[var(--cp-accent)]">
+                          {initialsFor(tech.fullName)}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">{tech.fullName}</p>
+                          <p className="truncate text-xs">
+                            {liveJobId ? <Link href={`/jobs/${liveJobId}`} className="font-semibold text-[var(--cp-success)] underline underline-offset-2">{status}</Link> : <span className={busy ? "font-semibold text-[var(--cp-success)]" : "ds-muted"}>{status}</span>}
+                          </p>
+                        </div>
+                        <span className={`ds-badge shrink-0 ${count > 0 ? "ds-badge-blue" : "ds-badge-gray"}`} aria-label={`${count} job${count === 1 ? "" : "s"} of ${barMax}`}>
+                          {count} job{count === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                      <div aria-hidden="true" className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--cp-raised)]">
+                        <div className="h-full rounded-full bg-[var(--cp-action)]" style={{ width: `${(count / barMax) * 100}%` }} />
+                      </div>
                       {location ? (
-                        <>
-                          <span className="text-[#5B6B82]"> · </span>
-                          <a href={`https://www.google.com/maps/search/?api=1&query=${location.lat},${location.lon}`} target="_blank" rel="noreferrer" className="font-semibold text-[#1557B0]">
-                            Map {new Date(location.at).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" })}
-                          </a>
-                        </>
+                        <a href={`https://www.google.com/maps/search/?api=1&query=${location.lat},${location.lon}`} target="_blank" rel="noreferrer" className="ds-link">
+                          <MapPin className="h-4 w-4" aria-hidden="true" />
+                          Map {new Date(location.at).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" })}
+                        </a>
                       ) : null}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${count > 0 ? "bg-[#1B3FD0] text-white" : "bg-[#0A1A33]/8 text-[#2B3F5C]"}`}
-                    aria-label={`${count} job${count === 1 ? "" : "s"} of ${barMax}`}
-                  >
-                    {count} job{count === 1 ? "" : "s"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                      {lane.length ? (
+                        <div className="ds-list mt-1">
+                          {lane.map((job) => {
+                            const slot = parseWindow(job.scheduledWindow);
+                            return (
+                              <Link key={job.id} href={`/jobs/${job.id}`} className="ds-row">
+                                <span className="w-[68px] shrink-0 text-sm font-bold tabular-nums text-[var(--cp-accent)]">{slot ? displayTime(slot.start) : ""}</span>
+                                <span className="ds-row-main"><span className="ds-row-title block text-sm">{job.customerName}</span></span>
+                                <JobStatusChip status={job.status} assigned />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
       </div>
 
-      <details className="group mt-3.5">
-        <summary className="cb-new cb-card flex min-h-11 cursor-pointer list-none items-center justify-between px-3.5 py-2.5 font-semibold text-[#0A1A33]">
-          More dispatch tools
+      <details className="group mt-4">
+        <summary className="ds-btn w-full cursor-pointer list-none">
+          More tools
           <ChevronDown className="h-5 w-5 transition group-open:rotate-180" aria-hidden="true" />
         </summary>
-        <div className="mt-3.5 space-y-3.5">
-          <SectionCard eyebrow="Phase 6 · Intelligence" title="Dispatch recommendations" description="Balance active workload and surface the next assignment decision before opening individual calls."><DispatchIntelligence jobs={jobs} technicians={technicians} /></SectionCard>
-          <SectionCard eyebrow="Operations" title="Dispatch board" description="Assign work, balance technician workload, and follow jobs from scheduling through billing."><DispatchPanel customers={customers} technicians={technicians} jobs={jobs} /></SectionCard>
-          <SectionCard eyebrow="Equipment & return visits" title="Asset and return controls" description="Correct the linked asset and schedule return trips without duplicate work orders."><JobAssetReturnPanel jobs={jobs} equipment={equipment} technicians={technicians} /></SectionCard>
+        <div className="mt-4 space-y-4">
+          <SectionCard title="Recommendations"><DispatchIntelligence jobs={jobs} technicians={technicians} /></SectionCard>
+          <SectionCard title="All jobs"><DispatchPanel customers={customers} technicians={technicians} jobs={jobs} /></SectionCard>
+          <SectionCard title="Assets & returns"><JobAssetReturnPanel jobs={jobs} equipment={equipment} technicians={technicians} /></SectionCard>
         </div>
       </details>
     </AppShell>

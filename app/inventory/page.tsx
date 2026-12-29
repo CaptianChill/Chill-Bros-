@@ -16,11 +16,10 @@ export default async function InventoryPage() {
   const lowStock = partsCatalog.filter((part) => part.stock < 5).length;
   return (
     <AppShell
-      title="Manage the live parts catalog, stock, cost, retail pricing, and master service price book."
-      description="Inventory and the manager price book are editable in one workspace. Changes feed the live parts database while price-book items stay separated from truck stock."
-      highlight={<div className="space-y-3"><p className="text-sm uppercase tracking-[0.3em] text-[#8ffafa]">Inventory state</p><p className="text-3xl font-semibold text-white">{partsCatalog.length} parts</p><StatusPill tone={lowStock > 0 ? "amber" : "emerald"}>{lowStock} low stock</StatusPill><StatusPill>{priceBook.length} price-book items</StatusPill><StatusPill>{feeSettings.length} fee presets</StatusPill></div>}
+      title="Parts & Price Book"
+      highlight={<div className="space-y-3"><p className="text-3xl font-semibold text-white">{partsCatalog.length} parts</p><StatusPill tone={lowStock > 0 ? "amber" : "emerald"}>{lowStock} low stock</StatusPill><StatusPill>{priceBook.length} price-book items</StatusPill><StatusPill>{feeSettings.length} fee presets</StatusPill></div>}
     >
-      <SectionCard eyebrow="Manager price book" title="Parts, pricing & service fees" description="Search and edit stock, then use the category and item selectors below the parts list to adjust Chill Pros sell prices and descriptions.">
+      <SectionCard eyebrow="Manager price book" title="Parts, pricing & service fees">
         <InventoryAdmin parts={partsCatalog} fees={feeSettings} priceBook={priceBook} />
       </SectionCard>
     </AppShell>

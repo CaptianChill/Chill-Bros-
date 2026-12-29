@@ -1,0 +1,137 @@
+/* "Glacier" design system for every Chill Pros screen.
+   Loaded last: it retunes the shared --cp-* tokens (so older screens follow)
+   and adds the .ds-* building blocks that new and refreshed screens use. */
+
+:root {
+  --cp-page: #060b13;
+  --cp-surface: #0e1928;
+  --cp-raised: #152438;
+  --cp-field: #0a1422;
+  --cp-border: #21354e;
+  --cp-text: #f2f7fd;
+  --cp-muted: #9db1c9;
+  --cp-accent: #7cc8ff;
+  --cp-action: #1668e8;
+  --cp-action-hover: #1d7bff;
+  --cp-success: #6fe3a6;
+  --cp-warning: #ffcc6e;
+  --cp-danger: #ff9d9d;
+
+  --ds-line: rgba(148, 197, 255, 0.14);
+  --ds-line-strong: rgba(148, 197, 255, 0.28);
+  --ds-glass: rgba(14, 25, 40, 0.82);
+  --ds-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px rgba(0, 0, 0, 0.32);
+  --ds-radius: 18px;
+  --ds-radius-sm: 12px;
+}
+
+.cp-root,
+.cb-platform {
+  background:
+    radial-gradient(900px 480px at 85% -120px, rgba(33, 112, 232, 0.22), transparent 70%),
+    radial-gradient(700px 420px at -10% 10%, rgba(64, 190, 255, 0.1), transparent 70%),
+    var(--cp-page);
+}
+.cp-root .cb-platform { background: transparent; }
+
+.cp-surface,
+.cb-card,
+.panel,
+.sign-surface {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 40%), var(--cp-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius);
+  box-shadow: var(--ds-shadow);
+}
+
+/* ---------- Cards and headings ---------- */
+.ds-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 45%), var(--cp-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius);
+  box-shadow: var(--ds-shadow);
+  color: var(--cp-text);
+}
+a.ds-card, button.ds-card { transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease; }
+a.ds-card:hover, button.ds-card:hover { border-color: var(--ds-line-strong); transform: translateY(-1px); }
+.ds-card-pad { padding: 16px; }
+@media (min-width: 640px) { .ds-card-pad { padding: 20px; } }
+
+.ds-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.cb-platform .ds-title { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+.ds-link { font-size: 0.875rem; font-weight: 600; color: var(--cp-accent); display: inline-flex; align-items: center; gap: 4px; min-height: 36px; }
+.ds-link:hover { color: #fff; }
+.ds-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cp-muted); }
+.ds-muted { color: var(--cp-muted); }
+
+/* ---------- Numbers ---------- */
+.ds-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 768px) { .ds-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
+.ds-stat { display: block; padding: 14px 16px; min-height: 104px; }
+.ds-stat-value { margin-top: 6px; font-size: 2rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.ds-stat-hint { margin-top: 8px; font-size: 0.8125rem; color: var(--cp-muted); }
+
+/* ---------- Lists ---------- */
+.ds-list { display: flex; flex-direction: column; }
+.ds-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 12px 4px; border-top: 1px solid var(--ds-line); }
+.ds-row:first-child { border-top: 0; }
+a.ds-row:hover { background: rgba(124, 200, 255, 0.06); }
+.ds-row-main { min-width: 0; flex: 1; }
+.ds-row-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-row-sub { font-size: 0.8125rem; color: var(--cp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-empty { padding: 26px 16px; text-align: center; color: var(--cp-muted); border: 1px dashed var(--ds-line-strong); border-radius: var(--ds-radius-sm); }
+
+/* ---------- Status badges: one colour language everywhere ---------- */
+.ds-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+.ds-badge-blue { background: rgba(56, 148, 255, 0.16); border-color: rgba(56, 148, 255, 0.35); color: #a9d4ff; }
+.ds-badge-green { background: rgba(52, 211, 138, 0.14); border-color: rgba(52, 211, 138, 0.34); color: var(--cp-success); }
+.ds-badge-amber { background: rgba(255, 190, 70, 0.14); border-color: rgba(255, 190, 70, 0.34); color: var(--cp-warning); }
+.ds-badge-red { background: rgba(255, 96, 96, 0.15); border-color: rgba(255, 96, 96, 0.38); color: var(--cp-danger); }
+.ds-badge-gray { background: rgba(157, 177, 201, 0.12); border-color: rgba(157, 177, 201, 0.28); color: #c3d2e4; }
+
+/* ---------- Buttons ---------- */
+.ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: var(--ds-radius-sm); font-weight: 600; font-size: 0.9375rem; border: 1px solid var(--ds-line-strong); background: var(--cp-raised); color: var(--cp-text); transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease; }
+.ds-btn:hover { border-color: var(--cp-accent); }
+.ds-btn:active { transform: scale(0.985); }
+.ds-btn-primary { background: linear-gradient(180deg, #2a83ff, #1561dc); border-color: rgba(150, 200, 255, 0.45); color: #fff; box-shadow: 0 8px 22px rgba(22, 104, 232, 0.38); }
+.ds-btn-primary:hover { background: linear-gradient(180deg, #3d90ff, #1a6cee); border-color: #b9dcff; }
+.ds-btn-ghost { background: transparent; }
+.ds-btn-lg { min-height: 56px; padding: 0 22px; font-size: 1.0625rem; }
+
+/* ---------- Pipeline strip ---------- */
+.ds-pipeline { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(132px, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.ds-step { display: block; scroll-snap-align: start; padding: 12px 14px; border-radius: var(--ds-radius-sm); border: 1px solid var(--ds-line); background: var(--cp-surface); border-top: 3px solid var(--ds-step, var(--cp-action)); }
+.ds-step:hover { border-color: var(--ds-line-strong); border-top-color: var(--ds-step, var(--cp-action)); }
+.ds-step-value { font-size: 1.625rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+/* ---------- Shell ---------- */
+.cp-staff-header,
+.cb-frost {
+  background: linear-gradient(120deg, rgba(20, 42, 70, 0.92), rgba(10, 21, 36, 0.92));
+  border: 1px solid var(--ds-line);
+  border-radius: 22px;
+  box-shadow: var(--ds-shadow);
+}
+.cp-sidebar { background: rgba(8, 15, 26, 0.94); border-right: 1px solid var(--ds-line); }
+.cp-tabbar { background: rgba(8, 15, 26, 0.94); border-top: 1px solid var(--ds-line); backdrop-filter: blur(16px); }
+.cp-nav-active { background: rgba(33, 112, 232, 0.22); border-color: rgba(124, 200, 255, 0.35); box-shadow: inset 3px 0 var(--cp-accent); }
+.cp-tabbar .cp-nav-active { box-shadow: inset 0 3px var(--cp-accent); }
+
+body:has([data-fab-stack]) .ds-fab { display: none; }
+.ds-fab { position: fixed; z-index: 55; right: 14px; bottom: calc(82px + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) { .ds-fab { display: none; } }
+/* Keep the assistant launcher clear of the New call button on phones. */
+@media (max-width: 1023px) { body:has(.ds-fab) .chill-launcher { bottom: calc(146px + env(safe-area-inset-bottom)); } }
+
+/* ---------- Forms ---------- */
+.cb-platform .ds-field { width: 100%; min-height: 48px; margin-top: 6px; padding: 0 14px; font-size: 1rem; border-radius: var(--ds-radius-sm); background: var(--cp-field); border: 1px solid var(--ds-line-strong); color: var(--cp-text); }
+.cb-platform textarea.ds-field { padding-top: 12px; padding-bottom: 12px; }
+.ds-field-label { display: block; font-size: 0.875rem; font-weight: 600; }
+
+@media print {
+  .ds-fab { display: none !important; }
+  .ds-card { box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  a.ds-card:hover, button.ds-card:hover, .ds-btn:active { transform: none; }
+}

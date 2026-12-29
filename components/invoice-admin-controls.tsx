@@ -34,6 +34,13 @@ type Props = {
   downPaymentStatus?: PaymentStatus;
 };
 
+// Shared button and field looks (design-system classes).
+const BTN = "ds-btn ds-btn-ghost";
+const PRIMARY = "ds-btn ds-btn-primary";
+const GREEN = "ds-btn !border-emerald-400/50 !text-emerald-200";
+const AMBER = "ds-btn ds-btn-ghost !border-amber-400/40 !text-amber-100";
+const RED = "ds-btn ds-btn-ghost !border-rose-500/40 !text-rose-200";
+
 function inputDate(value: string | null) { return value ? new Date(value).toISOString().slice(0, 10) : ""; }
 
 export function InvoiceAdminControls(props: Props) {
@@ -114,81 +121,81 @@ export function InvoiceAdminControls(props: Props) {
     window.location.href = `sms:${props.customerPhone.replace(/[^+\d]/g, "")}?&body=${encodeURIComponent(`Chill Pros ${props.invoiceNumber}: ${portalUrl}`)}`;
   };
 
-  if (props.convertedInvoiceId) return <Link href={`/invoices?focus=${props.convertedInvoiceId}`} className="inline-flex rounded-xl border border-[#8ffafa]/45 px-3 py-2 text-sm text-white">Open converted invoice</Link>;
+  if (props.convertedInvoiceId) return <Link href={`/invoices?focus=${props.convertedInvoiceId}`} className={PRIMARY + " w-full"}>Open converted invoice</Link>;
 
   return <div className="space-y-3">
-    {pending ? <p className="rounded-xl border border-[#2d7dff]/30 bg-[#2d7dff]/10 px-3 py-2 text-xs text-[#d9fbff]">Processing {documentLabel} action…</p> : null}
+    {pending ? <p className="rounded-xl border border-[var(--ds-line-strong)] bg-[var(--cp-raised)] px-3 py-2 text-sm">Working on {documentLabel}…</p> : null}
     {message ? <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">{message}</p> : null}
     {error ? <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{error}</p> : null}
 
-    {props.canManage && isQuote && props.status !== "void" && props.paymentStatus !== "paid" ? <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#8ffafa]/30 p-3">
+    {props.canManage && isQuote && props.status !== "void" && props.paymentStatus !== "paid" ? <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--ds-line-strong)] p-3">
       {<button type="button" disabled={pending || props.status !== "approved"} onClick={() => void run(async () => {
         const result = await convertQuoteToInvoiceAction(props.invoiceId);
         if (result.ok) router.push(`/invoices?focus=${result.data.invoiceId}&created=1`);
         return result;
-      }, "Invoice ready — Waiting for Payment.")} className="rounded-xl border border-[#8ffafa]/45 bg-[#2d7dff]/10 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{props.convertedInvoiceId ? "Open converted invoice" : "Convert to Invoice"}</button> }
-      {props.invoiceNumber.toUpperCase().startsWith("Q-") && !props.convertedInvoiceId ? <label className="rounded-xl border border-amber-400/25 px-3 py-2 text-xs text-amber-100">Billing Override / Document Type <select aria-label="Billing Override / Document Type" value="quote" disabled={pending} onChange={(event) => { if (event.target.value === "estimate") void run(() => overrideQuoteToEstimateAction(props.invoiceId), "Document changed to Estimate. Audit history recorded."); }} className="ml-2 rounded-lg bg-zinc-950 p-1 text-white"><option value="quote">Quote</option><option value="estimate">Estimate</option></select></label> : null}
+      }, "Invoice ready.")} className={PRIMARY + " w-full sm:w-auto"}>{props.convertedInvoiceId ? "Open converted invoice" : "Convert to Invoice"}</button> }
+      {props.invoiceNumber.toUpperCase().startsWith("Q-") && !props.convertedInvoiceId ? <label className="rounded-xl border border-amber-400/25 px-3 py-2 text-xs text-amber-100">Billing Override / Document Type <select aria-label="Billing Override / Document Type" value="quote" disabled={pending} onChange={(event) => { if (event.target.value === "estimate") void run(() => overrideQuoteToEstimateAction(props.invoiceId), "Changed to Estimate."); }} className="ml-2 min-h-9 rounded-lg bg-[var(--cp-field)] p-1 text-white"><option value="quote">Quote</option><option value="estimate">Estimate</option></select></label> : null}
       {isAwaitingApproval ? <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/[0.06] p-2">
-        <label className="text-xs text-emerald-100">Customer approved by <select aria-label="How the customer approved" value={approvalWay} disabled={pending} onChange={(event) => setApprovalWay(event.target.value)} className="ml-1 rounded-lg bg-zinc-950 p-1 text-white"><option value="signed">Signed paper copy</option><option value="email">Email</option><option value="phone">Phone</option><option value="text">Text message</option><option value="in_person">In person</option></select></label>
-        <button type="button" disabled={pending} onClick={() => void run(() => recordCustomerApprovalAction(props.invoiceId, approvalWay), "Customer approval recorded. The job is now on Schedule → Needs scheduling.")} className="rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Mark customer approved</button>
+        <label className="text-xs text-emerald-100">Customer approved by <select aria-label="How the customer approved" value={approvalWay} disabled={pending} onChange={(event) => setApprovalWay(event.target.value)} className="ml-1 min-h-9 rounded-lg bg-[var(--cp-field)] p-1 text-white"><option value="signed">Signed paper copy</option><option value="email">Email</option><option value="phone">Phone</option><option value="text">Text message</option><option value="in_person">In person</option></select></label>
+        <button type="button" disabled={pending} onClick={() => void run(() => recordCustomerApprovalAction(props.invoiceId, approvalWay), "Approved. Job is on Schedule → Needs scheduling.")} className={PRIMARY + " w-full sm:w-auto"}>Mark customer approved</button>
       </div> : null}
-      {props.status === "approved" && Number(props.downPaymentAmount ?? 0) > 0 && props.downPaymentStatus !== "paid" ? <Link href={`/payments?tab=down&invoice=${encodeURIComponent(props.invoiceId)}`} className="rounded-xl border border-amber-400/40 px-3 py-2 text-xs font-semibold text-amber-100">Record ${Number(props.downPaymentAmount).toFixed(2)} down payment (cash / check / Zelle…)</Link> : null}
-      {props.status === "approved" ? <Link href="/schedule#needs-scheduling" className="rounded-xl border border-[#8ffafa]/45 px-3 py-2 text-xs font-semibold text-white">Schedule the work</Link> : null}
-      {props.status !== "approved" ? <p className="w-full text-xs text-amber-200">Approval is required before conversion. Finalize below to record office approval, or send the quote for customer approval.</p> : null}
+      {props.status === "approved" && Number(props.downPaymentAmount ?? 0) > 0 && props.downPaymentStatus !== "paid" ? <Link href={`/payments?tab=down&invoice=${encodeURIComponent(props.invoiceId)}`} className={AMBER}>Record ${Number(props.downPaymentAmount).toFixed(2)} down payment</Link> : null}
+      {props.status === "approved" ? <Link href="/schedule#needs-scheduling" className={BTN}>Schedule the work</Link> : null}
+      {props.status !== "approved" ? <p className="w-full text-xs text-amber-200">Approval is required before conversion.</p> : null}
     </div> : null}
 
     {needsEmail || props.missingEmail ? <form data-no-draft onSubmit={(event) => { event.preventDefault(); void run(() => saveCustomerEmailAndSendAction(props.invoiceId, email), "Email saved."); }} className="flex flex-wrap gap-2">
-      <label className="text-xs text-zinc-400">Customer email<input required type="email" multiple value={email} onChange={(event) => setEmail(event.target.value)} className="ml-2 rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-white" /></label>
-      <button type="submit" disabled={pending} className="rounded-xl border border-[#2d7dff]/25 px-3 py-2 text-xs text-[#d9fbff] disabled:opacity-40">Save email & send</button>
+      <label className="ds-field-label min-w-0 flex-1">Customer email<input required type="email" multiple value={email} onChange={(event) => setEmail(event.target.value)} className="ds-field" /></label>
+      <button type="submit" disabled={pending} className={PRIMARY + " self-end"}>Save email & send</button>
     </form> : null}
-    {savedEmails.length > 1 ? <fieldset className="rounded-xl border border-[#2d7dff]/20 px-3 py-2">
-      <legend className="px-1 text-xs font-semibold text-[#d9fbff]">Email to</legend>
+    {savedEmails.length > 1 ? <fieldset className="rounded-xl border border-[var(--ds-line)] px-3 py-2">
+      <legend className="ds-label px-1">Email to</legend>
       <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-        {savedEmails.map((address) => <label key={address} className="flex items-center gap-2 text-xs text-zinc-200">
-          <input type="checkbox" checked={pickedEmails.includes(address)} onChange={() => togglePicked(address)} className="h-4 w-4 accent-[#2d7dff]" />
+        {savedEmails.map((address) => <label key={address} className="flex min-h-9 items-center gap-2 break-all text-sm">
+          <input type="checkbox" checked={pickedEmails.includes(address)} onChange={() => togglePicked(address)} className="h-4 w-4 accent-[var(--cp-action)]" />
           {address}
         </label>)}
       </div>
     </fieldset> : null}
-    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-      <label>{savedEmails.length > 1 ? "Also send to" : "Send to a different email"}<input type="email" multiple value={sendToEmail} onChange={(e) => setSendToEmail(e.target.value)} placeholder="Optional, this send only (a@x.com, b@y.com)" className="ml-2 rounded-lg border border-[#2d7dff]/20 bg-zinc-950 px-2.5 py-1.5 text-white" /></label>
-      <label>or number<input type="tel" inputMode="tel" value={sendToPhone} onChange={(e) => setSendToPhone(e.target.value)} placeholder="Optional, this send only" className="ml-2 rounded-lg border border-[#2d7dff]/20 bg-zinc-950 px-2.5 py-1.5 text-white" /></label>
+    <div className="grid gap-2 sm:grid-cols-2">
+      <label className="ds-field-label">{savedEmails.length > 1 ? "Also send to" : "Different email"}<input type="email" multiple value={sendToEmail} onChange={(e) => setSendToEmail(e.target.value)} placeholder="This send only" className="ds-field" /></label>
+      <label className="ds-field-label">Different number<input type="tel" inputMode="tel" value={sendToPhone} onChange={(e) => setSendToPhone(e.target.value)} placeholder="This send only" className="ds-field" /></label>
     </div>
-    <div className="flex flex-wrap gap-2">
-      {props.status !== "void" && props.paymentStatus !== "paid" ? <Link href={"/invoices?focus=" + props.invoiceId + "&edit=1"} className="inline-flex items-center rounded-xl border border-[#8ffafa]/50 bg-[#2d7dff]/15 px-3 py-2 text-xs font-semibold text-white">Edit (parts, prices, down payment)</Link> : null}
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      {props.status !== "void" && props.paymentStatus !== "paid" ? <Link href={"/invoices?focus=" + props.invoiceId + "&edit=1"} className={BTN}>Edit</Link> : null}
       {["draft", "awaiting_approval"].includes(props.status) && props.paymentStatus !== "paid" ? <>
-        <button type="button" disabled={pending} onClick={() => void run(() => finalizeInvoiceAction(props.invoiceId), "Invoice finalized. Review the Document link below, then Email or Text it to the customer.")} className="rounded-xl border border-[#2d7dff]/25 px-3 py-2 text-xs text-[#d9fbff] disabled:opacity-40">Finalize invoice (review before sending)</button>
+        <button type="button" disabled={pending} onClick={() => void run(() => finalizeInvoiceAction(props.invoiceId), "Invoice finalized.")} className={BTN}>Finalize</button>
       </> : null}
 
-      {props.canManage && props.status === "approved" && props.paymentStatus !== "paid" ? <button type="button" disabled={pending} onClick={() => void run(() => markInvoicePaidV2Action(props.invoiceId), "Payment recorded.", true)} className="rounded-xl border border-emerald-400/30 px-3 py-2 text-xs text-emerald-100 disabled:opacity-40">Mark paid</button> : null}
-      <button type="button" disabled={pending} onClick={() => void send("email")} className="inline-flex items-center gap-2 rounded-xl border border-[#2d7dff]/25 px-3 py-2 text-xs text-[#d9fbff] disabled:opacity-40"><Mail className="h-3.5 w-3.5" />{props.paymentStatus === "paid" ? "Email receipt" : isQuote ? "Email quote to customer" : "Email invoice to customer"}</button>
-      <button type="button" disabled={pending} onClick={() => void send("sms")} className="inline-flex items-center gap-2 rounded-xl border border-[#2d7dff]/25 px-3 py-2 text-xs text-[#d9fbff] disabled:opacity-40"><MessageSquareText className="h-3.5 w-3.5" />{props.paymentStatus === "paid" ? "Text receipt" : isQuote ? "Text quote to customer" : "Text invoice to customer"}</button>
-      {props.customerPhone ? <button type="button" onClick={textFromMyPhone} className="inline-flex items-center gap-2 rounded-xl border border-[#2d7dff]/25 px-3 py-2 text-xs text-[#d9fbff]"><MessageSquareText className="h-3.5 w-3.5" />{props.paymentStatus === "paid" ? "Text receipt from my phone" : "Text from my phone"}</button> : null}
-      {props.status === "approved" && props.paymentStatus !== "paid" ? <button type="button" disabled={pending} onClick={() => void send("email", true)} className="inline-flex items-center gap-2 rounded-xl border border-amber-400/25 px-3 py-2 text-xs text-amber-100 disabled:opacity-40"><Send className="h-3.5 w-3.5" />Email reminder</button> : null}
-      {props.status === "approved" && !props.hasApprovedArchive ? <button type="button" disabled={pending} onClick={() => void run(async () => { const result = await ensureInvoiceArchiveAction(props.invoiceId, "approved"); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, "Approved PDF archive created.")} className="inline-flex items-center gap-2 rounded-xl border border-[#2d7dff]/25 px-3 py-2 text-xs text-[#d9fbff] disabled:opacity-40"><Archive className="h-3.5 w-3.5" />Build approved PDF</button> : null}
-      {props.paymentStatus === "paid" && !props.hasPaidArchive ? <button type="button" disabled={pending} onClick={() => void run(async () => { const result = await ensureInvoiceArchiveAction(props.invoiceId, "paid"); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, "Paid PDF archive created.")} className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/25 px-3 py-2 text-xs text-emerald-100 disabled:opacity-40"><ReceiptText className="h-3.5 w-3.5" />Build paid PDF</button> : null}
+      {props.canManage && props.status === "approved" && props.paymentStatus !== "paid" ? <button type="button" disabled={pending} onClick={() => void run(() => markInvoicePaidV2Action(props.invoiceId), "Payment recorded.", true)} className={GREEN}>Mark paid</button> : null}
+      <button type="button" disabled={pending} onClick={() => void send("email")} className={BTN}><Mail className="h-4 w-4" />{props.paymentStatus === "paid" ? "Email receipt" : isQuote ? "Email quote" : "Email invoice"}</button>
+      <button type="button" disabled={pending} onClick={() => void send("sms")} className={BTN}><MessageSquareText className="h-4 w-4" />{props.paymentStatus === "paid" ? "Text receipt" : isQuote ? "Text quote" : "Text invoice"}</button>
+      {props.customerPhone ? <button type="button" onClick={textFromMyPhone} className={BTN}><MessageSquareText className="h-3.5 w-3.5" />{props.paymentStatus === "paid" ? "Text receipt from my phone" : "Text from my phone"}</button> : null}
+      {props.status === "approved" && props.paymentStatus !== "paid" ? <button type="button" disabled={pending} onClick={() => void send("email", true)} className={AMBER}><Send className="h-3.5 w-3.5" />Email reminder</button> : null}
+      {props.status === "approved" && !props.hasApprovedArchive ? <button type="button" disabled={pending} onClick={() => void run(async () => { const result = await ensureInvoiceArchiveAction(props.invoiceId, "approved"); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, "Approved PDF archive created.")} className={BTN}><Archive className="h-3.5 w-3.5" />Build approved PDF</button> : null}
+      {props.paymentStatus === "paid" && !props.hasPaidArchive ? <button type="button" disabled={pending} onClick={() => void run(async () => { const result = await ensureInvoiceArchiveAction(props.invoiceId, "paid"); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, "Paid PDF archive created.")} className={GREEN}><ReceiptText className="h-3.5 w-3.5" />Build paid PDF</button> : null}
     </div>
 
-    {props.canManage ? <details className="rounded-2xl border border-[#2d7dff]/15 bg-black/35 p-3">
-      <summary className="cursor-pointer text-sm font-medium text-white">Manager billing controls</summary>
+    {props.canManage ? <details className="rounded-xl border border-[var(--ds-line)] p-3">
+      <summary className="ds-link cursor-pointer">Manager billing controls</summary>
       <div className="mt-4 space-y-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="text-xs text-zinc-400">Tax rate %<input type="number" min="0" max="25" step="0.001" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} disabled={taxLocked || pending} className="mt-1 w-full rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-white disabled:opacity-45" /></label>
-          <label className="text-xs text-zinc-400">Payment terms<select value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value as PaymentTerms)} disabled={pending} className="mt-1 w-full rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-white"><option value="due_on_receipt">Due on receipt</option><option value="net_7">Net 7</option><option value="net_15">Net 15</option><option value="net_30">Net 30</option><option value="custom">Custom</option></select></label>
-          <label className="text-xs text-zinc-400">Due date<input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} disabled={pending || paymentTerms !== "custom"} className="mt-1 w-full rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-white disabled:opacity-45" /></label>
-          <label className="mt-5 inline-flex items-center gap-2 text-xs text-zinc-300"><input type="checkbox" checked={taxExempt} onChange={(e) => setTaxExempt(e.target.checked)} disabled={taxLocked || pending} className="h-4 w-4" />Customer tax exempt</label>
+          <label className="ds-field-label">Tax rate %<input type="number" min="0" max="25" step="0.001" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} disabled={taxLocked || pending} className="ds-field disabled:opacity-45" /></label>
+          <label className="ds-field-label">Payment terms<select value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value as PaymentTerms)} disabled={pending} className="ds-field"><option value="due_on_receipt">Due on receipt</option><option value="net_7">Net 7</option><option value="net_15">Net 15</option><option value="net_30">Net 30</option><option value="custom">Custom</option></select></label>
+          <label className="ds-field-label">Due date<input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} disabled={pending || paymentTerms !== "custom"} className="ds-field disabled:opacity-45" /></label>
+          <label className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={taxExempt} onChange={(e) => setTaxExempt(e.target.checked)} disabled={taxLocked || pending} className="h-4 w-4" />Customer tax exempt</label>
         </div>
-        <label className="block text-xs text-zinc-400">Tax-exempt note<input value={taxExemptNote} onChange={(e) => setTaxExemptNote(e.target.value)} maxLength={500} disabled={taxLocked || pending || !taxExempt} placeholder="Certificate / exemption note" className="mt-1 w-full rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-white disabled:opacity-45" /></label>
-        {taxLocked ? <p className="text-xs text-amber-100">Tax is locked once finalized. Use Edit above to change parts, prices, or the down payment — the invoice stays ready to pay. Paid invoices require a credit/refund.</p> : null}
-        <button type="button" disabled={pending} onClick={() => void run(async () => { const result = await updateInvoiceBillingSettingsAction(props.invoiceId, { taxRate: Number(taxRate || 0), paymentTerms, dueDate: dueDate || null, taxExempt, taxExemptNote }); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, "Billing settings saved.")} className="inline-flex items-center gap-2 rounded-xl border border-[#2d7dff]/35 px-3 py-2 text-xs text-[#d9fbff] disabled:opacity-40"><ShieldCheck className="h-3.5 w-3.5" />Save billing settings</button>
+        <label className="ds-field-label">Tax-exempt note<input value={taxExemptNote} onChange={(e) => setTaxExemptNote(e.target.value)} maxLength={500} disabled={taxLocked || pending || !taxExempt} placeholder="Certificate / exemption note" className="ds-field disabled:opacity-45" /></label>
+        {taxLocked ? <p className="text-xs text-amber-100">Tax is locked once finalized. Use Edit for parts, prices or down payment. Paid invoices need a credit or refund.</p> : null}
+        <button type="button" disabled={pending} onClick={() => void run(async () => { const result = await updateInvoiceBillingSettingsAction(props.invoiceId, { taxRate: Number(taxRate || 0), paymentTerms, dueDate: dueDate || null, taxExempt, taxExemptNote }); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, "Billing settings saved.")} className={BTN}><ShieldCheck className="h-3.5 w-3.5" />Save billing settings</button>
 
-        <div className="border-t border-[#2d7dff]/15 pt-4">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-zinc-500">Audited credit / refund</p>
-          <div className="mt-2 grid gap-2 md:grid-cols-[130px_130px_1fr_auto]"><select value={adjustmentType} onChange={(e) => setAdjustmentType(e.target.value as InvoiceAdjustmentType)} disabled={pending} className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-sm text-white"><option value="credit">Credit</option><option value="refund">Refund</option></select><input type="number" min="0.01" step="0.01" value={adjustmentAmount} onChange={(e) => setAdjustmentAmount(e.target.value)} placeholder="$ amount" className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-sm text-white" /><input value={adjustmentReason} onChange={(e) => setAdjustmentReason(e.target.value)} maxLength={1000} placeholder="Reason / authorization note" className="rounded-xl border border-[#2d7dff]/20 bg-zinc-950 px-3 py-2 text-sm text-white" /><button type="button" disabled={pending || !adjustmentAmount || adjustmentReason.trim().length < 2} onClick={() => void run(async () => { const result = await recordInvoiceAdjustmentAction(props.invoiceId, adjustmentType, Number(adjustmentAmount), adjustmentReason); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, `${adjustmentType === "credit" ? "Credit" : "Refund"} recorded.`)} className="rounded-xl border border-amber-400/25 px-3 py-2 text-xs text-amber-100 disabled:opacity-40">Record</button></div>
+        <div className="border-t border-[var(--ds-line)] pt-4">
+          <p className="ds-label">Audited credit / refund</p>
+          <div className="mt-2 grid gap-2 items-end md:grid-cols-[130px_130px_1fr_auto]"><select value={adjustmentType} onChange={(e) => setAdjustmentType(e.target.value as InvoiceAdjustmentType)} disabled={pending} className="ds-field"><option value="credit">Credit</option><option value="refund">Refund</option></select><input type="number" min="0.01" step="0.01" value={adjustmentAmount} onChange={(e) => setAdjustmentAmount(e.target.value)} placeholder="$ amount" className="ds-field" /><input value={adjustmentReason} onChange={(e) => setAdjustmentReason(e.target.value)} maxLength={1000} placeholder="Reason / authorization note" className="ds-field" /><button type="button" disabled={pending || !adjustmentAmount || adjustmentReason.trim().length < 2} onClick={() => void run(async () => { const result = await recordInvoiceAdjustmentAction(props.invoiceId, adjustmentType, Number(adjustmentAmount), adjustmentReason); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, `${adjustmentType === "credit" ? "Credit" : "Refund"} recorded.`)} className={AMBER}>Record</button></div>
         </div>
 
-        <div className="flex flex-wrap gap-2 border-t border-[#2d7dff]/15 pt-4">
-          {props.status !== "void" && props.paymentStatus !== "paid" ? <button type="button" disabled={pending} onClick={() => void run(async () => { const result = await revokeEstimateAction(props.invoiceId); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, "Invoice voided with audit trail.")} className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 px-3 py-2 text-xs text-rose-200 disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" />Void invoice</button> : null}
+        <div className="flex flex-wrap gap-2 border-t border-[var(--ds-line)] pt-4">
+          {props.status !== "void" && props.paymentStatus !== "paid" ? <button type="button" disabled={pending} onClick={() => void run(async () => { const result = await revokeEstimateAction(props.invoiceId); return result.ok ? { ok: true } : { ok: false, error: result.error }; }, "Invoice voided.")} className={RED}><RefreshCw className="h-3.5 w-3.5" />Void invoice</button> : null}
         </div>
       </div>
     </details> : null}

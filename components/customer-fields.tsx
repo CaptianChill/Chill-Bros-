@@ -24,27 +24,27 @@ export function CustomerFields({ customers, initialCustomerId, input, label, equ
 
   return (
     <div className="mt-4 space-y-3">
-      <label className={label}>Customer database
+      <label className={label}>Customer
         <select name="customerId" value={customerId} onChange={(event) => selectCustomer(event.target.value)} className={`${input} mt-1`}>
           <option value="">+ New customer</option>
           {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}{customer.phone ? ` · ${customer.phone}` : ""}</option>)}
         </select>
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className={label}>Customer / business name<input name="customerName" value={fields.name} onChange={(event) => setFields({ ...fields, name: event.target.value })} placeholder="Required only for a new customer" className={`${input} mt-1`} /></label>
+        <label className={label}>Customer / business name<input name="customerName" value={fields.name} onChange={(event) => setFields({ ...fields, name: event.target.value })} className={`${input} mt-1`} /></label>
         <label className={label}>Phone<input name="customerPhone" inputMode="tel" value={fields.phone} onChange={(event) => setFields({ ...fields, phone: event.target.value })} placeholder="Phone" className={`${input} mt-1`} /></label>
         <label className={label}>Email<input name="customerEmail" type="email" value={fields.email} onChange={(event) => setFields({ ...fields, email: event.target.value })} placeholder="Email" className={`${input} mt-1`} /></label>
-        <label className={label}>Address<AddressAutocomplete name="customerAddress" value={fields.address} onChange={(address) => setFields({ ...fields, address })} placeholder="Start typing billing / service address" className={`${input} mt-1`} /></label>
+        <label className={label}>Address<AddressAutocomplete name="customerAddress" value={fields.address} onChange={(address) => setFields({ ...fields, address })} placeholder="Address" className={`${input} mt-1`} /></label>
       </div>
       {equipment ? (
         <label className={label}>Equipment being serviced
           <select name="equipmentId" key={customerId} defaultValue="" disabled={!customerId} className={`${input} mt-1 disabled:opacity-50`}>
-            <option value="">{!customerId ? "Choose a saved customer first (or add new equipment below)" : customerEquipment.length ? "Choose this customer's equipment (optional)" : "No saved equipment for this customer"}</option>
+            <option value="">{!customerId ? "Choose a customer first" : customerEquipment.length ? "Equipment (optional)" : "No saved equipment"}</option>
             {customerEquipment.map((unit) => <option key={unit.id} value={unit.id}>{unit.label}</option>)}
           </select>
         </label>
       ) : null}
-      {customerId ? <p className="text-xs text-zinc-500">Auto-filled from the customer database. Edit here if it needs updating for this document only — it won&apos;t change the saved customer record.</p> : null}
+      {customerId ? <p className="text-xs text-zinc-500">Edits apply to this document only.</p> : null}
     </div>
   );
 }

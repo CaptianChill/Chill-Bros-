@@ -67,7 +67,7 @@ export default async function TechnicianPage({ searchParams }: Props) {
 
   return <AppShell
     lead={<ClockCard open={openTimesheet ? { id: openTimesheet.id, clockInAt: openTimesheet.clockInAt, location: openTimesheet.location } : null} />}
-    title={isManager ? "Field command" : "Today"}
+    title={isManager ? "Field" : "Today"}
   >
     <TechnicianView
       isManager={isManager}
