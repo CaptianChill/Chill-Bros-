@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
@@ -66,7 +67,7 @@ export default async function TechnicianPage({ searchParams }: Props) {
   ].slice(0, 20) : [];
 
   return <AppShell
-    lead={<ClockCard open={openTimesheet ? { id: openTimesheet.id, clockInAt: openTimesheet.clockInAt, location: openTimesheet.location } : null} />}
+    lead={<>{isManager ? <Link href="/owner" className="mb-3 inline-flex min-h-11 items-center rounded-xl bg-[#f97316] px-4 text-sm font-bold text-black">Owner side</Link> : null}<ClockCard open={openTimesheet ? { id: openTimesheet.id, clockInAt: openTimesheet.clockInAt, location: openTimesheet.location } : null} /></>}
     title={isManager ? "Field command" : "Today"}
   >
     <TechnicianView

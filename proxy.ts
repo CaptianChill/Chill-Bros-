@@ -24,6 +24,8 @@ const PUBLIC_PATH_PREFIXES = [
   // Service worker for owner phone alerts (must load without a session redirect).
   "/sw.js",
   "/field-notes/manifest.webmanifest",
+  "/technician/manifest.webmanifest",
+  "/brand/logo-tech-app",
   "/api/auth",
   "/api/health",
   "/api/portal",
