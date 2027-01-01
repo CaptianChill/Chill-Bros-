@@ -12,13 +12,6 @@ $('#say').textContent=`"Hi, this is ${f.who.value.trim()}. I'd like a VIP table 
 const p=x=>String(x).padStart(2,'0'),z=x=>`${x.getFullYear()}${p(x.getMonth()+1)}${p(x.getDate())}T${p(x.getHours())}${p(x.getMinutes())}00`,e2=new Date(+t+72e5);
 const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Godfathers//EN','BEGIN:VEVENT','UID:'+Date.now()+'@godfathers','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+z(t),'DTEND:'+z(e2),"SUMMARY:The Godfathers' Social Club (call to confirm)",'LOCATION:9500 Perrin Beitel\, San Antonio\, TX 78217','DESCRIPTION:Confirm your table: 210-367-5793. 21+ with valid ID.','END:VEVENT','END:VCALENDAR'].join('\r\n');
 $('#ics').href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));$('#done').hidden=false;$('#done').focus();ev('Table plan')}}
-// header line appears once the page moves
-const tb=$('.top'),sc=()=>tb.classList.toggle('on',scrollY>8);addEventListener('scroll',sc,{passive:true});sc();
-// slow gold embers over the hero; stops when off screen or when motion is turned down
-const cv=$('#embers');if(cv&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const x=cv.getContext('2d');let W,H,on=false,raf;const size=()=>{const d=Math.min(devicePixelRatio,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)};size();addEventListener('resize',size);
-const P=Array.from({length:W<600?16:34},()=>({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.6,v:.00025+Math.random()*.0005,p:Math.random()*6.3}));
-const draw=t=>{x.clearRect(0,0,W,H);for(const q of P){q.y-=q.v;if(q.y<-.02){q.y=1.02;q.x=Math.random()}x.globalAlpha=(.25+.6*Math.abs(Math.sin(t/900+q.p)))*Math.min(1,q.y*4);x.fillStyle='#ffdf8a';x.beginPath();x.arc((q.x+Math.sin(t/4000+q.p)*.012)*W,q.y*H,q.r,0,6.3);x.fill()}if(on)raf=requestAnimationFrame(draw)};
-new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!on){on=true;raf=requestAnimationFrame(draw)}else if(!v){on=false;cancelAnimationFrame(raf)}}).observe(cv)}
 // install
 let ask;const ib=$('#install'),ih=$('#ioshint');window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(ib)ib.hidden=false});if(ib)ib.onclick=()=>{ask&&ask.prompt();ev('Install tap')};
 if(ih&&/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone)ih.hidden=false;
