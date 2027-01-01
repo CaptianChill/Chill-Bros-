@@ -1,3 +1,3 @@
 User-agent: *
-Disallow: /owner
+Allow: /
 Sitemap: https://godfathers-social-club-sa.vercel.app/sitemap.xml
